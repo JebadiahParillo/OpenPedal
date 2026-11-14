@@ -77,7 +77,7 @@ struct Profile {
   std::string gameMatch;  // executable name; only the Configurator reads it
   bool competitive;
   bool pauseVariation;
-  uint16_t multiPressWindowMs;  // 0 = the Controller's default
+  uint16_t multiPressWindowMs;  // 0 = the Controller's default (300 ms)
   Action actions[kGestureCount];  // the Action bound to each Gesture
 
   bool operator==(const Profile& other) const;

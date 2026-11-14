@@ -56,3 +56,22 @@ converts the old `/macro_config.txt` (`MODIFIER,key`, where the modifiers are
 `NONE` or any of `CTRL`, `SHIFT` and `ALT` joined with `+`) into the Default
 Profile's Tap Shortcut. It deletes the old file only once the new
 configuration is saved.
+
+## Gesture timing
+
+How the Controller reads a Profile's Gestures (see
+`firmware/MacroPedal/src/core/GestureRecognizer.h`):
+
+- **Multi-press Window**: 300 ms after a release by default. A Profile's
+  `multiPressWindowMs` overrides it; 0 means the default. A press must arrive
+  strictly inside the window to count towards a Double or Triple Press. The
+  window is only used when the Profile binds Double or Triple Press.
+- **Long Press**: a first press held 500 ms or more, when the Profile binds
+  Long Press. It is sent at the 500 ms mark, while the Pedal is still down.
+- **Tap**: sent on the press itself when the Profile binds none of Long,
+  Double or Triple Press. With only Long Press bound, it is sent on the
+  release. Otherwise it is sent when the Multi-press Window closes.
+- A Double or Triple Press is sent on its final press when no Gesture needing
+  more presses is bound; otherwise when the window closes.
+- A Gesture that is recognised but not bound sends nothing.
+- Changing the Active Profile drops any Gesture still being decided.

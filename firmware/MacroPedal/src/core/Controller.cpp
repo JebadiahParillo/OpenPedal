@@ -4,22 +4,15 @@
 
 #include "Base64.h"
 #include "LegacyConfig.h"
+#include "Time.h"
 
 namespace macropedal {
 
 const uint32_t Controller::kDebounceMs;
 const uint32_t Controller::kShortcutHoldMs;
+const uint32_t Controller::kLongPressMs;
+const uint32_t Controller::kDefaultMultiPressWindowMs;
 const size_t Controller::kMaxCommandLength;
-
-namespace {
-
-// True once nowMs has reached targetMs, robust to the millisecond counter
-// wrapping around.
-bool reached(uint32_t nowMs, uint32_t targetMs) {
-  return static_cast<int32_t>(nowMs - targetMs) >= 0;
-}
-
-}  // namespace
 
 Controller::Controller(ControllerOutput& output)
     : output_(output),
@@ -123,6 +116,13 @@ bool Controller::migrateLegacyConfig(const std::string& text) {
 
 void Controller::loadActiveProfile() {
   activeProfile_ = config_.decodeProfile(config_.activeProfile());
+  bool bound[kGestureCount];
+  for (int g = 0; g < kGestureCount; ++g)
+    bound[g] = activeProfile_.actions[g].type != Action::kNone;
+  const uint32_t window = activeProfile_.multiPressWindowMs != 0
+                              ? activeProfile_.multiPressWindowMs
+                              : kDefaultMultiPressWindowMs;
+  gestures_.configure(bound, window);
 }
 
 void Controller::pedalChanged(bool down, uint32_t nowMs) {
@@ -132,6 +132,8 @@ void Controller::pedalChanged(bool down, uint32_t nowMs) {
 
 void Controller::tick(uint32_t nowMs) {
   settle(nowMs);
+  Gesture gesture;
+  if (gestures_.tick(nowMs, gesture)) onGesture(gesture, nowMs);
   if (releasePending_ && reached(nowMs, releaseAtMs_)) {
     releasePending_ = false;
     sendRelease();
@@ -147,16 +149,30 @@ void Controller::settle(uint32_t nowMs) {
   hasAcceptedEdge_ = true;
   lastEdgeMs_ = nowMs;
   down_ = rawDown_;
-  if (down_) onPress(nowMs);
+  Gesture gesture;
+  const bool recognised = down_ ? gestures_.press(nowMs, gesture)
+                                : gestures_.release(nowMs, gesture);
+  if (recognised) onGesture(gesture, nowMs);
 }
 
-void Controller::onPress(uint32_t nowMs) {
-  const Action& tap = activeProfile_.actions[kTap];
-  if (tap.type != Action::kShortcut) return;
-  if (releasePending_) sendRelease();
-  sendShortcutDown(tap.shortcut);
-  releasePending_ = true;
-  releaseAtMs_ = nowMs + kShortcutHoldMs;
+void Controller::onGesture(Gesture gesture, uint32_t nowMs) {
+  perform(activeProfile_.actions[gesture], nowMs);
+}
+
+void Controller::perform(const Action& action, uint32_t nowMs) {
+  switch (action.type) {
+    case Action::kShortcut:
+      if (releasePending_) sendRelease();
+      sendShortcutDown(action.shortcut);
+      releasePending_ = true;
+      releaseAtMs_ = nowMs + kShortcutHoldMs;
+      break;
+    case Action::kNone:
+    case Action::kSequence:  // ticket 04
+    case Action::kHold:      // ticket 05
+    case Action::kMediaKey:  // ticket 06
+      break;
+  }
 }
 
 void Controller::sendShortcutDown(const Shortcut& shortcut) {

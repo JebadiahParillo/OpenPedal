@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "Config.h"
+#include "GestureRecognizer.h"
 #include "Hid.h"
 #include "Version.h"
 
@@ -36,6 +37,10 @@ class Controller {
   // How long a Shortcut's keys stay down before the release report, long
   // enough for games that poll key state once per frame to see the press.
   static const uint32_t kShortcutHoldMs = 40;
+  // A press held this long is a Long Press (when the Profile binds one).
+  static const uint32_t kLongPressMs = GestureRecognizer::kLongPressMs;
+  // Multi-press Window used when the Active Profile does not override it.
+  static const uint32_t kDefaultMultiPressWindowMs = 300;
   // Longest command line a transport must accept: a PUT CONFIG carrying the
   // largest configuration, base64-encoded.
   static const size_t kMaxCommandLength =
@@ -65,7 +70,11 @@ class Controller {
 
  private:
   void settle(uint32_t nowMs);
-  void onPress(uint32_t nowMs);
+  // Runs the Action the Active Profile binds to a recognised Gesture.
+  void onGesture(Gesture gesture, uint32_t nowMs);
+  // Runs an Action. Today only Shortcuts; Sequence, Hold and Media Key
+  // executors plug in here.
+  void perform(const Action& action, uint32_t nowMs);
   void sendShortcutDown(const Shortcut& shortcut);
   void sendRelease();
 
@@ -81,6 +90,7 @@ class Controller {
 
   StoredConfig config_;
   Profile activeProfile_;
+  GestureRecognizer gestures_;
 
   bool rawDown_;
   bool down_;
