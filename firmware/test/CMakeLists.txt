@@ -14,9 +14,17 @@ add_library(macropedal_core STATIC ${CORE_SOURCES})
 target_include_directories(macropedal_core PUBLIC ${CORE_DIR})
 target_compile_options(macropedal_core PRIVATE -Wall -Wextra -Werror -fno-exceptions -fno-rtti)
 
-add_executable(controller_test controller_test.cpp)
-target_link_libraries(controller_test PRIVATE macropedal_core)
-target_compile_options(controller_test PRIVATE -Wall -Wextra)
-
 enable_testing()
-add_test(NAME controller_test COMMAND controller_test)
+
+# One executable per test file, so a single file can be built and run alone.
+function(core_test name)
+  add_executable(${name} ${name}.cpp test_main.cpp)
+  target_link_libraries(${name} PRIVATE macropedal_core)
+  target_compile_options(${name} PRIVATE -Wall -Wextra)
+  add_test(NAME ${name} COMMAND ${name})
+endfunction()
+
+core_test(controller_test)
+core_test(protocol_test)
+core_test(validation_test)
+core_test(persistence_test)

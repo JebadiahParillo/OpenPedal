@@ -35,6 +35,18 @@ inline void fail(const char* file, int line, const std::string& message) {
   ++failures();
 }
 
+// Renders a value for a failure message.
+template <typename T>
+std::string describe(const T& value) {
+  return std::to_string(value);
+}
+inline std::string describe(const std::string& value) {
+  return "\"" + value + "\"";
+}
+inline std::string describe(const char* value) {
+  return describe(std::string(value));
+}
+
 inline int runAll() {
   int failedTests = 0;
   for (const TestCase& test : registry()) {
@@ -71,6 +83,6 @@ inline int runAll() {
     if (!(testing_a == testing_e))                                          \
       ::testing::fail(__FILE__, __LINE__,                                   \
                       "CHECK_EQ(" #actual ", " #expected ") failed: got " + \
-                          std::to_string(testing_a) + ", expected " +       \
-                          std::to_string(testing_e));                       \
+                          ::testing::describe(testing_a) + ", expected " +  \
+                          ::testing::describe(testing_e));                  \
   } while (0)

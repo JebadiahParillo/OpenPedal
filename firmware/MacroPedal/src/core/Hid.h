@@ -36,4 +36,8 @@ struct Shortcut {
   uint8_t key;        // KeyUsage
 };
 
+inline bool operator==(const Shortcut& a, const Shortcut& b) {
+  return a.modifiers == b.modifiers && a.key == b.key;
+}
+
 }  // namespace macropedal

@@ -1,56 +1,13 @@
-#include <stddef.h>
-
-#include <vector>
-
-#include "../MacroPedal/src/core/Controller.h"
+// Pedal handling and Tap behaviour of the Controller core.
 #include "test_framework.h"
+#include "test_support.h"
 
 using namespace macropedal;
+using namespace testsupport;
 
-namespace {
-
-// Records every report the Controller sends, in order.
-struct RecordingSink : ReportSink {
-  std::vector<KeyboardReport> keyboard;
-  void sendKeyboardReport(const KeyboardReport& report) override {
-    keyboard.push_back(report);
-  }
-};
-
-const Shortcut kCtrlShiftM = {kModLeftCtrl | kModLeftShift, kKeyM};
-
-bool isRelease(const KeyboardReport& report) {
-  if (report.modifiers != 0) return false;
-  for (uint8_t key : report.keys)
-    if (key != 0) return false;
-  return true;
-}
-
-struct PedalEdge {
-  bool down;
-  uint32_t atMs;
-};
-
-// Drives the Controller like the board adapter does: time only moves forward,
-// the core is ticked every millisecond, and each edge arrives at its time.
-template <size_t N>
-void play(Controller& controller, const PedalEdge (&edges)[N], uint32_t startMs,
-          uint32_t endMs) {
-  size_t next = 0;
-  for (uint32_t t = startMs; t <= endMs; ++t) {
-    while (next < N && edges[next].atMs == t) {
-      controller.pedalChanged(edges[next].down, t);
-      ++next;
-    }
-    controller.tick(t);
-  }
-}
-
-}  // namespace
-
-TEST("Tap sends Ctrl+Shift+M as a modifier bitmask, then a release report") {
-  RecordingSink sink;
-  Controller controller(sink, kCtrlShiftM);
+TEST("With the out-of-box config, a Tap sends Ctrl+Shift+M as a modifier bitmask, then a release report") {
+  RecordingOutput sink;
+  Controller controller(sink);
 
   const PedalEdge tap[] = {{true, 1000}, {false, 1080}};
   play(controller, tap, 1000, 1500);
@@ -68,8 +25,8 @@ TEST("Tap sends Ctrl+Shift+M as a modifier bitmask, then a release report") {
 }
 
 TEST("Contact bounce during one Tap sends the Shortcut only once") {
-  RecordingSink sink;
-  Controller controller(sink, kCtrlShiftM);
+  RecordingOutput sink;
+  Controller controller(sink);
 
   // Press with bounce, held, then release with bounce.
   const PedalEdge bouncyTap[] = {
@@ -81,8 +38,8 @@ TEST("Contact bounce during one Tap sends the Shortcut only once") {
 }
 
 TEST("Two separate Taps each send the Shortcut and its release") {
-  RecordingSink sink;
-  Controller controller(sink, kCtrlShiftM);
+  RecordingOutput sink;
+  Controller controller(sink);
 
   const PedalEdge twoTaps[] = {
       {true, 1000}, {false, 1100}, {true, 1300}, {false, 1400}};
@@ -97,8 +54,8 @@ TEST("Two separate Taps each send the Shortcut and its release") {
 }
 
 TEST("The Shortcut's keys stay down long enough for a game to see them") {
-  RecordingSink sink;
-  Controller controller(sink, kCtrlShiftM);
+  RecordingOutput sink;
+  Controller controller(sink);
 
   controller.pedalChanged(true, 1000);
   controller.tick(1000 + Controller::kShortcutHoldMs - 1);
@@ -109,8 +66,8 @@ TEST("The Shortcut's keys stay down long enough for a game to see them") {
 }
 
 TEST("Timing keeps working when the millisecond clock wraps around") {
-  RecordingSink sink;
-  Controller controller(sink, kCtrlShiftM);
+  RecordingOutput sink;
+  Controller controller(sink);
 
   const uint32_t nearWrap = 0xFFFFFFF0u;
   controller.pedalChanged(true, nearWrap);
@@ -119,5 +76,3 @@ TEST("Timing keeps working when the millisecond clock wraps around") {
   controller.tick(nearWrap + Controller::kShortcutHoldMs);  // wrapped past 0
   CHECK_EQ(sink.keyboard.size(), 2u);
 }
-
-int main() { return testing::runAll(); }
