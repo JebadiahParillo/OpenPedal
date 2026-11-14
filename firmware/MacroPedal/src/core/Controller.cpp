@@ -116,13 +116,7 @@ bool Controller::migrateLegacyConfig(const std::string& text) {
 
 void Controller::loadActiveProfile() {
   activeProfile_ = config_.decodeProfile(config_.activeProfile());
-  bool bound[kGestureCount];
-  for (int g = 0; g < kGestureCount; ++g)
-    bound[g] = activeProfile_.actions[g].type != Action::kNone;
-  const uint32_t window = activeProfile_.multiPressWindowMs != 0
-                              ? activeProfile_.multiPressWindowMs
-                              : kDefaultMultiPressWindowMs;
-  gestures_.configure(bound, window);
+  gestures_.configure(activeProfile_);
 }
 
 void Controller::pedalChanged(bool down, uint32_t nowMs) {
@@ -133,7 +127,8 @@ void Controller::pedalChanged(bool down, uint32_t nowMs) {
 void Controller::tick(uint32_t nowMs) {
   settle(nowMs);
   Gesture gesture;
-  if (gestures_.tick(nowMs, gesture)) onGesture(gesture, nowMs);
+  if (gestures_.tick(nowMs, gesture))
+    perform(activeProfile_.actions[gesture], nowMs);
   if (releasePending_ && reached(nowMs, releaseAtMs_)) {
     releasePending_ = false;
     sendRelease();
@@ -152,11 +147,7 @@ void Controller::settle(uint32_t nowMs) {
   Gesture gesture;
   const bool recognised = down_ ? gestures_.press(nowMs, gesture)
                                 : gestures_.release(nowMs, gesture);
-  if (recognised) onGesture(gesture, nowMs);
-}
-
-void Controller::onGesture(Gesture gesture, uint32_t nowMs) {
-  perform(activeProfile_.actions[gesture], nowMs);
+  if (recognised) perform(activeProfile_.actions[gesture], nowMs);
 }
 
 void Controller::perform(const Action& action, uint32_t nowMs) {

@@ -40,7 +40,8 @@ class Controller {
   // A press held this long is a Long Press (when the Profile binds one).
   static const uint32_t kLongPressMs = GestureRecognizer::kLongPressMs;
   // Multi-press Window used when the Active Profile does not override it.
-  static const uint32_t kDefaultMultiPressWindowMs = 300;
+  static const uint32_t kDefaultMultiPressWindowMs =
+      GestureRecognizer::kDefaultMultiPressWindowMs;
   // Longest command line a transport must accept: a PUT CONFIG carrying the
   // largest configuration, base64-encoded.
   static const size_t kMaxCommandLength =
@@ -70,8 +71,6 @@ class Controller {
 
  private:
   void settle(uint32_t nowMs);
-  // Runs the Action the Active Profile binds to a recognised Gesture.
-  void onGesture(Gesture gesture, uint32_t nowMs);
   // Runs an Action. Today only Shortcuts; Sequence, Hold and Media Key
   // executors plug in here.
   void perform(const Action& action, uint32_t nowMs);

@@ -48,7 +48,7 @@ A Sequence step that waits a set number of milliseconds before the next step, ra
 _Avoid_: delay, sleep, wait
 
 **Multi-press Window**:
-How long the Controller waits after a release for another press before deciding which Gesture happened. Only applies when the Active Profile binds Double or Triple Press; otherwise a Tap fires immediately.
+How long the Controller waits after a release for another press before deciding which Gesture happened. Only applies when the Active Profile binds Double or Triple Press; otherwise a Tap fires immediately on the press (or on the release, if the Profile binds Long Press, since a press can't be known to be short until it ends).
 _Avoid_: debounce, timeout
 
 **Profile**:

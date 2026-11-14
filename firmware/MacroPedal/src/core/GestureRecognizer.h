@@ -25,13 +25,15 @@ class GestureRecognizer {
  public:
   // A first press held this long is a Long Press (when Long Press is bound).
   static const uint32_t kLongPressMs = 500;
+  // Multi-press Window used when the Profile does not override it.
+  static const uint32_t kDefaultMultiPressWindowMs = 300;
 
   GestureRecognizer();
 
-  // Sets which Gestures are bound and the Multi-press Window, and forgets any
-  // undecided Gesture. If the Pedal is down, that press is ignored until it
-  // is released.
-  void configure(const bool bound[kGestureCount], uint32_t multiPressWindowMs);
+  // Takes which Gestures the Profile binds and its Multi-press Window, and
+  // forgets any undecided Gesture. If the Pedal is down, that press is
+  // ignored until it is released.
+  void configure(const Profile& profile);
 
   // Feed the debounced Pedal state and a periodic tick. Each call recognises
   // at most one Gesture: it returns true and sets `gesture` when it does.
@@ -40,8 +42,10 @@ class GestureRecognizer {
   bool tick(uint32_t nowMs, Gesture& gesture);
 
  private:
-  // Ends the current Gesture as `presses` presses; true if that is bound.
-  bool decide(uint8_t presses, Gesture& gesture);
+  // Ends the undecided Gesture by its press count; true if that is bound.
+  bool finish(Gesture& gesture);
+  // The first press has been held for the Long Press threshold.
+  bool longPressDue(uint32_t nowMs) const;
   bool decideAs(Gesture candidate, Gesture& gesture);
 
   bool bound_[kGestureCount];

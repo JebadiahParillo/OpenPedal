@@ -68,6 +68,7 @@ How the Controller reads a Profile's Gestures (see
   window is only used when the Profile binds Double or Triple Press.
 - **Long Press**: a first press held 500 ms or more, when the Profile binds
   Long Press. It is sent at the 500 ms mark, while the Pedal is still down.
+  Only the first press of a Gesture can become a Long Press.
 - **Tap**: sent on the press itself when the Profile binds none of Long,
   Double or Triple Press. With only Long Press bound, it is sent on the
   release. Otherwise it is sent when the Multi-press Window closes.
