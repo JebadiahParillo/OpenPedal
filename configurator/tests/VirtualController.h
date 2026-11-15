@@ -33,12 +33,21 @@ class VirtualController : private macropedal::ControllerOutput {
     return keyboard;
   }
 
+  // Leaves the Pedal alone for ms, ticking the Controller every 10 ms.
+  void idle(uint32_t ms) {
+    for (uint32_t t = 0; t <= ms; t += 10) controller.tick(nowMs_ + t);
+    nowMs_ += ms + 10;
+  }
+
   macropedal::Controller controller;
   std::vector<macropedal::KeyboardReport> keyboard;
   // The keyboard reports sent before the last press's release.
   std::vector<macropedal::KeyboardReport> keyboardWhileDown;
   std::vector<uint16_t> consumer;  // consumer-control usages, 0 = release
   std::vector<std::vector<uint8_t>> flash;  // every saved configuration
+  int sleepRequests = 0;
+  int pairingsForgotten = 0;
+  std::vector<uint8_t> blinks;  // Profile numbers blinked, 1-based
 
  private:
   void sendKeyboardReport(const macropedal::KeyboardReport& report) override {
@@ -49,10 +58,13 @@ class VirtualController : private macropedal::ControllerOutput {
     flash.emplace_back(data, data + length);
     return true;
   }
-  bool requestSleep() override { return false; }  // stays awake, like on USB
+  bool requestSleep() override {  // stays awake, like on USB
+    ++sleepRequests;
+    return false;
+  }
   void reportBatteryLevel(uint8_t) override {}
-  void forgetPairing() override {}
-  void blinkProfileNumber(uint8_t) override {}
+  void forgetPairing() override { ++pairingsForgotten; }
+  void blinkProfileNumber(uint8_t number) override { blinks.push_back(number); }
 
   uint32_t nowMs_ = 1000;
 };

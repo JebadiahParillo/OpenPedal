@@ -31,6 +31,7 @@ qt_add_qml_module(MacroPedalConfigurator
         SequenceEditor.qml
         GameMatchEditor.qml
         GamePicker.qml
+        SettingsPanel.qml
 )
 
 target_link_libraries(MacroPedalConfigurator PRIVATE

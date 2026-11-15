@@ -25,6 +25,10 @@ target_link_libraries(tst_controllerparity PRIVATE controller_core)
 # The Profile and Action editor, against the real Controller core.
 configurator_test(tst_profileeditor ControllerLink.h VirtualController.h)
 target_link_libraries(tst_profileeditor PRIVATE controller_core)
+# The global settings and Forget pairing, against the real Controller core.
+configurator_test(tst_settings ControllerLink.h VirtualController.h FakePedalLink.h
+    FakeSessionTimer.h)
+target_link_libraries(tst_settings PRIVATE controller_core)
 # The same, over the BLE chunk framing at both ends.
 configurator_test(tst_bleparity BleControllerLink.h VirtualController.h FakeSessionTimer.h)
 target_link_libraries(tst_bleparity PRIVATE controller_core)

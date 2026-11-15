@@ -492,6 +492,62 @@ int PedalSession::defaultProfile() const {
   return loaded_ ? edits_.config.settings.defaultProfile : -1;
 }
 
+// --- Settings --------------------------------------------------------------
+
+int PedalSession::idleTimeoutSeconds() const {
+  return loaded_ ? static_cast<int>(edits_.config.settings.idleTimeoutMs / 1000u) : -1;
+}
+
+bool PedalSession::setIdleTimeoutSeconds(int seconds) {
+  if (!loaded_) return false;
+  if (seconds < 0 || seconds > maxIdleTimeoutSeconds()) {
+    setError(tr("The Idle Timeout must be between 0 (never Sleep) and %1 "
+                "seconds.").arg(maxIdleTimeoutSeconds()));
+    return false;
+  }
+  return editSettings([&](Settings& settings) {
+    settings.idleTimeoutMs = static_cast<uint32_t>(seconds) * 1000u;
+  });
+}
+
+bool PedalSession::profileCycleEnabled() const {
+  return loaded_ && edits_.config.settings.profileCycleEnabled;
+}
+
+bool PedalSession::setProfileCycleEnabled(bool enabled) {
+  return editSettings([&](Settings& settings) { settings.profileCycleEnabled = enabled; });
+}
+
+bool PedalSession::setDefaultProfile(int profile) {
+  if (!loaded_) return false;
+  // Out of range is left for the Controller's own check to refuse; a
+  // negative index would wrap into range as a byte.
+  const int stored = profile < 0 ? 0xFF : std::min(profile, 0xFF);
+  return editSettings([&](Settings& settings) {
+    settings.defaultProfile = static_cast<uint8_t>(stored);
+  });
+}
+
+// --- Pairing ---------------------------------------------------------------
+
+bool PedalSession::forgetPairing() {
+  if (state_ != State::Ready) return false;
+  setError({});
+  send("FORGET", [this](const QByteArray& reply) { onForgotten(reply); });
+  return true;
+}
+
+void PedalSession::onForgotten(const QByteArray& reply) {
+  if (reply != "OK") {
+    setError(tr("The Controller did not forget its pairings: %1").arg(errorMessage(reply)));
+    return;
+  }
+  // On Bluetooth the Controller is dropping this link, whose pairing it has
+  // just deleted; closing it first means that is not reported as a fault.
+  disconnectFromPedal();
+  emit pairingForgotten();
+}
+
 QVariantList PedalSession::mediaKeyChoices() {
   QVariantList choices;
   for (const MediaKeyName& key : mediaKeys())
@@ -518,6 +574,13 @@ bool PedalSession::editProfile(int profile, const std::function<void(Profile&)>&
   if (!profileAt(profile)) return false;
   EditedProfiles candidate = edits_;
   edit(candidate.config.profiles[profile]);
+  return applyEdit(candidate);
+}
+
+bool PedalSession::editSettings(const std::function<void(Settings&)>& edit) {
+  if (!loaded_) return false;
+  EditedProfiles candidate = edits_;
+  edit(candidate.config.settings);
   return applyEdit(candidate);
 }
 

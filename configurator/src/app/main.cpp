@@ -136,6 +136,7 @@ int main(int argc, char* argv[]) {
       {QStringLiteral("usbLink"), QVariant::fromValue(&usbLink)},
       {QStringLiteral("keyChoices"), keyChoices},
       {QStringLiteral("gameLibrary"), QVariant::fromValue(&gameLibrary)},
+      {QStringLiteral("autostart"), QVariant::fromValue(&autostart)},
   });
   QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                    [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);

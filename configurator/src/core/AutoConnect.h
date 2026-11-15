@@ -3,7 +3,8 @@
 // - Once a connection has worked, it is remembered (enabled), made again at
 //   the next launch, and retried every kRetryMs after the link drops (a
 //   Pedal on battery Sleeps, then wakes on a press).
-// - Disconnecting by hand forgets it until the next successful connection.
+// - Disconnecting by hand, or forgetting the pairing, forgets it until the
+//   next successful connection.
 // - A Controller that speaks another protocol version is not retried.
 #pragma once
 

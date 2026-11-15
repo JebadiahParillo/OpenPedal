@@ -30,6 +30,8 @@ class PedalSession : public QObject {
   Q_PROPERTY(QStringList profileNames READ profileNames NOTIFY configChanged)
   Q_PROPERTY(int activeProfile READ activeProfile NOTIFY configChanged)
   Q_PROPERTY(int defaultProfile READ defaultProfile NOTIFY configChanged)
+  Q_PROPERTY(int idleTimeoutSeconds READ idleTimeoutSeconds NOTIFY configChanged)
+  Q_PROPERTY(bool profileCycleEnabled READ profileCycleEnabled NOTIFY configChanged)
   Q_PROPERTY(bool hasUnsavedChanges READ hasUnsavedChanges NOTIFY configChanged)
   Q_PROPERTY(QVariantList mediaKeyChoices READ mediaKeyChoices CONSTANT)
   Q_PROPERTY(QString competitiveWarning READ competitiveWarning CONSTANT)
@@ -37,6 +39,7 @@ class PedalSession : public QObject {
   Q_PROPERTY(int maxProfiles READ maxProfiles CONSTANT)
   Q_PROPERTY(int maxSequenceSteps READ maxSequenceSteps CONSTANT)
   Q_PROPERTY(int maxTextStepChars READ maxTextStepChars CONSTANT)
+  Q_PROPERTY(int maxIdleTimeoutSeconds READ maxIdleTimeoutSeconds CONSTANT)
 
  public:
   enum class State {
@@ -180,6 +183,25 @@ class PedalSession : public QObject {
   // Moves a Profile to index to, shifting the ones between.
   Q_INVOKABLE bool moveProfile(int from, int to);
 
+  // --- Settings (for the whole Pedal, not one Profile) ---
+  // How long the Controller waits with no presses before it Sleeps, in
+  // seconds; 0 means it never Sleeps. -1 until the configuration is read.
+  int idleTimeoutSeconds() const;
+  Q_INVOKABLE bool setIdleTimeoutSeconds(int seconds);
+  // Whether holding the Pedal 3 s or more steps to the next Profile.
+  bool profileCycleEnabled() const;
+  Q_INVOKABLE bool setProfileCycleEnabled(bool enabled);
+  // Makes a Profile the Default Profile (see defaultProfile()).
+  Q_INVOKABLE bool setDefaultProfile(int profile);
+
+  // --- Pairing ---
+  // Asks the Controller to delete every Bluetooth pairing, so another
+  // computer can pair with it; its configuration is left alone. Only while
+  // Ready; returns false otherwise. Once the Controller agrees, the session
+  // disconnects (a Bluetooth link was using the pairing just deleted) and
+  // emits pairingForgotten(); a refusal is shown in error().
+  Q_INVOKABLE bool forgetPairing();
+
   // --- Fixed choices for the editor ---
   // The Media Keys the Controller supports: maps with usage and name.
   static QVariantList mediaKeyChoices();
@@ -191,6 +213,8 @@ class PedalSession : public QObject {
   static int maxProfiles() { return int(macropedal::kMaxProfiles); }
   static int maxSequenceSteps() { return int(macropedal::kMaxSequenceSteps); }
   static int maxTextStepChars() { return int(macropedal::kMaxTextStepChars); }
+  // The longest Idle Timeout the document holds (it stores milliseconds).
+  static int maxIdleTimeoutSeconds() { return int(UINT32_MAX / 1000u); }
 
  signals:
   void stateChanged();
@@ -200,6 +224,8 @@ class PedalSession : public QObject {
   void statusChanged();
   // A save finished and the Controller is using the new configuration.
   void saved();
+  // The Controller deleted its pairings, and the session disconnected.
+  void pairingForgotten();
 
  private:
   PedalSession(PedalLink& link, std::unique_ptr<SessionTimer> ownTimer,
@@ -230,6 +256,7 @@ class PedalSession : public QObject {
   void setProtocolWarning(const QString& warning);
   void onSaved(const QByteArray& reply);
   void onActivated(int profile, const QByteArray& reply);
+  void onForgotten(const QByteArray& reply);
   void onLinkError(const QString& message);
   void linkLost();
   // Gives up on the link: closes it and shows why.
@@ -245,6 +272,8 @@ class PedalSession : public QObject {
   bool applyEdit(const EditedProfiles& candidate);
   // Edits one Profile of a copy of the configuration, then applies it.
   bool editProfile(int profile, const std::function<void(macropedal::Profile&)>& edit);
+  // Edits the settings of a copy of the configuration, then applies it.
+  bool editSettings(const std::function<void(macropedal::Settings&)>& edit);
   // Moves the edited Active Profile to wherever the Profile the Controller
   // has active (by its own index) now sits.
   void followControllerActiveProfile(int active);

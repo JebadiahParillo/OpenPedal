@@ -9,6 +9,7 @@
 #include "PedalConnection.h"
 #include "ProfileSwitcher.h"
 #include "PedalSession.h"
+#include "StartWithWindows.h"
 #include "UsbSerialLink.h"
 
 struct PedalSessionForeign {
@@ -43,6 +44,13 @@ struct AutoConnectForeign {
   Q_GADGET
   QML_FOREIGN(AutoConnect)
   QML_NAMED_ELEMENT(AutoConnect)
+  QML_UNCREATABLE("Created by the app")
+};
+
+struct StartWithWindowsForeign {
+  Q_GADGET
+  QML_FOREIGN(StartWithWindows)
+  QML_NAMED_ELEMENT(StartWithWindows)
   QML_UNCREATABLE("Created by the app")
 };
 

@@ -142,6 +142,24 @@ class TrayTest : public QObject {
     QVERIFY(!retry.running);
   }
 
+  // The Pedal no longer knows this PC: retrying would only fail every minute.
+  void forgettingPairingStopsReconnecting() {
+    FakePedalLink link;
+    FakeSessionTimer sessionTimer, retry;
+    PedalSession session(link, sessionTimer);
+    AutoConnect autoConnect(session, retry, false);
+    autoConnect.connectNow();
+    QVERIFY(answerConnection(link, session));
+
+    QVERIFY(session.forgetPairing());
+    QCOMPARE(link.takeSent(), QByteArray("FORGET"));
+    link.receive("OK");
+
+    QCOMPARE(session.state(), PedalSession::State::Disconnected);
+    QVERIFY(!autoConnect.enabled());
+    QVERIFY(!retry.running);
+  }
+
   void anIncompatibleControllerIsNotRetried() {
     FakePedalLink link;
     FakeSessionTimer sessionTimer, retry;

@@ -10,6 +10,8 @@ AutoConnect::AutoConnect(PedalSession& session, SessionTimer& retry, bool enable
   connect(&session_, &PedalSession::statusChanged, this, [this] {
     if (!session_.protocolWarning().isEmpty()) retry_.stop();
   });
+  // The Pedal no longer knows this PC: retrying would only fail.
+  connect(&session_, &PedalSession::pairingForgotten, this, &AutoConnect::disconnectNow);
   connect(&retry_, &SessionTimer::expired, this, [this] {
     if (enabled_) session_.connectToPedal();
   });
