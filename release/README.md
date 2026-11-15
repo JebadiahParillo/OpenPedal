@@ -1,7 +1,7 @@
 # Release pipeline
 
 A release is four files: the Configurator installer, the firmware `.uf2`, a
-zip of the Holder STL/STEP files, and `SHA256SUMS.txt`.
+zip of the Holder 3MF/STL/STEP files, and `SHA256SUMS.txt`.
 `.github/workflows/release.yml` builds and tests all of them on
 `windows-latest`. Pushing a `vX.Y.Z` tag also creates a **draft** GitHub
 release, which you then publish by hand.
@@ -55,9 +55,9 @@ validation, version agreement, and that the build is MSVC Release.
   checksums.
 - **`MacroPedal.iss`** is the unsigned Inno Setup installer. It installs per
   user without a UAC prompt. It has an optional Start with Windows task, which
-  writes the same HKCU Run entry as the app's own setting. Uninstalling stops
-  the tray app, then removes its files, the Run entry and its settings.
+  writes the same HKCU Run entry as the Configurator's own setting. Uninstalling stops
+  the Configurator, then removes its files, the Run entry and its settings.
 - **`test-installer.ps1`** installs silently into a temporary folder, checks
-  the files, version, shortcut and Run entry, and launches the app. It then
-  uninstalls with the app still running and checks that nothing is left
+  the files, version, shortcut and Run entry, and launches the Configurator. It then
+  uninstalls with the Configurator still running and checks that nothing is left
   behind. It refuses to run if the Configurator is installed or running.

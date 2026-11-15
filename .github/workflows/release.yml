@@ -46,7 +46,7 @@ jobs:
         with: { name: firmware, path: build/MacroPedal.uf2, if-no-files-found: error }
 
   hardware:
-    name: Hardware (STL/STEP)
+    name: Hardware (3MF/STL/STEP)
     runs-on: windows-latest
     defaults: { run: { shell: pwsh } }
     steps:
@@ -69,6 +69,12 @@ jobs:
           freecadcmd hardware/make_holder.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           freecadcmd hardware/make_thread_test_piece.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Hardware smoke tests
+        run: |
+          freecadcmd hardware/tests/smoke_test_holder.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          freecadcmd hardware/tests/smoke_test_thread_test_piece.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with: { name: hardware, path: hardware/out, if-no-files-found: error }

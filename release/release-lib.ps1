@@ -3,15 +3,28 @@
 # Windows PowerShell 5.1 compatible (no ?:, ??, or && in here). Hex literals
 # above 0x7FFFFFFF are negative Int32s there, hence [Convert]::ToUInt32.
 
-# The printed parts the hardware zip must hold, each as .stl and .step, as
-# hardware\make_holder.py and make_thread_test_piece.py name them.
-function Get-HardwareParts {
-    @(
-        'holder', 'holder-lid', 'holder-nut',
-        'thread-test-piece',
-        'thread-test-half-inch-npt', 'thread-test-m20x1.5',
-        'thread-test-pg13.5', 'thread-test-pg11'
-    )
+# The printable files in hardware\out (what make_holder.py and
+# make_thread_test_piece.py write), each part as .3mf, .stl and .step. Every
+# part found goes in, so a new thread size needs no change here; the Holder's
+# three parts and the combined thread test piece must be among them.
+$script:HardwareFormats = '3mf', 'stl', 'step'
+$script:RequiredHardwareParts = 'holder', 'holder-lid', 'holder-nut', 'thread-test-piece'
+function Get-HardwareFiles {
+    param([Parameter(Mandatory)][string]$OutDir)
+    $hint = 'run freecadcmd hardware\make_holder.py and make_thread_test_piece.py'
+    if (-not (Test-Path $OutDir)) { throw "No $OutDir; $hint." }
+    $parts = @(Get-ChildItem $OutDir -File | Where-Object { $script:HardwareFormats -contains $_.Extension.TrimStart('.') } |
+        ForEach-Object { $_.BaseName } | Sort-Object -Unique)
+    foreach ($part in $script:RequiredHardwareParts) {
+        if ($parts -notcontains $part) { throw "No $part in $OutDir; $hint." }
+    }
+    foreach ($part in $parts) {
+        foreach ($ext in $script:HardwareFormats) {
+            $file = Join-Path $OutDir "$part.$ext"
+            if (-not (Test-Path $file)) { throw "Missing $file; $hint." }
+            $file
+        }
+    }
 }
 
 # The release version: the firmware's kFirmwareVersion. The Configurator's
@@ -45,8 +58,7 @@ function Assert-MsvcReleaseBuild {
     $cache = Join-Path $BuildDir 'CMakeCache.txt'
     if (-not (Test-Path $cache)) { throw "No CMakeCache.txt in $BuildDir; run release\build-configurator.cmd." }
     $text = Get-Content -Raw $cache
-    if ($text -notmatch '(?m)^CMAKE_CXX_COMPILER_ID[^=]*=MSVC\s*$' -and
-        $text -notmatch '(?mi)^CMAKE_CXX_COMPILER:[A-Z]+=.*[\\/]cl\.exe\s*$') {
+    if ($text -notmatch '(?mi)^CMAKE_CXX_COMPILER:[A-Z]+=.*[\\/]cl\.exe\s*$') {
         throw "$BuildDir is not an MSVC build. The release ships the MSVC build (Qt's Windows Bluetooth backend)."
     }
     if ($text -notmatch '(?m)^CMAKE_BUILD_TYPE:[A-Z]+=Release\s*$') {
@@ -97,8 +109,8 @@ function Find-Iscc {
 # The UF2 family ID of the nRF52840 (what the XIAO's bootloader accepts).
 $script:Nrf52840Family = [Convert]::ToUInt32('ADA52840', 16)
 # Below this address live the MBR and SoftDevice; an application image never
-# writes there (S140 v6 apps start at 0x26000, v7 at 0x27000).
-$script:Nrf52AppStart = [Convert]::ToUInt32('26000', 16)
+# writes there (the Seeed core's S140 v7 SoftDevice ends at 0x27000).
+$script:Nrf52AppStart = [Convert]::ToUInt32('27000', 16)
 
 # Checks that a file is a well-formed nRF52840 application UF2, so the
 # release never ships a .hex, a bootloader image or a truncated file.
@@ -112,20 +124,21 @@ function Assert-Uf2 {
     $count = $bytes.Length / 512
     for ($i = 0; $i -lt $count; $i++) {
         $o = $i * 512
-        $u = { param($at) [BitConverter]::ToUInt32($bytes, $o + $at) }
-        if ((& $u 0) -ne [Convert]::ToUInt32('0A324655', 16) -or (& $u 4) -ne [Convert]::ToUInt32('9E5D5157', 16) -or
-            (& $u 508) -ne [Convert]::ToUInt32('0AB16F30', 16)) {
+        # The block's little-endian 32-bit field at byte offset $at.
+        $field = { param($at) [BitConverter]::ToUInt32($bytes, $o + $at) }
+        if ((& $field 0) -ne [Convert]::ToUInt32('0A324655', 16) -or (& $field 4) -ne [Convert]::ToUInt32('9E5D5157', 16) -or
+            (& $field 508) -ne [Convert]::ToUInt32('0AB16F30', 16)) {
             throw "$Path block $i has bad UF2 magic numbers."
         }
-        $flags = & $u 8
-        if (($flags -band 0x2000) -eq 0 -or (& $u 28) -ne $script:Nrf52840Family) {
+        $flags = & $field 8
+        if (($flags -band 0x2000) -eq 0 -or (& $field 28) -ne $script:Nrf52840Family) {
             throw "$Path block $i is not for the nRF52840 (family 0xADA52840)."
         }
-        if ((& $u 20) -ne $i -or (& $u 24) -ne $count) {
-            throw "$Path block $i is numbered $(& $u 20) of $(& $u 24); expected $i of $count."
+        if ((& $field 20) -ne $i -or (& $field 24) -ne $count) {
+            throw "$Path block $i is numbered $(& $field 20) of $(& $field 24); expected $i of $count."
         }
-        if ((& $u 12) -lt $script:Nrf52AppStart) {
-            throw ("$Path block $i writes to 0x{0:X}, below the application area." -f (& $u 12))
+        if ((& $field 12) -lt $script:Nrf52AppStart) {
+            throw ("$Path block $i writes to 0x{0:X}, below the application area." -f (& $field 12))
         }
     }
 }

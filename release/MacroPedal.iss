@@ -6,7 +6,8 @@
 ;   /DSourceDir=...      the staged Configurator folder (exe, Qt, CRT, licences)
 ;   /DOutputDir=...      where the setup .exe goes
 ;
-; The installer is unsigned (see the README for the SmartScreen warning). It
+; The installer is unsigned (release-notes.md explains the SmartScreen
+; warning to users). It
 ; installs per user, without UAC, into %LOCALAPPDATA%\Programs\MacroPedal,
 ; because Start with Windows is a per-user Run entry anyway.
 
@@ -23,7 +24,7 @@
 #define AppName "MacroPedal Configurator"
 #define AppExe "MacroPedalConfigurator.exe"
 ; Must match StartWithWindows::kValueName and its command line in
-; configurator\src\app\StartWithWindows.cpp, so the app's own Start with
+; configurator\src\app\StartWithWindows.cpp, so the Configurator's own Start with
 ; Windows switch sees and edits the entry the installer writes.
 #define RunValueName "MacroPedal Configurator"
 #define RunKey "Software\Microsoft\Windows\CurrentVersion\Run"
@@ -54,7 +55,7 @@ SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
-; The tray app keeps its exe and Qt DLLs open: close it before replacing them.
+; The Configurator keeps its exe and Qt DLLs open: close it before replacing them.
 CloseApplications=force
 RestartApplications=no
 
@@ -70,22 +71,22 @@ Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Registry]
-; The same entry the app writes from Settings > Start with Windows.
+; The same entry the Configurator writes from Settings > Start with Windows.
 Root: HKCU; Subkey: "{#RunKey}"; ValueType: string; ValueName: "{#RunValueName}"; ValueData: """{app}\{#AppExe}"" --tray"; Tasks: startwithwindows
-; Remove the app's own settings on uninstall (Profiles live on the Pedal).
+; Remove the Configurator's settings on uninstall (Profiles live on the Controller).
 Root: HKCU; Subkey: "Software\MacroPedal"; Flags: dontcreatekey uninsdeletekey
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
-; Stop the tray app so its files can be removed.
+; Stop the Configurator so its files can be removed.
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM {#AppExe}"; Flags: runhidden; RunOnceId: "StopConfigurator"
 
 [Code]
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
-  // The app may have turned Start with Windows on after install, so the
+  // The Configurator may have turned Start with Windows on after install, so the
   // [Registry] entry alone would not clean it up.
   if CurUninstallStep = usPostUninstall then
     RegDeleteValue(HKEY_CURRENT_USER, '{#RunKey}', '{#RunValueName}');

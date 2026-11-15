@@ -8,7 +8,7 @@ Takes what the earlier steps built and writes, into -OutDir:
   MacroPedal-Configurator-<v>-setup.exe  Inno Setup installer (MSVC build,
                                          windeployqt'd, MSVC runtime app-local)
   MacroPedal-firmware-<v>.uf2            firmware for UF2 drag-and-drop
-  MacroPedal-hardware-<v>.zip            Holder and thread test piece STL/STEP,
+  MacroPedal-hardware-<v>.zip            Holder and thread test piece 3MF/STL/STEP,
                                          with the CERN-OHL-P licence
   SHA256SUMS.txt                         checksums of the above
 
@@ -112,15 +112,7 @@ if ($Uf2) {
 # --- Hardware ----------------------------------------------------------------
 $hwStage = Join-Path $stage "MacroPedal-hardware-$version"
 New-Item -ItemType Directory -Force $hwStage | Out-Null
-foreach ($part in Get-HardwareParts) {
-    foreach ($ext in 'stl', 'step') {
-        $file = Join-Path $HardwareOut "$part.$ext"
-        if (-not (Test-Path $file)) {
-            throw "Missing $file; run freecadcmd hardware\make_holder.py and make_thread_test_piece.py."
-        }
-        Copy-Item $file $hwStage
-    }
-}
+Get-HardwareFiles -OutDir $HardwareOut | ForEach-Object { Copy-Item $_ $hwStage }
 Copy-Item (Join-Path $root 'hardware\LICENSE') (Join-Path $hwStage 'LICENSE.txt')
 Copy-Item (Join-Path $root 'hardware\README.md') $hwStage
 Compress-Archive -Path (Join-Path $hwStage '*') `
@@ -132,7 +124,8 @@ $assets = Get-ChildItem $OutDir -File | Sort-Object Name
 $sums = $assets | ForEach-Object {
     '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
 }
-[IO.File]::WriteAllLines((Join-Path $OutDir 'SHA256SUMS.txt'), [string[]]$sums)
+# LF line endings, which every sha256sum -c accepts.
+[IO.File]::WriteAllText((Join-Path $OutDir 'SHA256SUMS.txt'), (($sums -join "`n") + "`n"))
 
 Write-Host "Release assets in ${OutDir}:"
 Get-ChildItem $OutDir -File | ForEach-Object { Write-Host ('  {0,-45} {1,12:N0} bytes' -f $_.Name, $_.Length) }

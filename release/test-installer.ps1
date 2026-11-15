@@ -16,6 +16,10 @@ It refuses to run while a Configurator is running or installed, so it never
 touches a real install. Your HKCU\Software\MacroPedal settings are backed up
 and restored, since the uninstaller removes them.
 
+The launched Configurator runs for real: if your Controller is paired and
+awake, it may connect and switch the Active Profile to match the foreground
+program. Turn the Pedal off first if that matters.
+
 Not covered: the interactive wizard, upgrades over an older version, and a
 machine with no Visual C++ runtime or Qt at all. Do those by hand on a clean
 Windows install (see the checklist in the release issue).
@@ -95,7 +99,7 @@ $app = $null
 try {
     # --- Install ----------------------------------------------------------------
     $p = Start-Process $Setup -Wait -PassThru -ArgumentList @(
-        '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER',
+        '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART',
         "/DIR=`"$dir`"", '/TASKS=startwithwindows', "/LOG=`"$work\install.log`"")
     Check ($p.ExitCode -eq 0) "installer exits 0 (got $($p.ExitCode))"
     $exe = Join-Path $dir $exeName
@@ -147,6 +151,9 @@ try {
     Check (-not (Test-Path 'HKCU:\Software\MacroPedal')) 'uninstall removes the Configurator settings'
 } finally {
     if ($app -and -not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
+    # No settings before: drop any the test's Configurator wrote (if the
+    # uninstall did not get to run).
+    if (-not $hadSettings) { Remove-Item -Recurse -Force 'HKCU:\Software\MacroPedal' -ErrorAction SilentlyContinue }
     if ($hadSettings -and -not (Invoke-Reg "import `"$settingsBackup`"")) {
         # Leave the backup for a manual reg import.
         Write-Warning "Could not restore $settingsKey; run: reg import `"$settingsBackup`""

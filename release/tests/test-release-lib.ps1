@@ -13,7 +13,7 @@ function Test-Case([string]$Name, [scriptblock]$Body) {
     catch { $script:failures++; Write-Host "FAIL  $Name`n      $($_.Exception.Message)" }
 }
 function Assert-Throws([scriptblock]$Body, [string]$Like) {
-    try { & $Body } catch {
+    try { & $Body | Out-Null } catch {
         if ($_.Exception.Message -notlike "*$Like*") {
             throw "Threw '$($_.Exception.Message)', expected *$Like*"
         }
@@ -84,7 +84,34 @@ try {
         Assert-Throws { Assert-Uf2 -Path (New-Uf2 -Override @{ Block = 1; Offset = 24; Value = 5 }) } 'expected 1 of 3'
     }
     Test-Case 'rejects an image that writes over the SoftDevice' {
-        Assert-Throws { Assert-Uf2 -Path (New-Uf2 -Address 0x1000) } 'below the application area'
+        Assert-Throws { Assert-Uf2 -Path (New-Uf2 -Address 0x26000) } 'below the application area'
+    }
+
+    # A hardware\out holding the given part files (names with extensions).
+    function New-HardwareOut([string[]]$Files) {
+        $dir = Join-Path $tmp ([guid]::NewGuid())
+        New-Item -ItemType Directory $dir | Out-Null
+        foreach ($f in $Files) { Set-Content (Join-Path $dir $f) 'x' }
+        $dir
+    }
+    function All-Formats([string[]]$Parts) {
+        foreach ($p in $Parts) { "$p.3mf"; "$p.stl"; "$p.step" }
+    }
+    $required = 'holder', 'holder-lid', 'holder-nut', 'thread-test-piece'
+    Test-Case 'hardware bundle takes every part in all three formats, new thread sizes included' {
+        $out = New-HardwareOut ((All-Formats ($required + 'thread-test-m20x1.5' + 'thread-test-pg7')) + 'notes.txt')
+        $names = @(Get-HardwareFiles -OutDir $out | ForEach-Object { Split-Path -Leaf $_ })
+        Assert-Equal 18 $names.Count
+        if ($names -notcontains 'thread-test-pg7.3mf') { throw 'thread-test-pg7.3mf left out' }
+        if ($names -contains 'notes.txt') { throw 'notes.txt let in' }
+    }
+    Test-Case 'hardware bundle refuses a part missing one format' {
+        $out = New-HardwareOut ((All-Formats $required) + 'thread-test-pg11.stl' + 'thread-test-pg11.step')
+        Assert-Throws { Get-HardwareFiles -OutDir $out } 'thread-test-pg11.3mf'
+    }
+    Test-Case 'hardware bundle refuses an output folder without the Holder' {
+        $out = New-HardwareOut (All-Formats 'thread-test-piece')
+        Assert-Throws { Get-HardwareFiles -OutDir $out } 'No holder in'
     }
 
     # A fixture tree holding just the two files that carry the version.
