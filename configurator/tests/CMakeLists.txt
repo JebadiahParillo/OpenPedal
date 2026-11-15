@@ -2,11 +2,10 @@
 
 # The rest of the Controller core, so tests can talk to a real Controller
 # through an in-memory Pedal link (protocol parity, end to end).
-add_library(controller_core STATIC
-    ${FIRMWARE_CORE_DIR}/Controller.cpp
-    ${FIRMWARE_CORE_DIR}/LegacyConfig.cpp
-    ${FIRMWARE_CORE_DIR}/LineFramer.cpp
-)
+file(GLOB CONTROLLER_SOURCES CONFIGURE_DEPENDS ${FIRMWARE_CORE_DIR}/*.cpp)
+list(REMOVE_ITEM CONTROLLER_SOURCES
+    ${FIRMWARE_CORE_DIR}/Config.cpp ${FIRMWARE_CORE_DIR}/Base64.cpp)  # in pedal_document
+add_library(controller_core STATIC ${CONTROLLER_SOURCES})
 target_link_libraries(controller_core PUBLIC pedal_document)
 
 function(configurator_test name)

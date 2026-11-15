@@ -1,5 +1,5 @@
-// The Configurator core's view of one Pedal: it connects over a Pedal link,
-// reads the configuration, lets the user edit it, and writes it back.
+// The Configurator core's view of the Controller: it connects over a Pedal
+// link, reads the configuration, lets the user edit it, and writes it back.
 // No QML and no OS calls; the configuration document code is the Controller's
 // own (Config.h), so validation matches what the Controller enforces.
 #pragma once
@@ -35,11 +35,13 @@ class PedalSession : public QObject {
   Q_ENUM(State)
 
   // Modifier bits, as the Shortcut stores them (left-hand HID modifiers).
-  enum Modifier { Ctrl = 0x01, Shift = 0x02, Alt = 0x04, Win = 0x08 };
+  enum Modifier {
+    Ctrl = macropedal::kModLeftCtrl,
+    Shift = macropedal::kModLeftShift,
+    Alt = macropedal::kModLeftAlt,
+    Win = macropedal::kModLeftGui,
+  };
   Q_ENUM(Modifier)
-
-  // The protocol version this Configurator speaks.
-  static const int kProtocolVersion = 1;
 
   explicit PedalSession(PedalLink& link, QObject* parent = nullptr);
 
@@ -58,7 +60,8 @@ class PedalSession : public QObject {
   Q_INVOKABLE void disconnectFromPedal();
   // Reads the configuration again, discarding unsaved changes.
   Q_INVOKABLE void reload();
-  // Writes the edited configuration to the Pedal.
+  // Writes the edited configuration to the Controller, keeping whichever
+  // Profile it has active.
   Q_INVOKABLE void save();
 
   // The Tap Gesture of a Profile.
@@ -67,9 +70,10 @@ class PedalSession : public QObject {
   // count as their left-hand twins), and its HID key usage.
   Q_INVOKABLE int tapModifiers(int profile) const;
   Q_INVOKABLE int tapKey(int profile) const;
-  // What Tap does, e.g. "Ctrl+Shift+M", "a Media Key" or "nothing".
+  // What Tap does, e.g. "Ctrl+Shift+M", "A Media Key" or "Nothing".
   Q_INVOKABLE QString tapDescription(int profile) const;
   // Binds a Shortcut (Modifier bits plus a HID key usage) to a Profile's Tap.
+  // A modifier that was already held keeps its side (left or right).
   // Refuses, explaining why in error(), anything the Controller would reject.
   Q_INVOKABLE bool setTapShortcut(int profile, int modifiers, int key);
 
@@ -77,7 +81,7 @@ class PedalSession : public QObject {
   void stateChanged();
   void errorChanged();
   void configChanged();
-  // A save finished and the Pedal is using the new configuration.
+  // A save finished and the Controller is using the new configuration.
   void saved();
 
  private:
@@ -94,6 +98,7 @@ class PedalSession : public QObject {
   void onVersion(const QByteArray& reply);
   void readConfig();
   void onConfig(const QByteArray& reply);
+  void onStatusBeforeSave(const QByteArray& reply);
   void onSaved(const QByteArray& reply);
   void onLinkError(const QString& message);
   void linkLost();
@@ -108,7 +113,8 @@ class PedalSession : public QObject {
   State state_ = State::Disconnected;
   QString error_;
   QString firmwareVersion_;
-  macropedal::Config config_;
+  macropedal::Config config_;  // as edited
+  macropedal::Config read_;    // as the Controller last had it
   bool loaded_ = false;
   bool unsaved_ = false;
   bool closing_ = false;     // we are closing the link on purpose

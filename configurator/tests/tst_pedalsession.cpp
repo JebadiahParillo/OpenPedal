@@ -72,6 +72,17 @@ class PedalSessionTest : public QObject {
     QCOMPARE(session.state(), PedalSession::State::Ready);
   }
 
+  // A save first asks which Profile is active, then sends the document.
+  // Returns the PUT CONFIG line.
+  QByteArray saveWith(FakePedalLink& link, PedalSession& session, int activeOnController) {
+    session.save();
+    const QByteArray status = link.takeSent();
+    if (status != "STATUS") return "expected STATUS, got: " + status;
+    link.receive("OK STATUS active=" + QByteArray::number(activeOnController) +
+                 " profiles=2 battery=unknown firmware=0.2.0");
+    return link.takeSent();
+  }
+
  private slots:
   void connecting_checksVersionThenListsTheProfiles() {
     FakePedalLink link;
@@ -136,10 +147,8 @@ class PedalSessionTest : public QObject {
         1, PedalSession::Ctrl | PedalSession::Alt | PedalSession::Win, kKeyK));
     QVERIFY(session.hasUnsavedChanges());
     QCOMPARE(session.tapDescription(1), QString("Ctrl+Alt+Win+K"));
-    session.save();
+    const Config written = decodePut(saveWith(link, session, 1));
     QCOMPARE(session.state(), PedalSession::State::Saving);
-
-    const Config written = decodePut(link.takeSent());
     Config expected = twoProfiles();
     expected.profiles[1].actions[kTap] =
         shortcutAction(kModLeftCtrl | kModLeftAlt | kModLeftGui, kKeyK);
@@ -196,8 +205,7 @@ class PedalSessionTest : public QObject {
     connectWith(link, session, twoProfiles());
     QSignalSpy saved(&session, &PedalSession::saved);
     QVERIFY(session.setTapShortcut(0, PedalSession::Shift, kKeyK));
-    session.save();
-    link.takeSent();
+    saveWith(link, session, 1);
 
     link.receive("ERR LIMIT configuration is larger than 8192 bytes");
 
@@ -215,8 +223,7 @@ class PedalSessionTest : public QObject {
     connectWith(link, session, twoProfiles());
     QSignalSpy saved(&session, &PedalSession::saved);
     QVERIFY(session.setTapShortcut(0, PedalSession::Shift, kKeyK));
-    session.save();
-    link.takeSent();
+    saveWith(link, session, 1);
 
     link.receive("ERR STORAGE the change is in use but could not be saved to flash");
 
@@ -283,6 +290,7 @@ class PedalSessionTest : public QObject {
     link.failOpening("COM7: Access is denied.");
 
     QCOMPARE(session.state(), PedalSession::State::Disconnected);
+    QVERIFY2(session.error().startsWith("Could not connect"), qPrintable(session.error()));
     QVERIFY2(session.error().contains("Access is denied"), qPrintable(session.error()));
   }
 
@@ -328,19 +336,62 @@ class PedalSessionTest : public QObject {
     session.save();  // nothing to save to
     QVERIFY(link.sent.isEmpty());
 
-    // Reconnecting checks the version but keeps the unsaved edit.
-    session.connectToPedal();
-    link.finishOpening();
-    QCOMPARE(link.takeSent(), QByteArray("VERSION"));
-    link.receive("OK VERSION protocol=1 firmware=0.2.0");
-    QVERIFY(link.sent.isEmpty());
-    QCOMPARE(session.state(), PedalSession::State::Ready);
+    // Reconnecting reads the Controller again; its configuration is as it
+    // was, so the unsaved edit still applies and is kept.
+    Config cycled = twoProfiles();
+    cycled.activeProfile = 0;  // a Profile Cycle doesn't count as a change
+    connectWith(link, session, cycled);
     QVERIFY(session.error().isEmpty());
+    QVERIFY(session.hasUnsavedChanges());
     QCOMPARE(session.tapDescription(0), QString("Win+K"));
 
-    session.save();
-    QCOMPARE(decodePut(link.takeSent()).profiles[0].actions[kTap].shortcut.modifiers,
+    QCOMPARE(decodePut(saveWith(link, session, 0)).profiles[0].actions[kTap].shortcut.modifiers,
              uint8_t(kModLeftGui));
+  }
+
+  void unsavedEditsAreDroppedIfTheControllerChangedMeanwhile() {
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, twoProfiles());
+    QVERIFY(session.setTapShortcut(0, PedalSession::Win, kKeyK));
+    link.drop();
+
+    Config changedElsewhere = twoProfiles();
+    changedElsewhere.profiles[1].name = "Hades";
+    connectWith(link, session, changedElsewhere);
+
+    QVERIFY(!session.hasUnsavedChanges());
+    QCOMPARE(session.profileNames(), QStringList({"Desktop", "Hades"}));
+    QCOMPARE(session.tapDescription(0), QString("Ctrl+Shift+M"));
+    QVERIFY2(session.error().contains("discarded"), qPrintable(session.error()));
+  }
+
+  void aSaveKeepsWhicheverProfileTheControllerHasActive() {
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, twoProfiles());  // read with Profile 1 active
+    QVERIFY(session.setTapShortcut(0, PedalSession::Win, kKeyK));
+
+    // Since the read, a Profile Cycle made Profile 0 active.
+    const Config written = decodePut(saveWith(link, session, 0));
+    QCOMPARE(int(written.activeProfile), 0);
+    link.receive("OK");
+    QCOMPARE(session.activeProfile(), 0);
+  }
+
+  void editingKeepsTheSideOfModifiersThatStayHeld() {
+    Config config = twoProfiles();
+    config.profiles[0].actions[kTap] = shortcutAction(kModRightCtrl | kModLeftAlt, kKeyM);
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, config);
+
+    // Keep Ctrl, drop Alt, add Shift.
+    QVERIFY(session.setTapShortcut(0, PedalSession::Ctrl | PedalSession::Shift, kKeyM));
+
+    const Config written = decodePut(saveWith(link, session, 1));
+    QCOMPARE(int(written.profiles[0].actions[kTap].shortcut.modifiers),
+             kModRightCtrl | kModLeftShift);
   }
 
   void aLinkDropDuringASaveLeavesTheChangeUnsaved() {

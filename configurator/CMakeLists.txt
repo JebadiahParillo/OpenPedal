@@ -17,7 +17,9 @@ add_library(pedal_document STATIC
     ${FIRMWARE_CORE_DIR}/Config.cpp
     ${FIRMWARE_CORE_DIR}/Base64.cpp
 )
-target_include_directories(pedal_document PUBLIC ${FIRMWARE_CORE_DIR})
+# Quote-only include path, so the firmware's Time.h can't shadow the system
+# <time.h> on Windows' case-insensitive file system.
+target_compile_options(pedal_document PUBLIC "-iquote${FIRMWARE_CORE_DIR}")
 
 # --- Configurator core: no QML, no OS calls; depends only on ports ----------
 add_library(configurator_core STATIC

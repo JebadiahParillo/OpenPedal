@@ -2,6 +2,7 @@
 
 #include "Base64.h"
 #include "KeyNames.h"
+#include "Version.h"
 
 using namespace macropedal;
 
@@ -19,6 +20,12 @@ QByteArray field(const QByteArray& reply, const QByteArray& key) {
 QByteArray errorCode(const QByteArray& reply) {
   if (!reply.startsWith("ERR ")) return {};
   return reply.mid(4).split(' ').value(0);
+}
+
+// Two configurations are the same apart from which Profile is active.
+bool sameApartFromActiveProfile(Config a, const Config& b) {
+  a.activeProfile = b.activeProfile;
+  return a == b;
 }
 
 // The human-readable part of a reply: an error's message, else the reply.
@@ -68,13 +75,34 @@ void PedalSession::disconnectFromPedal() {
 void PedalSession::reload() {
   if (state_ != State::Ready) return;
   setError({});
+  unsaved_ = false;
   readConfig();
 }
 
+// The document carries the Active Profile too, so a save first asks which
+// one the Controller is using now (a Profile Cycle may have changed it since
+// the read), and keeps it.
 void PedalSession::save() {
   if (state_ != State::Ready) return;
   setError({});
   setState(State::Saving);
+  send("STATUS", [this](const QByteArray& reply) { onStatusBeforeSave(reply); });
+}
+
+void PedalSession::onStatusBeforeSave(const QByteArray& reply) {
+  bool ok = false;
+  const int active = field(reply, "active").toInt(&ok);
+  if (!reply.startsWith("OK STATUS ") || !ok || active < 0 ||
+      active >= static_cast<int>(config_.profiles.size())) {
+    setError(tr("Could not save: the Controller answered the status check "
+                "with: %1").arg(errorMessage(reply)));
+    setState(State::Ready);
+    return;
+  }
+  if (active != config_.activeProfile) {
+    config_.activeProfile = static_cast<uint8_t>(active);
+    emit configChanged();
+  }
   const std::vector<uint8_t> bytes = encodeConfig(config_);
   send("PUT CONFIG " +
            QByteArray::fromStdString(base64Encode(bytes.data(), bytes.size())),
@@ -118,11 +146,18 @@ void PedalSession::onLinkError(const QString& message) { linkError_ = message; }
 void PedalSession::linkLost() {
   queue_.clear();
   awaitingReply_ = false;
-  const bool wasConnected = state_ != State::Disconnected;
+  const State was = state_;
   setState(State::Disconnected);
-  if (closing_ || !wasConnected) return;
-  setError(linkError_.isEmpty() ? tr("The Pedal disconnected.")
-                                : tr("Lost the Pedal: %1").arg(linkError_));
+  if (closing_ || was == State::Disconnected) return;
+  if (was == State::Connecting) {
+    setError(linkError_.isEmpty()
+                 ? tr("Could not connect to the Controller.")
+                 : tr("Could not connect to the Controller: %1").arg(linkError_));
+  } else {
+    setError(linkError_.isEmpty()
+                 ? tr("The Controller disconnected.")
+                 : tr("Lost the Controller: %1").arg(linkError_));
+  }
 }
 
 void PedalSession::fail(const QString& error) {
@@ -132,25 +167,20 @@ void PedalSession::fail(const QString& error) {
 
 void PedalSession::onVersion(const QByteArray& reply) {
   if (!reply.startsWith("OK VERSION ")) {
-    fail(tr("This doesn't answer like a MacroPedal (%1).").arg(errorMessage(reply)));
+    fail(tr("This doesn't answer like a MacroPedal Controller (%1).")
+             .arg(errorMessage(reply)));
     return;
   }
   const QByteArray protocol = field(reply, "protocol");
-  if (protocol != QByteArray::number(kProtocolVersion)) {
-    fail(tr("The Pedal speaks protocol %1, but this Configurator speaks "
+  if (protocol != QByteArray::number(macropedal::kProtocolVersion)) {
+    fail(tr("The Controller speaks protocol %1, but this Configurator speaks "
             "protocol %2. Update the one that is older.")
              .arg(QString::fromUtf8(protocol))
-             .arg(kProtocolVersion));
+             .arg(macropedal::kProtocolVersion));
     return;
   }
   firmwareVersion_ = QString::fromUtf8(field(reply, "firmware"));
   setError({});
-  // Unsaved edits made while the link was down are kept, so they can still
-  // be saved; reload() discards them.
-  if (unsaved_) {
-    setState(State::Ready);
-    return;
-  }
   readConfig();
 }
 
@@ -169,17 +199,28 @@ void PedalSession::onConfig(const QByteArray& reply) {
   Config config;
   ConfigError invalid;
   if (!base64Decode(reply.mid(prefix.size()).toStdString(), bytes)) {
-    fail(tr("The Pedal sent a configuration that is not valid base64."));
+    fail(tr("The Controller sent a configuration that is not valid base64."));
     return;
   }
   if (!decodeConfig(bytes.data(), bytes.size(), config, &invalid)) {
-    fail(tr("The Pedal sent a configuration this Configurator can't use: %1")
+    fail(tr("The Controller sent a configuration this Configurator can't use: %1")
              .arg(QString::fromStdString(invalid.message)));
     return;
   }
-  config_ = config;
+  // Unsaved edits (say, from before the link dropped) are kept only if the
+  // Controller still holds the configuration they were made to.
+  if (unsaved_ && sameApartFromActiveProfile(config, read_)) {
+    config_.activeProfile = config.activeProfile;
+  } else {
+    if (unsaved_) {
+      setError(tr("The Controller's configuration changed while it was "
+                  "disconnected, so your unsaved changes were discarded."));
+    }
+    config_ = config;
+    unsaved_ = false;
+  }
+  read_ = config;
   loaded_ = true;
-  unsaved_ = false;
   emit configChanged();
   setState(State::Ready);
 }
@@ -187,20 +228,20 @@ void PedalSession::onConfig(const QByteArray& reply) {
 void PedalSession::onSaved(const QByteArray& reply) {
   const bool inUse = reply == "OK" || errorCode(reply) == "STORAGE";
   if (!inUse) {
-    setError(tr("The Pedal refused the change: %1").arg(errorMessage(reply)));
+    setError(tr("The Controller refused the change: %1").arg(errorMessage(reply)));
     setState(State::Ready);
     return;
   }
   if (reply != "OK") {
-    setError(tr("The Pedal is using the change but could not store it, so it "
-                "will be lost at the next power cut."));
+    setError(tr("The Controller is using the change but could not store it, "
+                "so it will be lost at the next power cut."));
   }
+  read_ = config_;
   unsaved_ = false;
   emit configChanged();
   setState(State::Ready);
   emit saved();
 }
-
 
 // --- Tap Shortcut ----------------------------------------------------------
 
@@ -211,8 +252,7 @@ bool PedalSession::tapIsShortcut(int profile) const {
 
 int PedalSession::tapModifiers(int profile) const {
   if (!tapIsShortcut(profile)) return 0;
-  const uint8_t m = profileAt(profile)->actions[kTap].shortcut.modifiers;
-  return (m | (m >> 4)) & 0x0F;
+  return leftHandModifiers(profileAt(profile)->actions[kTap].shortcut.modifiers);
 }
 
 int PedalSession::tapKey(int profile) const {
@@ -234,20 +274,24 @@ QString PedalSession::tapDescription(int profile) const {
   }
   return tr("Nothing");
 }
+
 bool PedalSession::setTapShortcut(int profile, int modifiers, int key) {
   if (!profileAt(profile)) return false;
-  if (key <= 0 || key > 0xFF || modifiers < 0 || modifiers > 0xFF) {
+  if (key <= 0 || key > 0xFF) {
     setError(tr("A Shortcut needs one key."));
     return false;
   }
+  if (modifiers < 0 || modifiers > (Ctrl | Shift | Alt | Win)) return false;
   Config candidate = config_;
   Action& tap = candidate.profiles[profile].actions[kTap];
+  // A modifier that stays held keeps its side (e.g. Right Ctrl).
+  const uint8_t before = tapIsShortcut(profile) ? tap.shortcut.modifiers : 0;
   tap = Action();
   tap.type = Action::kShortcut;
-  tap.shortcut.modifiers = static_cast<uint8_t>(modifiers);
+  tap.shortcut.modifiers = keepModifierSides(before, static_cast<uint8_t>(modifiers));
   tap.shortcut.key = static_cast<uint8_t>(key);
 
-  // The Controller's own rules, so the Pedal never sees a document it would
+  // The Controller's own rules, so it is never sent a document it would
   // reject.
   ConfigError rejected;
   if (!validateConfig(candidate, &rejected)) {

@@ -1,8 +1,8 @@
 // An in-memory Pedal link to the real Controller core (compiled from
-// firmware/MacroPedal/src/core), framed exactly like the board's USB serial
-// port: bytes go through the Controller's LineFramer, replies come back one
-// line each, and the board's "#" diagnostics are mixed in. Replies arrive
-// asynchronously, as they would from a serial port.
+// firmware/MacroPedal/src/core), framed exactly like the board adapter's USB
+// serial port: bytes go through the Controller's LineFramer, replies come back
+// one line each, and the board adapter's "#" diagnostics are mixed in.
+// Replies arrive asynchronously, as they would from a serial port.
 #pragma once
 
 #include <QMetaObject>
@@ -67,6 +67,8 @@ class ControllerLink : public PedalLink, private macropedal::ControllerOutput {
     flash.emplace_back(data, data + length);
     return true;
   }
+  bool requestSleep() override { return false; }  // stays awake, like on USB
+  void reportBatteryLevel(uint8_t) override {}
 
   macropedal::LineFramer framer_;
   uint32_t nowMs_ = 1000;

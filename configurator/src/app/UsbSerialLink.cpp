@@ -48,7 +48,7 @@ void UsbSerialLink::setPortName(const QString& name) {
 void UsbSerialLink::open() {
   if (state() != State::Closed) return;
   if (portName_.isEmpty()) {
-    emit errorOccurred(tr("Choose the Pedal's serial port first."));
+    emit errorOccurred(tr("Choose the Controller's serial port first."));
     return;
   }
   setState(State::Opening);

@@ -1,5 +1,9 @@
 #include "KeyNames.h"
 
+#include "Hid.h"
+
+using namespace macropedal;
+
 namespace {
 
 QList<KeyName> buildKeys() {
@@ -52,14 +56,28 @@ QString keyName(uint8_t usage) {
          QString::number(usage, 16).rightJustified(2, '0').toUpper();
 }
 
+uint8_t leftHandModifiers(uint8_t modifiers) {
+  // The right-hand bits are the left-hand ones shifted up by four.
+  return (modifiers | (modifiers >> 4)) & 0x0F;
+}
+
+uint8_t keepModifierSides(uint8_t before, uint8_t wanted) {
+  uint8_t result = 0;
+  for (uint8_t left : {kModLeftCtrl, kModLeftShift, kModLeftAlt, kModLeftGui}) {
+    if (!(wanted & left)) continue;
+    const uint8_t right = static_cast<uint8_t>(left << 4);
+    result |= (before & right) && !(before & left) ? right : left;
+  }
+  return result;
+}
+
 QString describeShortcut(uint8_t modifiers, uint8_t key) {
-  // Fold right-hand modifiers (high nibble) onto the left-hand ones.
-  const uint8_t folded = (modifiers | (modifiers >> 4)) & 0x0F;
+  const uint8_t held = leftHandModifiers(modifiers);
   QStringList parts;
-  if (folded & 0x01) parts << QStringLiteral("Ctrl");
-  if (folded & 0x02) parts << QStringLiteral("Shift");
-  if (folded & 0x04) parts << QStringLiteral("Alt");
-  if (folded & 0x08) parts << QStringLiteral("Win");
+  if (held & kModLeftCtrl) parts << QStringLiteral("Ctrl");
+  if (held & kModLeftShift) parts << QStringLiteral("Shift");
+  if (held & kModLeftAlt) parts << QStringLiteral("Alt");
+  if (held & kModLeftGui) parts << QStringLiteral("Win");
   parts << keyName(key);
   return parts.join('+');
 }

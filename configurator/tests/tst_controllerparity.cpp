@@ -118,6 +118,27 @@ class ControllerParityTest : public QObject {
     QCOMPARE(reports[0].keys[0], kKeyK);
   }
 
+  void aSaveDoesNotUndoAProfileChangeMadeOnTheController() {
+    ControllerLink pedal;
+    Config config;
+    config.profiles.push_back(profileTapping("Desktop", kModLeftCtrl, kKeyM));
+    config.profiles.push_back(profileTapping("Elden Ring", kModLeftAlt, kKeyK));
+    QCOMPARE(QByteArray::fromStdString(pedal.controller.execute(putCommand(config))),
+             QByteArray("OK"));
+    PedalSession session(pedal);
+    QVERIFY(connectAndRead(session));
+
+    // After the read, something else (a Profile Cycle) activates Profile 1.
+    QCOMPARE(QByteArray::fromStdString(pedal.controller.execute("SET ACTIVE 1")),
+             QByteArray("OK"));
+    QVERIFY(session.setTapShortcut(0, PedalSession::Shift, kKeyF13));
+    QVERIFY(saveAndWait(session));
+
+    QVERIFY(QByteArray::fromStdString(pedal.controller.execute("STATUS"))
+                .startsWith("OK STATUS active=1 "));
+    QCOMPARE(session.activeProfile(), 1);
+  }
+
   void theConfiguratorRefusesWhatTheControllerRejects_withTheSameReason() {
     // Profile 0 has a Hold on Long Press, so binding Tap breaks a rule.
     Config config;

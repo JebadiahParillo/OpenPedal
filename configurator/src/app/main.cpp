@@ -21,7 +21,7 @@ int main(int argc, char* argv[]) {
   UsbSerialLink link;
   PedalSession session(link);
 
-  // Remember the Pedal's serial port between runs.
+  // Remember the Controller's serial port between runs.
   QSettings settings;
   link.setPortName(settings.value(QStringLiteral("usb/port")).toString());
   QObject::connect(&link, &UsbSerialLink::portNameChanged, &link, [&] {

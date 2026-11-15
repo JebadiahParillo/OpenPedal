@@ -1,7 +1,7 @@
 # Configurator
 
-The Qt 6 (C++ and QML) desktop app that edits the Pedal's Profiles and
-writes them to the Controller. This first version connects over USB, lists
+The Qt 6 (C++ and QML) desktop app that edits the Profiles stored on the
+Controller. This first version connects over USB, lists
 the Profiles, and edits each Profile's Tap Shortcut (any of Ctrl, Shift, Alt
 and Win plus one key). Bluetooth, the full Profile editor, the Steam game
 picker, the tray icon and automatic switching come in later tickets.
@@ -87,7 +87,24 @@ configurator/build/MacroPedalConfigurator.exe
 2. Pick its serial port (use **Refresh** if it isn't listed yet) and click
    **Connect**. The Configurator remembers the port.
 3. Pick a Profile, then choose the modifiers and key for its Tap.
-4. Click **Save to Pedal**, then tap the Pedal.
+4. Click **Save to Controller**, then tap the Pedal.
+
+## How saving behaves
+
+- A save writes the whole configuration document, but it first asks the
+  Controller which Profile is active and keeps that one, so it never undoes a
+  Profile Cycle.
+- Edits the Controller would reject are refused as you make them, with the
+  Controller's own reason (the same validation code runs on both sides).
+- If the link drops, unsaved edits stay. After reconnecting they're kept
+  only if the Controller still holds the configuration they were made to;
+  otherwise they're discarded, and the app says so.
+- The editor offers Ctrl, Shift, Alt and Win. A Shortcut read from the
+  Controller with a right-hand modifier (such as Right Ctrl) shows it as the
+  plain modifier and keeps it on the right while it stays ticked.
+- There is no reply timeout yet. If a port never answers (the wrong COM
+  port, say), click **Disconnect**. Ticket 11 adds the link and status
+  handling for that.
 
 Running the `.exe` outside that shell needs Qt's DLLs on `PATH`, or
 `windeployqt` (the installer ticket will bundle them).

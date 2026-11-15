@@ -25,7 +25,7 @@ Frame {
         current.text = session.tapDescription(profile)
     }
 
-    // Binds what the controls show; the core refuses edits the Pedal would reject.
+    // Binds what the controls show; the core refuses edits the Controller would reject.
     function apply() {
         if (key.currentIndex < 0)
             return
@@ -86,7 +86,7 @@ Frame {
 
         RowLayout {
             Button {
-                text: qsTr("Save to Pedal")
+                text: qsTr("Save to Controller")
                 highlighted: true
                 enabled: editor.session.state === PedalSession.Ready
                          && editor.session.hasUnsavedChanges
