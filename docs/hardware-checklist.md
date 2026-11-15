@@ -32,6 +32,7 @@ Set up a Profile whose only Action is a Hold (for example Ctrl+M on Tap) with `P
 - [ ] **Profile change mid-hold.** While holding, send `SET ACTIVE` to another Profile over USB. Discord stops transmitting at once, and lifting the foot types nothing.
 - [ ] **Disconnect mid-hold.** While holding, turn the computer's Bluetooth off, then on. Discord is not left transmitting, and after reconnecting the key is not pressed again until the next press.
 - [ ] **No Sleep while held.** On battery with a short Idle Timeout, hold the Pedal past it: the Controller stays connected and transmitting; it Sleeps one Idle Timeout after the release.
+- [ ] **The waking press is dropped.** With the Controller asleep, press and hold the Pedal to wake it. Discord does not transmit, even after it reconnects; the next press does.
 
 ## BLE configuration and Forget pairing (ticket 09)
 

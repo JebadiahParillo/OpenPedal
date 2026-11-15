@@ -245,7 +245,7 @@ void Controller::settle(uint32_t nowMs) {
   if (holdProfile_) {
     // The key follows the foot, with no Gesture recognition delay.
     if (down_)
-      holdPressed();
+      startHold();
     else
       endHold();
     return;
@@ -253,7 +253,7 @@ void Controller::settle(uint32_t nowMs) {
   if (recognised) perform(gesture, nowMs);
 }
 
-void Controller::holdPressed() {
+void Controller::startHold() {
   // A Shortcut's release still pending (from the previous Profile) would
   // otherwise let go of the held key early.
   releasePending_ = false;

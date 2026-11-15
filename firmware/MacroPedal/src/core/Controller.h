@@ -114,10 +114,10 @@ class Controller {
   void startIdleClock(uint32_t nowMs);
   bool busy() const;
   void sleepIfIdle(uint32_t nowMs);
-  // Runs the Action bound to a recognised Gesture. Hold and Media Key
-  // executors plug in here.
+  // Runs the Action bound to a recognised Gesture (a Hold never is: settle()
+  // runs it). The Media Key executor plugs in here.
   void perform(Gesture gesture, uint32_t nowMs);
-  void holdPressed();
+  void startHold();
   void endHold();
   void advanceSequence(uint32_t nowMs);
   void stopSequence();
