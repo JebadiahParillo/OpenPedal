@@ -34,7 +34,7 @@ Play some music in a player that follows the media keys (Spotify, or a browser p
 - [ ] **Long Press is mute.** Holding the Pedal for half a second mutes the system volume (the volume overlay shows muted) while the foot is still down. Lifting the foot does nothing more. Another Long Press unmutes.
 - [ ] **No typing.** With a text editor focused, none of the above types anything.
 - [ ] **Other Media Keys.** With `PUT CONFIG`, bind Tap to previous track (`0x00B6`), volume up (`0x00E9`) and volume down (`0x00EA`) in turn. Each does what it says, once per Tap, with no auto-repeat.
-- [ ] **Re-pairing.** If keystrokes work but Media Keys do nothing, remove the device and pair again, and record here that it was needed.
+- [ ] **Re-pairing.** If Shortcuts work but Media Keys do nothing, remove the device and pair again, and record here that it was needed.
 
 ## Hold (ticket 05)
 

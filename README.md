@@ -28,12 +28,13 @@ and documentation are licensed under CERN-OHL-P v2
 - Out of the box, the Pedal is a media remote: Tap = play/pause, Double
   Press = next track, Long Press = mute (the Default Profile; see
   [docs/configuration-protocol.md](docs/configuration-protocol.md)).
-- **Windows caches a Bluetooth device's HID descriptor** when it pairs. If a
-  firmware update changes the descriptor, the Pedal's new reports are
-  ignored until you remove MacroPedal in Settings → Bluetooth & devices and
-  pair it again. Media Keys use the consumer-control report that the HID
-  descriptor has always included, so they shouldn't need this, but if
-  keystrokes work and Media Keys do nothing, re-pair.
+- **Windows caches a Bluetooth device's HID descriptor** when it pairs, and
+  ignores reports the cached descriptor doesn't describe. After flashing
+  firmware with Media Keys over an older firmware (including the
+  prototype), remove MacroPedal in Settings → Bluetooth & devices and pair
+  it again. Do the same after any firmware update that changes the HID
+  descriptor. Symptom of a stale pairing: Shortcuts work but Media Keys do
+  nothing.
 - Text typed by a Sequence assumes a **US keyboard layout**: on a computer
   set to another layout, some characters come out differently. See
   [docs/sequences.md](docs/sequences.md) for how Sequences play.

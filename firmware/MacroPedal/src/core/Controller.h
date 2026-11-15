@@ -25,7 +25,7 @@ class ControllerOutput {
  public:
   virtual void sendKeyboardReport(const KeyboardReport& report) = 0;
   // A consumer-control report: usage (a MediaKey) is pressed, or 0 releases
-  // it. Sent on the same HID device as the keyboard reports.
+  // it. Sent over the same Bluetooth HID link as the keyboard reports.
   virtual void sendConsumerReport(uint16_t usage) = 0;
   // Persist this serialized configuration so it survives power loss.
   // Returns false if it could not be saved.

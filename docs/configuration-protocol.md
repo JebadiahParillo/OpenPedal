@@ -149,7 +149,7 @@ usage is rejected with `ERR RULE`:
 | Mute | `0x00E2` |
 
 The Controller presses the key with a consumer-control report and releases
-it 40 ms later, as it does a Shortcut's keys. Competitive Profiles may hold
+it 40 ms later, as it does a Shortcut's keys. Competitive Profiles may bind
 Media Keys.
 
 ### The out-of-box configuration

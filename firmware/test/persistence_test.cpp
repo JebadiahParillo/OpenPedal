@@ -24,11 +24,12 @@ bool tapSends(Controller& controller, RecordingOutput& output,
          reports[0].keys[0] == key;
 }
 
-// A Tap sends play/pause, as the out-of-box Default Profile does.
+// A Tap sends play/pause, as the out-of-box Default Profile does. The Tap
+// is sent when the Multi-press Window closes, so play past it.
 bool tapPlaysOrPauses(Controller& controller, RecordingOutput& output) {
   const size_t before = output.consumer.size();
-  tapOnce(controller, output, 1000);
-  for (uint32_t t = 1301; t <= 1500; ++t) controller.tick(t);  // the window
+  const PedalEdge tap[] = {{true, 1000}, {false, 1080}};
+  play(controller, tap, 1000, 2000);
   return output.consumer.size() == before + 2 &&
          output.consumer[before] == kMediaPlayPause &&
          output.consumer[before + 1] == 0;

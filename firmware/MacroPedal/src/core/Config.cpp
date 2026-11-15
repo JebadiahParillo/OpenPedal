@@ -398,7 +398,7 @@ bool Config::operator==(const Config& other) const {
 
 namespace {
 
-Action mediaKey(MediaKey usage) {
+Action mediaKeyAction(MediaKey usage) {
   Action action;
   action.type = Action::kMediaKey;
   action.mediaKey = usage;
@@ -411,9 +411,9 @@ Config defaultConfig() {
   Config config;
   Profile profile;
   profile.name = "Default";
-  profile.actions[kTap] = mediaKey(kMediaPlayPause);
-  profile.actions[kDoublePress] = mediaKey(kMediaNextTrack);
-  profile.actions[kLongPress] = mediaKey(kMediaMute);
+  profile.actions[kTap] = mediaKeyAction(kMediaPlayPause);
+  profile.actions[kDoublePress] = mediaKeyAction(kMediaNextTrack);
+  profile.actions[kLongPress] = mediaKeyAction(kMediaMute);
   config.profiles.push_back(profile);
   return config;
 }

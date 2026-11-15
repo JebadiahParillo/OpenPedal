@@ -1,4 +1,5 @@
-// HID keyboard and consumer-control vocabulary shared by the Controller core and its board adapter.
+// HID keyboard and consumer-control vocabulary shared by the Controller core
+// and its board adapter.
 // Portable: no Arduino or Bluefruit dependencies.
 #pragma once
 

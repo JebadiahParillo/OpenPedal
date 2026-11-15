@@ -170,7 +170,7 @@ TEST("Only the supported Media Keys pass validation, so a put can't send any oth
   }
 }
 
-TEST("A Competitive Profile may hold Media Keys") {
+TEST("A Competitive Profile may bind Media Keys") {
   Config config = tapConfig(mediaKeyAction(kMediaMute));
   config.profiles[0].competitive = true;
   CHECK(validateConfig(config, nullptr));

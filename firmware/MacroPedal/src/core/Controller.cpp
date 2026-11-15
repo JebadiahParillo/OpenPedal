@@ -216,8 +216,8 @@ void Controller::tick(uint32_t nowMs) {
 }
 
 // Something is still in progress: the Pedal is down (which includes any
-// Hold), a Gesture is undecided, a Shortcut's or Media Key's release report
-// is still to be sent, or a Sequence is playing. Sleep waits for all of them, so it never
+// Hold), a Gesture is undecided, a Shortcut's or Media Key's release
+// report is still to be sent, or a Sequence is playing. Sleep waits for all of them, so it never
 // cuts a Sequence off or leaves a held key down.
 bool Controller::busy() const {
   return rawDown_ || down_ || holding_ || gestures_.waiting() ||
