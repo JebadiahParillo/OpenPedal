@@ -4,7 +4,7 @@ project(MacroPedalConfigurator VERSION 0.1.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 SerialPort Bluetooth Concurrent Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 SerialPort Bluetooth Concurrent Network Widgets Test)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -56,6 +56,14 @@ add_library(configurator_core STATIC
     src/core/FileSystem.h
     src/core/SteamLibrary.h
     src/core/SteamLibrary.cpp
+    src/core/ForegroundProgram.h
+    src/core/GameMatch.h
+    src/core/GameMatch.cpp
+    src/core/ProfileSwitcher.h
+    src/core/ProfileSwitcher.cpp
+    src/core/AutoConnect.h
+    src/core/AutoConnect.cpp
+    src/core/LowBatteryAlert.h
 )
 target_include_directories(configurator_core PUBLIC src/core)
 target_link_libraries(configurator_core PUBLIC Qt6::Core pedal_document)

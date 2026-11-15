@@ -29,6 +29,11 @@ target_link_libraries(tst_bleparity PRIVATE controller_core)
 configurator_test(tst_chunkedlink FakeChunkLink.h)
 # Choosing Bluetooth or USB.
 configurator_test(tst_switchablelink FakePedalLink.h)
+# Automatic switching, against a scripted Foreground program.
+configurator_test(tst_profileswitcher FakePedalLink.h FakeSessionTimer.h
+    ScriptedForegroundProgram.h)
+# Staying connected and the low-battery warning, for the tray.
+configurator_test(tst_tray FakePedalLink.h FakeSessionTimer.h)
 configurator_test(tst_keynames)
 configurator_test(tst_steamlibrary FakeFileSystem.h)
 # The app's Filesystem root adapter, against a fixture tree on disk.
@@ -36,3 +41,11 @@ configurator_test(tst_localfilesystem
     ${CMAKE_CURRENT_SOURCE_DIR}/../src/app/LocalFileSystem.h
     ${CMAKE_CURRENT_SOURCE_DIR}/../src/app/LocalFileSystem.cpp)
 target_include_directories(tst_localfilesystem PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src/app)
+# The app's Windows adapters: the foreground watcher's process lookup and
+# the start-with-Windows Run entry (in a throwaway registry key).
+configurator_test(tst_windowsadapters
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src/app/Win32ForegroundProgram.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src/app/Win32ForegroundProgram.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src/app/StartWithWindows.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src/app/StartWithWindows.cpp)
+target_include_directories(tst_windowsadapters PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src/app)

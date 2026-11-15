@@ -11,6 +11,7 @@ Frame {
     required property PedalConnection connection
     required property BluetoothLink bluetoothLink
     required property UsbSerialLink usbLink
+    required property ProfileSwitcher switcher
 
     readonly property bool overUsb: connection.transport === PedalConnection.Usb
     readonly property bool connected: session.state === PedalSession.Ready
@@ -45,15 +46,6 @@ Frame {
         if (!connected || active < 0 || active >= session.profileNames.length)
             return "â€”"
         return session.profileNames[active]
-    }
-
-    // Follow the battery. Each STATUS briefly turns off the Controller's
-    // power-saving slave latency, so not too often.
-    Timer {
-        interval: 5 * 60 * 1000
-        repeat: true
-        running: panel.session.state === PedalSession.Ready
-        onTriggered: panel.session.refreshStatus()
     }
 
     ColumnLayout {
@@ -94,6 +86,14 @@ Frame {
                 Layout.fillWidth: true
                 Layout.columnSpan: 3
                 text: panel.activeProfileText()
+                elide: Text.ElideRight
+            }
+
+            Label { text: qsTr("In front"); opacity: 0.7 }
+            Label {
+                Layout.fillWidth: true
+                Layout.columnSpan: 3
+                text: panel.switcher.foregroundExecutable || "—"
                 elide: Text.ElideRight
             }
         }

@@ -11,6 +11,8 @@ ApplicationWindow {
     required property UsbSerialLink usbLink
     required property var keyChoices
     required property GameLibrary gameLibrary
+    required property AutoConnect autoConnect
+    required property ProfileSwitcher switcher
 
     width: 720
     height: 600
@@ -20,6 +22,7 @@ ApplicationWindow {
     header: ConnectionBar {
         session: window.session
         connection: window.connection
+        autoConnect: window.autoConnect
         bluetoothLink: window.bluetoothLink
         usbLink: window.usbLink
     }
@@ -35,6 +38,7 @@ ApplicationWindow {
             connection: window.connection
             bluetoothLink: window.bluetoothLink
             usbLink: window.usbLink
+            switcher: window.switcher
         }
 
         Label {

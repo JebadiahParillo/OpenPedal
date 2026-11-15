@@ -126,6 +126,31 @@ void PedalSession::refreshStatus() {
 
 void PedalSession::onStatus(const QByteArray& reply) { applyStatus(reply); }
 
+bool PedalSession::setActiveProfile(int profile) {
+  if (state_ != State::Ready || profile < 0 ||
+      profile >= static_cast<int>(read_.profiles.size()))
+    return false;
+  const int current = activating_ >= 0 ? activating_ : config_.activeProfile;
+  if (profile == current) return true;
+  activating_ = profile;
+  send("SET ACTIVE " + QByteArray::number(profile),
+       [this, profile](const QByteArray& reply) { onActivated(profile, reply); });
+  return true;
+}
+
+void PedalSession::onActivated(int profile, const QByteArray& reply) {
+  activating_ = -1;
+  // ERR STORAGE: in use until the next power cut; the next switch stores it.
+  if (reply != "OK" && errorCode(reply) != "STORAGE") {
+    setError(tr("The Controller refused to switch Profile: %1").arg(errorMessage(reply)));
+    return;
+  }
+  if (profile == config_.activeProfile) return;
+  config_.activeProfile = static_cast<uint8_t>(profile);
+  read_.activeProfile = config_.activeProfile;
+  emit configChanged();
+}
+
 bool PedalSession::applyStatus(const QByteArray& reply) {
   bool ok = false;
   const int active = field(reply, "active").toInt(&ok);
@@ -204,6 +229,7 @@ void PedalSession::onTimerExpired() {
 void PedalSession::linkLost() {
   queue_.clear();
   awaitingReply_ = false;
+  activating_ = -1;
   timer_.stop();
   setStatus({}, -1);
   const State was = state_;

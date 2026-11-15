@@ -10,6 +10,12 @@ qt_add_executable(MacroPedalConfigurator
     LocalFileSystem.cpp
     GameLibrary.h
     GameLibrary.cpp
+    Win32ForegroundProgram.h
+    Win32ForegroundProgram.cpp
+    StartWithWindows.h
+    StartWithWindows.cpp
+    TrayIcon.h
+    TrayIcon.cpp
 )
 
 qt_add_qml_module(MacroPedalConfigurator
@@ -33,4 +39,6 @@ target_link_libraries(MacroPedalConfigurator PRIVATE
     Qt6::SerialPort
     Qt6::Bluetooth
     Qt6::Concurrent
+    Qt6::Network
+    Qt6::Widgets
 )

@@ -7,6 +7,7 @@ ToolBar {
 
     required property PedalSession session
     required property PedalConnection connection
+    required property AutoConnect autoConnect
     required property BluetoothLink bluetoothLink
     required property UsbSerialLink usbLink
 
@@ -72,9 +73,9 @@ ToolBar {
                 if (bar.disconnected) {
                     if (bar.overUsb)
                         bar.usbLink.portName = ports.currentValue
-                    bar.session.connectToPedal()
+                    bar.autoConnect.connectNow()
                 } else {
-                    bar.session.disconnectFromPedal()
+                    bar.autoConnect.disconnectNow()
                 }
             }
         }

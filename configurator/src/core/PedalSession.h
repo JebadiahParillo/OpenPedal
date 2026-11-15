@@ -76,6 +76,8 @@ class PedalSession : public QObject {
   bool hasUnsavedChanges() const { return unsaved_; }
   // The configuration as last read or edited.
   const macropedal::Config& config() const { return config_; }
+  // The configuration as the Controller holds it (without unsaved edits).
+  const macropedal::Config& controllerConfig() const { return read_; }
 
   // Opens the link, checks the protocol version and reads the configuration.
   Q_INVOKABLE void connectToPedal();
@@ -88,6 +90,11 @@ class PedalSession : public QObject {
   // Asks the Controller for its battery level and Active Profile. Does
   // nothing unless the session is Ready (it never interrupts a save).
   Q_INVOKABLE void refreshStatus();
+  // Makes a Profile the Controller's Active Profile (not an edit: nothing
+  // else changes). Sends nothing if it is already active or being
+  // activated. Only while Ready, so it never slips into a save; returns
+  // false otherwise or for a Profile the Controller doesn't have.
+  bool setActiveProfile(int profile);
 
   // The Tap Gesture of a Profile.
   Q_INVOKABLE bool tapIsShortcut(int profile) const;
@@ -147,6 +154,7 @@ class PedalSession : public QObject {
   void setStatus(const QString& firmwareVersion, int battery);
   void setProtocolWarning(const QString& warning);
   void onSaved(const QByteArray& reply);
+  void onActivated(int profile, const QByteArray& reply);
   void onLinkError(const QString& message);
   void linkLost();
   // Gives up on the link: closes it and shows why.
@@ -173,6 +181,8 @@ class PedalSession : public QObject {
   bool unsaved_ = false;
   bool closing_ = false;     // we are closing the link on purpose
   QString linkError_;        // why the link last failed, if it said
+
+  int activating_ = -1;       // the Profile a SET ACTIVE in flight is for
 
   QQueue<Command> queue_;
   bool awaitingReply_ = false;

@@ -5,16 +5,17 @@ Controller. It connects over Bluetooth (or USB as the fallback), shows the
 Pedal's status (connection, battery, Active Profile and firmware version),
 lists the Profiles, and edits each Profile's Tap Shortcut (any of Ctrl,
 Shift, Alt and Win plus one key) and Game Match (picked from the installed
-Steam games, or browsed for). The full Profile editor, the tray icon and
-automatic switching come in later tickets.
+Steam games, or browsed for). It lives in the system tray and switches the
+Active Profile to match the game in front. The full Profile editor comes in
+a later ticket.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `src/core/` | The **Configurator core**: no QML and no OS calls. `PedalSession` connects, checks the protocol version, reads, edits and writes the configuration, follows the status (battery, Active Profile) and gives up on a link that doesn't open or answer in time, on a `SessionTimer`. `PedalLink` is the port it talks through. `ChunkedPedalLink` is the BLE message framing (length-prefixed messages in MTU-sized chunks) for a GATT adapter to build on, and `SwitchablePedalLink` passes through to whichever link (Bluetooth or USB) is chosen. `KeyNames` names the Shortcut keys. `SteamLibrary` scans the Steam libraries for installed games and their executables, through the Filesystem root port, `FileSystem`. |
+| `src/core/` | The **Configurator core**: no QML and no OS calls. `PedalSession` connects, checks the protocol version, reads, edits and writes the configuration, follows the status (battery, Active Profile) and gives up on a link that doesn't open or answer in time, on a `SessionTimer`. `PedalLink` is the port it talks through. `ChunkedPedalLink` is the BLE message framing (length-prefixed messages in MTU-sized chunks) for a GATT adapter to build on, and `SwitchablePedalLink` passes through to whichever link (Bluetooth or USB) is chosen. `KeyNames` names the Shortcut keys. `SteamLibrary` scans the Steam libraries for installed games and their executables, through the Filesystem root port, `FileSystem`. `GameMatch` resolves the foreground program to a Profile (or the Default Profile), and `ProfileSwitcher` is the switching policy, fed by the Foreground program port, `ForegroundProgram`. `AutoConnect` keeps the Pedal connected from the tray, and `LowBatteryAlert` decides when to warn of a low battery. |
 | `../firmware/MacroPedal/src/core/Config.*`, `Base64.*`, `ChunkFramer.*` | The configuration document's codec and validator, and the BLE chunk framing. They're compiled in from the firmware, so the Configurator encodes, validates and frames exactly as the Controller does. |
-| `src/app/` | The app: `BluetoothLink` (the Pedal link over Bluetooth LE, on Qt Bluetooth), `UsbSerialLink` (the Pedal link over USB serial), `PedalConnection` (which of the two is used), `LocalFileSystem` (the Filesystem root over the real disk), `GameLibrary` (runs the Steam scan off the UI thread) and the QML UI. |
+| `src/app/` | The app: `BluetoothLink` (the Pedal link over Bluetooth LE, on Qt Bluetooth), `UsbSerialLink` (the Pedal link over USB serial), `PedalConnection` (which of the two is used), `LocalFileSystem` (the Filesystem root over the real disk), `GameLibrary` (runs the Steam scan off the UI thread), `Win32ForegroundProgram` (the Foreground program port: the foreground window's executable name), `TrayIcon` (the tray icon, tooltip, menu and notifications), `StartWithWindows` (the per-user Run entry) and the QML UI. |
 | `tests/` | Qt Test suites at the Configurator core's seam (see below). |
 
 The protocol itself is described in
@@ -91,6 +92,17 @@ The suites:
   like USB serial. It writes Tap Shortcuts with every modifier combination,
   taps the virtual Pedal, and checks the HID reports. This proves the
   Configurator and the firmware agree on the protocol end to end.
+- `tst_profileswitcher` tests automatic switching against a scripted
+  Foreground program and the fake Pedal link: Game Match resolution
+  (letter case, first match, the Default Profile fallback), the debounce,
+  no redundant `SET ACTIVE` (already active, already being activated, a
+  Profile Cycle left alone), the link being down or a save running, and
+  the Controller refusing a switch.
+- `tst_tray` covers staying connected (at launch, retrying a dropped link,
+  not retrying a disconnect by hand or an incompatible Controller) and
+  when the low-battery warning is given.
+- `tst_windowsadapters` runs the foreground watcher's process lookup on the
+  real system, and Start with Windows against a throwaway registry key.
 - `tst_keynames` covers the Shortcut key names.
 - `tst_steamlibrary` tests the Steam library scan against fixture Steam
   directory trees held in memory: several library folders (in both
@@ -127,6 +139,36 @@ configurator/build/MacroPedalConfigurator.exe
    installed Steam games (check **Runs as** if the game has several
    executables), or click **Browse for .exe…** for any other game.
 5. Click **Save to Controller**, then tap the Pedal.
+
+## The tray and automatic switching
+
+- Closing the window leaves the Configurator in the tray, still switching.
+  Click the tray icon to reopen the window; right-click it for **Start with
+  Windows** and **Quit**. The icon is green while connected; its tooltip shows
+  the Active Profile and the battery.
+- Once a connection has worked, the Configurator connects again at its next
+  launch, and every minute after the link drops (a Pedal on battery Sleeps
+  and wakes on a press). **Disconnect** stops that until the next
+  **Connect**.
+- Whenever the program in front changes and stays for half a second, the
+  Configurator activates the first Profile whose Game Match is that
+  program's executable name (ignoring letter case), or the Default Profile
+  if none is. It never sends `SET ACTIVE` for the Profile already active,
+  and it leaves a Profile Cycle alone until focus moves. While disconnected
+  or saving it waits, then catches up. Game Matches count once they are
+  saved to the Controller.
+- **Start with Windows** adds `MacroPedal Configurator` to
+  `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`
+  (per user, no administrator rights), which starts it with `--tray`: no
+  window, straight to the tray.
+- Below 20 % the tray warns once that the battery is low; it warns again
+  only after the battery has been charged past 30 %.
+- Starting the Configurator while it is running opens the running one's
+  window instead.
+- To find the program in front, it reads the foreground window's process ID
+  and looks its name up in a process snapshot (Toolhelp). It never opens a
+  handle to the game's process, installs no hook or driver, and never
+  sends input (see `docs/adr/0001`).
 
 ## How the game picker finds executables
 

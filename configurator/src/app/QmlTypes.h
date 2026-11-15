@@ -5,7 +5,9 @@
 #include <QtQml/qqmlregistration.h>
 
 #include "BluetoothLink.h"
+#include "AutoConnect.h"
 #include "PedalConnection.h"
+#include "ProfileSwitcher.h"
 #include "PedalSession.h"
 #include "UsbSerialLink.h"
 
@@ -34,5 +36,19 @@ struct PedalConnectionForeign {
   Q_GADGET
   QML_FOREIGN(PedalConnection)
   QML_NAMED_ELEMENT(PedalConnection)
+  QML_UNCREATABLE("Created by the app")
+};
+
+struct AutoConnectForeign {
+  Q_GADGET
+  QML_FOREIGN(AutoConnect)
+  QML_NAMED_ELEMENT(AutoConnect)
+  QML_UNCREATABLE("Created by the app")
+};
+
+struct ProfileSwitcherForeign {
+  Q_GADGET
+  QML_FOREIGN(ProfileSwitcher)
+  QML_NAMED_ELEMENT(ProfileSwitcher)
   QML_UNCREATABLE("Created by the app")
 };
