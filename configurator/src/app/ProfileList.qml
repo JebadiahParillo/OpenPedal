@@ -122,10 +122,13 @@ Frame {
         parent: Overlay.overlay
         anchors.centerIn: parent
         modal: true
+        width: 380
         title: qsTr("Delete Profile")
         standardButtons: Dialog.Yes | Dialog.No
 
         Label {
+            width: confirmDelete.availableWidth
+            wrapMode: Text.Wrap
             text: frame.hasSelection
                   ? qsTr("Delete “%1”? It is gone from the Pedal once you save.")
                         .arg(frame.session.profileNames[frame.currentIndex])
