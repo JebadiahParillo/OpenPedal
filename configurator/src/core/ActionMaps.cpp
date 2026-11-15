@@ -15,7 +15,7 @@ const uint8_t kAllModifiers = kModLeftCtrl | kModLeftShift | kModLeftAlt | kModL
 const int kMaxPauseMs = 0xFFFF;
 
 QString tr(const char* text) {
-  return QCoreApplication::translate("PedalSession", text);
+  return QCoreApplication::translate("ActionMaps", text);
 }
 
 void putShortcut(QVariantMap& map, const Shortcut& shortcut) {

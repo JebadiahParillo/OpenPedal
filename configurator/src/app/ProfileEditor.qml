@@ -101,11 +101,12 @@ Frame {
                     onToggled: if (!editor.session.setCompetitive(editor.profile, checked)) editor.refresh()
                 }
                 Label {
-                    visible: editor.competitive
                     Layout.fillWidth: true
                     Layout.leftMargin: 32
                     wrapMode: Text.Wrap
-                    color: palette.highlight
+                    // Shown while deciding; highlighted once the Profile is Competitive.
+                    color: editor.competitive ? palette.highlight : palette.windowText
+                    opacity: editor.competitive ? 1 : 0.7
                     text: "⚠ " + editor.session.competitiveWarning
                 }
 
@@ -128,8 +129,9 @@ Frame {
                     SpinBox {
                         id: windowSpin
                         enabled: windowBox.checked
-                        from: 50
-                        to: 2000
+                        // Anything the Controller stores (0 means its default).
+                        from: 1
+                        to: 65535
                         stepSize: 25
                         editable: true
                         onValueModified: if (!editor.session.setMultiPressWindow(editor.profile, value)) editor.refresh()

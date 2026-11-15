@@ -109,7 +109,8 @@ class PedalSession : public QObject {
   QString protocolWarning() const { return protocolWarning_; }
   QStringList profileNames() const;
   int activeProfile() const;
-  // The Profile the Controller falls back to when no Game Match fits.
+  // The Profile the Configurator activates when the program in front
+  // matches no other Profile's Game Match.
   int defaultProfile() const;
   bool hasUnsavedChanges() const { return unsaved_; }
   // The configuration as last read or edited.
@@ -237,6 +238,8 @@ class PedalSession : public QObject {
   void setState(State state);
   void setError(const QString& error);
   const macropedal::Profile* profileAt(int profile) const;
+  // The Action bound to a Profile's Gesture, or null if there is none such.
+  const macropedal::Action* actionAt(int profile, int gesture) const;
   // Makes an edited configuration current if the Controller would accept it;
   // otherwise shows why and keeps the current one.
   bool applyEdit(const EditedProfiles& candidate);

@@ -147,8 +147,9 @@ configurator/build/MacroPedalConfigurator.exe
    reorder, the bin deletes). Give it a name and choose what each Gesture
    does: a **Shortcut**, a **Sequence** (add Shortcut, text and Pause
    steps), a **Hold** (pressed for as long as your foot is down; it must be
-   the Profile's only Gesture) or a **Media Key**. Mark games whose rules
-   forbid macros as **Competitive**: such a Profile can't hold Sequences.
+   the Profile's only Gesture) or a **Media Key**. Mark a Profile **Competitive**
+   when its game bans one press doing several things (CS2, FACEIT titles,
+   Blizzard titles): such a Profile can't hold Sequences.
    Text is typed as on a US keyboard layout.
 4. To tie the Profile to a game, click **Choose game…** and pick it from the
    installed Steam games (check **Runs as** if the game has several

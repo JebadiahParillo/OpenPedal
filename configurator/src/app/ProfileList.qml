@@ -38,6 +38,8 @@ Frame {
             Layout.fillHeight: true
             clip: true
             model: frame.session.profileNames
+            // Selection is by click only, so it always goes through select().
+            keyNavigationEnabled: false
             onModelChanged: frame.restoreSelection()
             onCountChanged: frame.restoreSelection()
 

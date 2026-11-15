@@ -357,13 +357,12 @@ void PedalSession::onSaved(const QByteArray& reply) {
 // --- Actions ---------------------------------------------------------------
 
 QVariantMap PedalSession::action(int profile, int gesture) const {
-  const Profile* p = profileAt(profile);
-  if (!p || gesture < 0 || gesture >= kGestureCount) return {};
-  return actionToMap(p->actions[gesture]);
+  const Action* bound = actionAt(profile, gesture);
+  return bound ? actionToMap(*bound) : QVariantMap();
 }
 
 bool PedalSession::setAction(int profile, int gesture, const QVariantMap& action) {
-  if (!profileAt(profile) || gesture < 0 || gesture >= kGestureCount) return false;
+  if (!actionAt(profile, gesture)) return false;
   Action built;
   QString malformed;
   if (!actionFromMap(action, built, malformed)) {
@@ -374,9 +373,8 @@ bool PedalSession::setAction(int profile, int gesture, const QVariantMap& action
 }
 
 QString PedalSession::actionDescription(int profile, int gesture) const {
-  const Profile* p = profileAt(profile);
-  if (!p || gesture < 0 || gesture >= kGestureCount) return {};
-  return describeAction(p->actions[gesture]);
+  const Action* bound = actionAt(profile, gesture);
+  return bound ? describeAction(*bound) : QString();
 }
 
 bool PedalSession::setTapShortcut(int profile, int modifiers, int key) {
@@ -503,10 +501,11 @@ QVariantList PedalSession::mediaKeyChoices() {
 }
 
 QString PedalSession::competitiveWarning() {
-  return tr("Some games forbid one press doing several things: CS2 bans "
-            "automation, FACEIT forbids macros, and Blizzard expects one "
-            "action per press. A Competitive Profile can't hold Sequences, "
-            "but check your game's rules before using the Pedal in it.");
+  return tr("Some games ban one press doing several things: CS2 bans "
+            "automating inputs, FACEIT titles ban scripted input, and "
+            "Blizzard titles expect one action per press. A Competitive "
+            "Profile can't hold Sequences, but check your game's rules "
+            "before using the Pedal in it.");
 }
 
 int PedalSession::defaultMultiPressWindow() {
@@ -569,4 +568,10 @@ const Profile* PedalSession::profileAt(int profile) const {
   if (profile < 0 || profile >= static_cast<int>(edits_.config.profiles.size()))
     return nullptr;
   return &edits_.config.profiles[profile];
+}
+
+const Action* PedalSession::actionAt(int profile, int gesture) const {
+  const Profile* p = profileAt(profile);
+  if (!p || gesture < 0 || gesture >= kGestureCount) return nullptr;
+  return &p->actions[gesture];
 }

@@ -60,11 +60,15 @@ Frame {
 
     function edited() { return JSON.parse(JSON.stringify(shown)) }
 
+    // Applies an edit; refused or not, the controls then show the core's
+    // Action (a refused draft is dropped too).
     function apply(next) {
-        if (session.setAction(profile, gesture, next))
-            draft = null
+        session.setAction(profile, gesture, next)
+        draft = null
         refresh(true)
     }
+
+    function typeIndex(shownAction) { return typeBox.indexOfValue(shownAction.type) }
 
     function chooseType(value) {
         if (value === type)
@@ -85,6 +89,8 @@ Frame {
     }
 
     onProfileChanged: { draft = null; refresh(true) }
+    // A Gesture another one's Hold blocks shows what it holds, not a draft.
+    onEnabledChanged: if (!enabled) draft = null
     Component.onCompleted: refresh(true)
 
     Connections {
@@ -111,7 +117,9 @@ Frame {
                 model: editor.types
                 textRole: "text"
                 valueRole: "value"
-                currentIndex: indexOfValue(editor.type)
+                // Reads the shown map, so every refresh redraws it, even after
+                // a refused choice of the same type it already showed.
+                currentIndex: editor.typeIndex(editor.shown)
                 onActivated: editor.chooseType(currentValue)
 
                 delegate: ItemDelegate {
