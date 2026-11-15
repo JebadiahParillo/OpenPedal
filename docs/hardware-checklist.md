@@ -22,3 +22,19 @@ Run these on battery, with the USB cable unplugged: the Controller stays awake w
 | Advertising | not yet measured | |
 
 Expect Sleep to be a few µA: the battery-sense divider alone draws about 3 µA, because its enable pin (P0.14) is held LOW at all times to protect the ADC pin (P0.31), as Seeed recommends.
+
+## BLE configuration and Forget pairing (ticket 09)
+
+The Configurator's BLE link (ticket 11) doesn't exist yet, so test the service with a generic BLE tool such as nRF Connect (phone or desktop), or a script using Python `bleak`. The Controller takes one connection at a time, so first disconnect it from the computer (turn the computer's Bluetooth off for a moment). Commands are written as hex: the 2-byte little-endian length, then the ASCII text (see `docs/configuration-protocol.md`).
+
+- [ ] **Advertised service.** A scan shows MacroPedal with service `979b09a5-916e-47ea-98fe-139533006b52` in its scan response.
+- [ ] **Pairing required.** Connect and enable notifications on the Reply characteristic (`6ac8bfea-…`). The tool asks to pair (bond); accept.
+- [ ] **MTU.** Request MTU 247 (nRF Connect has a Request MTU option); the tool reports 247.
+- [ ] **VERSION over BLE.** Write `07 00 56 45 52 53 49 4F 4E` to the Command characteristic (`5d64ef6b-…`). A notification arrives with the 2-byte length, then `OK VERSION protocol=1 firmware=…`.
+- [ ] **GET CONFIG at the default MTU.** On a fresh connection without requesting a bigger MTU (20-byte chunks), write `0A 00 47 45 54 20 43 4F 4E 46 49 47` (`GET CONFIG`). The notifications, joined and stripped of the length, are the same `OK CONFIG …` line USB returns.
+- [ ] **Large configuration over BLE.** With a script, PUT a configuration of 32 Profiles with long Sequences, then GET it back: it matches byte for byte. Do it at MTU 23 and at 247, and note how long each takes.
+- [ ] **Stall recovery.** Write only `07 00 56 45`, wait 3 s, then write the whole `VERSION` message. Exactly one reply arrives, for `VERSION`.
+- [ ] **USB unchanged.** Over USB serial, `VERSION`, `STATUS`, `GET CONFIG` and `PUT CONFIG` behave as before, including while a BLE client is connected.
+- [ ] **FORGET over USB.** With the Pedal paired and connected to computer A, send `FORGET` over USB. The reply is `OK`, then `# Forgetting all Bluetooth pairings`, and computer A shows the Pedal disconnected. Remove the Pedal from computer A's Bluetooth devices, then pair it with computer B: it pairs, and a Tap types on B. The configuration is unchanged (`GET CONFIG`).
+- [ ] **FORGET over BLE.** Paired with nRF Connect, write `06 00 46 4F 52 47 45 54` (`FORGET`). The `OK` notification arrives before the link drops, and reconnecting needs a fresh pairing (delete the bond in the tool first).
+- [ ] **Bonds survive otherwise.** Without FORGET, power-cycle the Controller: it reconnects to the paired computer without pairing again.

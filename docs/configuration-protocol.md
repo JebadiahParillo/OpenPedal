@@ -1,9 +1,16 @@
 # Configuration protocol (version 1)
 
-The Configurator talks to the Controller with text commands. Over USB serial
-(115200 baud) each command is one line ending in `\n` (a preceding `\r` is
-ignored), and each command gets exactly one reply line. Lines that start with
-`#` are diagnostics, not replies, and clients should skip them.
+The Configurator talks to the Controller with text commands, over either of
+two transports that carry exactly the same commands and replies:
+
+- **USB serial** (115200 baud): each command is one line ending in `\n` (a
+  preceding `\r` is ignored), and each command gets exactly one reply line.
+  Lines that start with `#` are diagnostics, not replies, and clients should
+  skip them.
+- **Bluetooth LE**: a custom GATT service, described under
+  [BLE transport](#ble-transport) below.
+
+Send one command and wait for its reply before sending the next.
 
 Replies start with `OK`, or with `ERR <CODE> <message>`, where the message is
 meant for people.
@@ -16,12 +23,19 @@ meant for people.
 | `PUT CONFIG <base64 document>` | `OK`, or an error; a rejected document changes nothing |
 | `SET ACTIVE <index>` | `OK`, `ERR RANGE …` or `ERR FORMAT …` |
 | `RESET` | `OK`; restores the out-of-box configuration |
+| `FORGET` | `OK`; then deletes every Bluetooth pairing (see below) |
 
 A command that changes the configuration (`PUT CONFIG`, `SET ACTIVE`,
 `RESET`) replies `ERR STORAGE …` if the change took effect but could not be
 saved to flash. It will then be lost at the next power cut.
 
 Profile indexes start at 0.
+
+`FORGET` leaves the configuration alone. After sending its reply, the
+Controller drops any BLE connection, deletes every bond, and advertises
+again, so it can be paired with another computer. The computer it was paired
+with should remove the Pedal from its Bluetooth devices too, or it will keep
+trying to reconnect with its old keys.
 
 ## Error codes
 
@@ -39,6 +53,72 @@ The 8 KB document limit exists because the XIAO's internal filesystem is
 about 28 KB, and a safe rewrite briefly needs two copies. It holds 32
 Profiles of Shortcuts easily, but not every Sequence and text limit maxed out
 at once.
+
+## BLE transport
+
+The Controller is a BLE peripheral named `MacroPedal`. Besides HID, Device
+Information and Battery, it has one configuration service. The service's UUID
+is in the scan response, so a client can find the Pedal by it.
+
+| | UUID | Properties |
+| --- | --- | --- |
+| Configuration service | `979b09a5-916e-47ea-98fe-139533006b52` | |
+| Command characteristic | `5d64ef6b-eb4e-44a2-a818-e85625bfe0c3` | Write, Write Without Response |
+| Reply characteristic | `6ac8bfea-67a3-4911-a4b9-e248c6b6ee18` | Notify |
+
+Both characteristics need an encrypted link: writing a command, or
+subscribing to replies, on an unpaired connection fails with an
+authentication error, which makes Windows (and most BLE tools) pair first.
+So only a paired computer can reconfigure the Pedal or make it forget its
+pairings.
+
+### Messages and chunks
+
+A command or a reply is sent as one **message**: a 2-byte little-endian
+length, then that many bytes of the command or reply text (ASCII, with no line
+ending). For example, `VERSION` is the 9 bytes `07 00 56 45 52 53 49 4F 4E`.
+
+A message is split into **chunks** of at most *MTU − 3* bytes, where MTU is
+the negotiated ATT MTU (23 by default, giving 20-byte chunks; the Controller
+offers up to 247, giving 244-byte chunks). The client writes command chunks
+to the Command characteristic, in order. The Controller sends reply chunks as
+notifications of the Reply characteristic, in order. Only the first chunk of
+a message starts with the length; the rest are plain continuation bytes, and
+the last is usually shorter.
+
+Chunk boundaries carry no meaning: each direction is a stream of messages.
+A receiver reads the 2-byte length, then that many bytes, then the next
+length. Read that way, a length split across two chunks, or two messages in
+one chunk, also work, though the Controller never sends either.
+
+Rules:
+
+- **Subscribe first.** Enable notifications on the Reply characteristic
+  before writing a command. A reply to a client that isn't subscribed is
+  dropped.
+- **One command at a time.** Wait for the whole reply before writing the
+  next command.
+- **Limits.** A command message may be as long as the longest `PUT CONFIG`
+  line (10935 bytes). A longer one is read and thrown away whole, and gets
+  `ERR LIMIT command line is too long`, like an over-long USB line. A reply
+  is at most 10934 bytes (`OK CONFIG` with the largest document).
+- **Stalls.** If more than 2 seconds pass between two bytes of one command
+  message, the Controller drops the partial message, and the next chunk is
+  read as the start of a new one. A disconnect drops it too. A client that
+  gets no reply within a few seconds can therefore just send the command
+  again.
+- **Overrun.** Write Without Response has no flow control. If the client
+  gets about 22 KB ahead of the Controller, chunks are lost: the Controller
+  replies `ERR LIMIT command line is too long` and starts reading afresh
+  from the next chunk. Writes with response can't overrun.
+- **Speed.** While commands are arriving, the Controller turns off its
+  power-saving slave latency, and restores it 5 seconds after the last
+  write. The first write after a quiet spell may wait up to about half a
+  second.
+
+The framing is implemented in
+`firmware/MacroPedal/src/core/ChunkFramer.{h,cpp}` (portable C++11), which
+the Configurator can compile in, as it does `Config.cpp`.
 
 ## The configuration document
 

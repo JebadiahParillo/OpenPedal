@@ -20,6 +20,7 @@ struct RecordingOutput : ControllerOutput {
   std::vector<std::vector<uint8_t> > saves;
   size_t sleepRequests = 0;  // requests made, accepted or not
   std::vector<uint8_t> batteryLevels;
+  size_t forgetRequests = 0;
   bool flashBroken = false;   // when true, every save fails
   bool declineSleep = false;  // when true, every Sleep request is declined
 
@@ -38,6 +39,7 @@ struct RecordingOutput : ControllerOutput {
   void reportBatteryLevel(uint8_t percent) override {
     batteryLevels.push_back(percent);
   }
+  void forgetPairing() override { ++forgetRequests; }
 };
 
 inline bool isRelease(const KeyboardReport& report) {

@@ -49,6 +49,10 @@ std::string Controller::execute(const std::string& command) {
            " firmware=" + kFirmwareVersion;
   }
   if (command == "RESET") return resetToDefaults();
+  if (command == "FORGET") {
+    output_.forgetPairing();
+    return "OK";
+  }
   if (command == "GET CONFIG") {
     return "OK CONFIG " +
            base64Encode(config_.bytes().data(), config_.bytes().size());

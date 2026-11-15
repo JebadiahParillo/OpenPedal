@@ -31,6 +31,10 @@ class ControllerOutput {
   virtual bool requestSleep() = 0;
   // The battery level changed; publish it (the BLE Battery Service).
   virtual void reportBatteryLevel(uint8_t percent) = 0;
+  // FORGET: delete every Bluetooth bond, so the Pedal can pair with another
+  // computer. The board does it after the command's reply has been sent, so
+  // a FORGET that arrived over BLE still gets its reply.
+  virtual void forgetPairing() = 0;
 
  protected:
   ~ControllerOutput() {}
@@ -83,7 +87,7 @@ class Controller {
 
   // Runs one configuration command line and returns its one-line reply.
   // Commands: VERSION, STATUS, GET CONFIG, PUT CONFIG <base64>,
-  // SET ACTIVE <index>, RESET. Replies start with OK or ERR <code>; see
+  // SET ACTIVE <index>, RESET, FORGET. Replies start with OK or ERR <code>; see
   // docs/configuration-protocol.md.
   std::string execute(const std::string& command);
 

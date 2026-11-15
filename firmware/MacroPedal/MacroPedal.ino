@@ -10,6 +10,12 @@
 // (OK ... or ERR <code> <message>). Lines starting with '#' are diagnostics
 // and are not replies.
 //
+// BLE configuration service: the same commands and replies, carried over a
+// custom GATT service as length-prefixed messages split into chunks (see
+// docs/configuration-protocol.md and src/core/ChunkFramer.h). Writes arrive
+// on the Bluefruit callback task; they are queued and run here, in loop(),
+// like USB commands, so the core is only ever used from one task.
+//
 // Power: the core asks for Sleep after the Idle Timeout. Sleep is the
 // nRF52840's System OFF, woken by the Pedal pin; waking restarts the sketch
 // from setup(), where the still-held waking press is handed to the core as
@@ -21,10 +27,12 @@
 
 #include <vector>
 
+#include "src/core/ChunkFramer.h"
 #include "src/core/Controller.h"
 #include "src/core/LineFramer.h"
 
 using namespace Adafruit_LittleFS_Namespace;
+using macropedal::ChunkFramer;
 using macropedal::Controller;
 using macropedal::ControllerOutput;
 using macropedal::KeyboardReport;
@@ -78,9 +86,52 @@ const uint16_t CONN_INTERVAL_MAX = 12;
 const uint16_t CONN_SLAVE_LATENCY = 30;
 const uint16_t CONN_SUPERVISION_TIMEOUT = 400;
 
+// Configuration service UUIDs (random, MacroPedal's own), in the little-endian
+// byte order Bluefruit takes. Keep in step with docs/configuration-protocol.md.
+// Service 979b09a5-916e-47ea-98fe-139533006b52
+const uint8_t CONFIG_SERVICE_UUID[16] = {
+    0x52, 0x6B, 0x00, 0x33, 0x95, 0x13, 0xFE, 0x98,
+    0xEA, 0x47, 0x6E, 0x91, 0xA5, 0x09, 0x9B, 0x97};
+// Command characteristic (the host writes) 5d64ef6b-eb4e-44a2-a818-e85625bfe0c3
+const uint8_t CONFIG_COMMAND_UUID[16] = {
+    0xC3, 0xE0, 0xBF, 0x25, 0x56, 0xE8, 0x18, 0xA8,
+    0xA2, 0x44, 0x4E, 0xEB, 0x6B, 0xEF, 0x64, 0x5D};
+// Reply characteristic (the Controller notifies)
+// 6ac8bfea-67a3-4911-a4b9-e248c6b6ee18
+const uint8_t CONFIG_REPLY_UUID[16] = {
+    0x18, 0xEE, 0xB6, 0xC6, 0x48, 0xE2, 0xB9, 0xA4,
+    0x11, 0x49, 0xA3, 0x67, 0xEA, 0xBF, 0xC8, 0x6A};
+
+// The largest ATT MTU offered (BANDWIDTH_MAX); a chunk is at most MTU - 3.
+const uint16_t BLE_MAX_MTU = 247;
+const uint16_t BLE_MAX_CHUNK = BLE_MAX_MTU - 3;
+// Received chunk bytes waiting for loop(). Writes without response have no
+// flow control, so allow two of the largest commands before giving up.
+const size_t BLE_INBOX_CAPACITY = 2 * (Controller::kMaxCommandLength + 2);
+// While configuration traffic flows, slave latency is turned off so writes
+// aren't held up for up to half a second each; it returns this long after
+// the last one.
+const uint32_t CONFIG_FAST_LINK_HOLD_MS = 5000;
+
+const char* COMMAND_TOO_LONG_REPLY = "ERR LIMIT command line is too long";
+
 BLEDis bledis;
 BLEHidAdafruit blehid;
 BLEBas blebas;
+BLEService configService(CONFIG_SERVICE_UUID);
+BLECharacteristic configCommand(CONFIG_COMMAND_UUID);
+BLECharacteristic configReply(CONFIG_REPLY_UUID);
+
+// Shared between the Bluefruit callback task and loop(); guarded by
+// bleInboxMutex.
+SemaphoreHandle_t bleInboxMutex = nullptr;
+std::vector<uint8_t> bleInbox;
+uint16_t bleInboxConnHandle = BLE_CONN_HANDLE_INVALID;
+bool bleInboxOverflowed = false;
+bool bleLinkDropped = false;
+
+// FORGET ran; the bonds are cleared once its reply has been sent.
+bool forgetPending = false;
 
 // True while the USB port has power (a computer or charger is attached).
 bool usbPowered() {
@@ -161,11 +212,19 @@ class BoardOutput : public ControllerOutput {
     // Updates the Battery Level characteristic, notifying a subscribed host.
     blebas.write(percent);
   }
+
+  void forgetPairing() override { forgetPending = true; }
 };
 
 BoardOutput boardOutput;
 Controller controller(boardOutput);
 LineFramer usbCommands(Controller::kMaxCommandLength);
+ChunkFramer bleCommands(Controller::kMaxCommandLength);
+// The connection configuration commands last arrived on, and whether its
+// slave latency is turned off for them.
+uint16_t configConnHandle = BLE_CONN_HANDLE_INVALID;
+bool configLinkFast = false;
+uint32_t lastConfigTrafficMs = 0;
 
 bool lastPedalDown = false;
 uint32_t lastBatterySampleMs = 0;
@@ -201,6 +260,136 @@ void onConnect(uint16_t connHandle) {
   if (connection == nullptr) return;
   connection->requestConnectionParameter(CONN_INTERVAL_MAX, CONN_SLAVE_LATENCY,
                                          CONN_SUPERVISION_TIMEOUT);
+  // Offer a larger MTU so replies go out in fewer, bigger chunks. Windows
+  // usually starts the exchange itself; either way getMtu() has the result.
+  connection->requestMtuExchange(BLE_MAX_MTU);
+  connection->requestDataLengthUpdate();
+}
+
+void onDisconnect(uint16_t connHandle, uint8_t reason) {
+  (void)connHandle;
+  (void)reason;
+  xSemaphoreTake(bleInboxMutex, portMAX_DELAY);
+  bleInbox.clear();
+  bleLinkDropped = true;
+  xSemaphoreGive(bleInboxMutex);
+}
+
+// Runs on the Bluefruit callback task: queue the chunk for loop().
+void onConfigCommandWrite(uint16_t connHandle, BLECharacteristic* characteristic,
+                          uint8_t* data, uint16_t length) {
+  (void)characteristic;
+  xSemaphoreTake(bleInboxMutex, portMAX_DELAY);
+  if (bleInbox.size() + length > BLE_INBOX_CAPACITY) {
+    bleInboxOverflowed = true;  // loop() starts the framing over
+  } else {
+    bleInbox.insert(bleInbox.end(), data, data + length);
+  }
+  bleInboxConnHandle = connHandle;
+  xSemaphoreGive(bleInboxMutex);
+}
+
+void setupConfigService() {
+  bleInboxMutex = xSemaphoreCreateMutex();
+
+  configService.begin();
+
+  // Only a paired (encrypted) link may configure the Pedal or FORGET it.
+  configCommand.setProperties(CHR_PROPS_WRITE | CHR_PROPS_WRITE_WO_RESP);
+  configCommand.setPermission(SECMODE_NO_ACCESS, SECMODE_ENC_NO_MITM);
+  configCommand.setMaxLen(BLE_MAX_CHUNK);
+  configCommand.setWriteCallback(onConfigCommandWrite);
+  configCommand.begin();
+
+  // Bluefruit gives the CCCD the characteristic's read permission, so
+  // subscribing needs an encrypted link too.
+  configReply.setProperties(CHR_PROPS_NOTIFY);
+  configReply.setPermission(SECMODE_ENC_NO_MITM, SECMODE_NO_ACCESS);
+  configReply.setMaxLen(BLE_MAX_CHUNK);
+  configReply.begin();
+}
+
+// Sends a reply as notifications of at most MTU - 3 bytes each. Gives up if
+// the host has gone or isn't subscribed; it will have to ask again.
+void sendBleReply(uint16_t connHandle, const std::string& reply) {
+  BLEConnection* connection = Bluefruit.Connection(connHandle);
+  if (connection == nullptr || !configReply.notifyEnabled(connHandle)) return;
+  const size_t chunkSize = connection->getMtu() - 3;
+  for (const std::string& chunk :
+       macropedal::frameIntoChunks(reply, chunkSize)) {
+    // Blocks briefly while the SoftDevice's notification queue is full.
+    if (!configReply.notify(connHandle, chunk.data(), chunk.size())) return;
+  }
+}
+
+// Slave latency off while the Configurator is talking, back on afterwards.
+void setConfigLinkFast(bool fast) {
+  configLinkFast = fast;
+  BLEConnection* connection = Bluefruit.Connection(configConnHandle);
+  if (connection == nullptr) return;
+  connection->requestConnectionParameter(
+      CONN_INTERVAL_MAX, fast ? 0 : CONN_SLAVE_LATENCY, CONN_SUPERVISION_TIMEOUT);
+}
+
+// FORGET: delete every bond. The link is dropped first, with advertising
+// stopped, so the old computer can't reconnect in between, and Bluefruit's
+// save of the link's CCCDs at disconnect can't land after the clear.
+void clearBonds() {
+  forgetPending = false;
+  Serial.println("# Forgetting all Bluetooth pairings");
+  Bluefruit.Advertising.restartOnDisconnect(false);
+  Bluefruit.Advertising.stop();
+  if (Bluefruit.connected()) {
+    Bluefruit.disconnect(Bluefruit.connHandle());
+    for (int i = 0; i < 50 && Bluefruit.connected(); ++i) delay(10);
+  }
+  delay(100);  // let the deferred bond writes from the disconnect finish
+  Bluefruit.Periph.clearBonds();
+  Bluefruit.Advertising.restartOnDisconnect(true);
+  Bluefruit.Advertising.start(0);
+}
+
+void handleBleCommands(uint32_t now) {
+  std::vector<uint8_t> received;
+  xSemaphoreTake(bleInboxMutex, portMAX_DELAY);
+  received.swap(bleInbox);
+  const bool overflowed = bleInboxOverflowed;
+  const bool dropped = bleLinkDropped;
+  const uint16_t connHandle = bleInboxConnHandle;
+  bleInboxOverflowed = false;
+  bleLinkDropped = false;
+  xSemaphoreGive(bleInboxMutex);
+
+  if (dropped) {
+    bleCommands.reset();
+    configLinkFast = false;  // a new connection starts with the defaults
+  }
+  if (!received.empty() || overflowed) {
+    configConnHandle = connHandle;
+    lastConfigTrafficMs = now;
+    if (!configLinkFast) setConfigLinkFast(true);
+  } else if (configLinkFast &&
+             now - lastConfigTrafficMs >= CONFIG_FAST_LINK_HOLD_MS) {
+    setConfigLinkFast(false);
+  }
+  if (overflowed) {
+    // Chunks were lost, so the framing can't be trusted; start over.
+    bleCommands.reset();
+    sendBleReply(connHandle, COMMAND_TOO_LONG_REPLY);
+    return;
+  }
+
+  for (uint8_t byte : received) {
+    if (!bleCommands.push(byte, now)) continue;
+    const std::string reply = bleCommands.overflowed()
+                                  ? std::string(COMMAND_TOO_LONG_REPLY)
+                                  : controller.execute(bleCommands.message());
+    sendBleReply(connHandle, reply);
+    if (forgetPending) {
+      clearBonds();
+      return;  // the link is gone; anything else it sent goes with it
+    }
+  }
 }
 
 bool readPedalDown() { return digitalRead(PEDAL_PIN) == LOW; }
@@ -231,6 +420,9 @@ void startAdvertising() {
   Bluefruit.Advertising.addTxPower();
   Bluefruit.Advertising.addAppearance(BLE_APPEARANCE_HID_KEYBOARD);
   Bluefruit.Advertising.addService(blehid);
+  // The configuration service's UUID (18 bytes) and the name (12) just fit
+  // the 31-byte scan response, so the Configurator can find the Pedal.
+  Bluefruit.ScanResponse.addService(configService);
   Bluefruit.ScanResponse.addName();
 
   Bluefruit.Advertising.restartOnDisconnect(true);
@@ -243,10 +435,11 @@ void handleUsbCommands() {
   while (Serial.available() > 0) {
     if (!usbCommands.push(static_cast<char>(Serial.read()))) continue;
     if (usbCommands.overflowed()) {
-      Serial.println("ERR LIMIT command line is too long");
+      Serial.println(COMMAND_TOO_LONG_REPLY);
     } else {
       Serial.println(controller.execute(usbCommands.line()).c_str());
     }
+    if (forgetPending) clearBonds();
   }
 }
 
@@ -266,6 +459,9 @@ void setup() {
   // configuration) is safely saved.
   if (restoreConfig()) InternalFS.remove(LEGACY_CONFIG_FILE);
 
+  // A 247-byte ATT MTU and longer connection events, for the configuration
+  // service. Must come before begin().
+  Bluefruit.configPrphBandwidth(BANDWIDTH_MAX);
   Bluefruit.begin();
   Bluefruit.setTxPower(4);
   // Advertise honestly as MacroPedal, without impersonating another vendor.
@@ -273,6 +469,7 @@ void setup() {
   Bluefruit.Periph.setConnInterval(CONN_INTERVAL_MIN, CONN_INTERVAL_MAX);
   Bluefruit.Periph.setConnSupervisionTimeout(CONN_SUPERVISION_TIMEOUT);
   Bluefruit.Periph.setConnectCallback(onConnect);
+  Bluefruit.Periph.setDisconnectCallback(onDisconnect);
 
   bledis.setManufacturer("MacroPedal project");
   bledis.setModel("MacroPedal");
@@ -280,6 +477,7 @@ void setup() {
 
   blehid.begin();
   blebas.begin();
+  setupConfigService();
   startAdvertising();
 
   // A Pedal held at boot (the press that woke the Controller from Sleep, or
@@ -294,6 +492,7 @@ void setup() {
 
 void loop() {
   handleUsbCommands();
+  handleBleCommands(millis());
 
   const uint32_t now = millis();
   const bool pedalDown = readPedalDown();
