@@ -3,3 +3,4 @@
 
 # Host build output
 build/
+build-*/

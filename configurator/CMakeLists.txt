@@ -19,9 +19,26 @@ add_library(pedal_document STATIC
     ${FIRMWARE_CORE_DIR}/Base64.cpp
     ${FIRMWARE_CORE_DIR}/ChunkFramer.cpp
 )
-# Quote-only include path, so the firmware's Time.h can't shadow the system
-# <time.h> on Windows' case-insensitive file system.
-target_compile_options(pedal_document PUBLIC "-iquote${FIRMWARE_CORE_DIR}")
+# The firmware's Time.h must not shadow the system <time.h> on Windows'
+# case-insensitive file system.
+if(MSVC)
+    # MSVC has no quote-only include path. Expose every firmware header except
+    # Time.h through forwarding headers; the firmware sources still find Time.h
+    # next to themselves, since MSVC searches the including file's folder first.
+    set(FIRMWARE_FORWARD_DIR ${CMAKE_CURRENT_BINARY_DIR}/firmware_core_include)
+    file(GLOB FIRMWARE_HEADERS CONFIGURE_DEPENDS ${FIRMWARE_CORE_DIR}/*.h)
+    foreach(header IN LISTS FIRMWARE_HEADERS)
+        get_filename_component(header_name ${header} NAME)
+        if(NOT header_name STREQUAL "Time.h")
+            file(CONFIGURE OUTPUT ${FIRMWARE_FORWARD_DIR}/${header_name}
+                 CONTENT "#include \"${header}\"\n" @ONLY)
+        endif()
+    endforeach()
+    target_include_directories(pedal_document PUBLIC ${FIRMWARE_FORWARD_DIR})
+else()
+    # Quote-only include path (GCC and Clang).
+    target_compile_options(pedal_document PUBLIC "-iquote${FIRMWARE_CORE_DIR}")
+endif()
 
 # --- Configurator core: no QML, no OS calls; depends only on ports ----------
 add_library(configurator_core STATIC
