@@ -1,4 +1,4 @@
-"""Generate the Holder's STL and STEP files: the Holder, its lid and locking nut.
+"""Generate the Holder's STEP, STL and 3MF files: the Holder, its lid and locking nut.
 
 Run headless:
     freecadcmd hardware/make_holder.py

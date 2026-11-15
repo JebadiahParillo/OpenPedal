@@ -1,4 +1,4 @@
-"""Generate the thread test piece's STL and STEP files.
+"""Generate the thread test piece's STEP, STL and 3MF files.
 
 Run headless:
     freecadcmd hardware/make_thread_test_piece.py

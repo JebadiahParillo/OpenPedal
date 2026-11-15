@@ -40,12 +40,14 @@ def prism(points, direction):
     return face.extrude(direction)
 
 
-def export_step_stl(shape, stem):
-    """Write `stem`.step and `stem`.stl. Returns both paths."""
-    step, stl = stem + ".step", stem + ".stl"
+def export_part_files(shape, stem):
+    """Write `stem`.step, `stem`.stl and `stem`.3mf (millimetres; the same mesh
+    as the STL, for slicers that prefer 3MF). Returns the three paths."""
+    step, stl, three_mf = stem + ".step", stem + ".stl", stem + ".3mf"
     shape.exportStep(step)
     mesh = MeshPart.meshFromShape(
         Shape=shape, LinearDeflection=0.03, AngularDeflection=math.radians(15)
     )
     mesh.write(stl)
-    return [step, stl]
+    mesh.write(three_mf)
+    return [step, stl, three_mf]

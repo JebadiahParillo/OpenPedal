@@ -118,12 +118,13 @@ class ThreadTestPiece(unittest.TestCase):
                 blank = build_stub(THREADS[key], unlabelled)
                 self.assertLess(stub.Volume, blank.Volume - 1.0, f"{key}: no engraving")
 
-    def test_stl_and_step_files_are_written_and_readable(self):
+    def test_step_stl_and_3mf_files_are_written_and_readable(self):
         stems = ["thread-test-piece"] + [
             "thread-test-" + THREADS[k].slug for k in TEST_THREAD_KEYS
         ]
         expected = {
-            os.path.join(self.out, stem + ext) for stem in stems for ext in (".step", ".stl")
+            os.path.join(self.out, stem + ext)
+            for stem in stems for ext in (".step", ".stl", ".3mf")
         }
         self.assertEqual(self.paths, expected)
         for path in self.paths:
@@ -139,8 +140,8 @@ class ThreadTestPiece(unittest.TestCase):
                 else:
                     mesh = Mesh.Mesh(path)
                     self.assertGreater(mesh.CountFacets, 0)
-                    self.assertTrue(mesh.isSolid(), "STL is not watertight")
-                    self.assertFalse(mesh.hasNonManifolds(), "STL has non-manifolds")
+                    self.assertTrue(mesh.isSolid(), "mesh is not watertight")
+                    self.assertFalse(mesh.hasNonManifolds(), "mesh has non-manifolds")
 
 
 # freecadcmd runs this file as a module, not as __main__.

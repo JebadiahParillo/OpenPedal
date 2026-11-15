@@ -116,12 +116,12 @@ class Holder(unittest.TestCase):
                 self.assertEqual(self.returncode[name], 0, self.stdout[name][-3000:])
                 self.assertNotIn("WARNING", self.stdout[name])
 
-    def test_stl_and_step_files_are_written_and_are_closed_solids(self):
+    def test_step_stl_and_3mf_files_are_written_and_are_closed_solids(self):
         for name, _ in VARIANTS.items():
             with self.subTest(name):
                 out = self.out[name]
                 expected = {stem + ext for stem in PART_FILE_STEMS.values()
-                            for ext in (".step", ".stl")}
+                            for ext in (".step", ".stl", ".3mf")}
                 self.assertEqual(set(os.listdir(out)), expected)
                 for file in sorted(expected):
                     path = os.path.join(out, file)
@@ -131,8 +131,8 @@ class Holder(unittest.TestCase):
                     else:
                         mesh = Mesh.Mesh(path)
                         self.assertGreater(mesh.CountFacets, 0, file)
-                        self.assertTrue(mesh.isSolid(), f"{file}: STL is not watertight")
-                        self.assertFalse(mesh.hasNonManifolds(), f"{file}: non-manifold STL")
+                        self.assertTrue(mesh.isSolid(), f"{file}: mesh is not watertight")
+                        self.assertFalse(mesh.hasNonManifolds(), f"{file}: non-manifold mesh")
 
     def test_parts_lie_on_the_print_bed(self):
         for name, _ in VARIANTS.items():

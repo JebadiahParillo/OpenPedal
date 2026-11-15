@@ -32,7 +32,7 @@ import Part
 
 from . import xiao
 from .housing import HUB_DEPTH, HUB_OUTER_FACE_Y, KNOCKOUT_CENTRE, KNOCKOUT_HEIGHT
-from .shapes import box, export_step_stl, hex_prism, prism, stadium
+from .shapes import box, export_part_files, hex_prism, prism, stadium
 from .threads import DEFAULT_THREAD_KEY, THREADS, make_external_thread
 
 V = App.Vector
@@ -429,11 +429,11 @@ PART_FILE_STEMS = {"holder": "holder", "lid": "holder-lid", "nut": "holder-nut"}
 
 
 def export_holder(parts, out_dir):
-    """Write each part as STL and STEP. Returns the paths."""
+    """Write each part as STEP, STL and 3MF. Returns the paths."""
     os.makedirs(out_dir, exist_ok=True)
     paths = []
     for name, shape in parts.items():
-        paths += export_step_stl(shape, os.path.join(out_dir, PART_FILE_STEMS[name]))
+        paths += export_part_files(shape, os.path.join(out_dir, PART_FILE_STEMS[name]))
     return paths
 
 

@@ -7,8 +7,8 @@ CERN-OHL-P v2 ([LICENSE](LICENSE)).
 | ----------------------------- | ---------------------------------------------------------- |
 | `pedal+model.FCStd`           | Reference model of the Pedal Housing (97 × 106 × 48 mm)    |
 | `seeed+holder.FCStd`          | Early, unfinished hand-drawn Holder                        |
-| `make_thread_test_piece.py`   | Generates the thread test piece (STL + STEP)               |
-| `make_holder.py`              | Generates the Holder, its lid and locking nut (STL + STEP) |
+| `make_thread_test_piece.py`   | Generates the thread test piece (3MF + STL + STEP)         |
+| `make_holder.py`              | Generates the Holder, its lid and locking nut (3MF + STL + STEP) |
 | `pedalcad/threads.py`         | Thread specs and thread geometry, shared with the Holder   |
 | `pedalcad/labels.py`          | Engraved text labels                                       |
 | `pedalcad/thread_test_piece.py` | Builds and exports the test piece                        |
@@ -47,8 +47,11 @@ freecadcmd hardware/make_thread_test_piece.py
 
 This writes to `hardware/out/` (git-ignored):
 
-- `thread-test-piece.stl` / `.step`: all four stubs on one plate
-- `thread-test-<thread>.stl` / `.step`: each stub on its own
+- `thread-test-piece.3mf` / `.stl` / `.step`: all four stubs on one plate
+- `thread-test-<thread>.3mf` / `.stl` / `.step`: each stub on its own
+
+The 3MF and STL files hold the same mesh, in millimetres; use whichever your
+slicer prefers. The STEP files are for CAD.
 
 Options go after `--`, for example a looser fit for a printer that runs
 tight:
@@ -61,7 +64,7 @@ freecadcmd hardware/make_thread_test_piece.py -- --clearance 0.4 --out hardware/
 thread (default 0.3).
 
 The generated files are not committed. The release build ([#19](https://github.com/JebadiahParillo/MacroPedal/issues/19)) runs the
-script and attaches the STL/STEP files to the GitHub release.
+script and attaches the 3MF, STL and STEP files to the GitHub release.
 
 ### Print it
 
@@ -132,8 +135,8 @@ antenna isn't shielded. It is three printed parts:
 freecadcmd hardware/make_holder.py
 ```
 
-This writes `holder`, `holder-lid` and `holder-nut`, each as `.stl` and
-`.step`, to `hardware/out/` (git-ignored), already in their print
+This writes `holder`, `holder-lid` and `holder-nut`, each as `.3mf`, `.stl`
+and `.step`, to `hardware/out/` (git-ignored), already in their print
 orientation. Options go after `--`. For example, a PG13.5 knockout and a
 5 × 20 × 30 mm battery:
 
@@ -263,8 +266,8 @@ checks that:
 - each stub is one valid, closed solid with an engraved label;
 - the crests reach the specified diameter, and each thread is right-handed at
   the specified pitch;
-- the STL and STEP files are written, the STEP files read back as valid
-  solids, and the STL meshes are watertight.
+- the 3MF, STL and STEP files are written, the STEP files read back as valid
+  solids, and the 3MF and STL meshes are watertight.
 
 It takes about a minute and exits non-zero on failure.
 
@@ -276,9 +279,9 @@ It runs `make_holder.py` headless for every thread with the default 402030
 battery, and for 3 × 12 × 30, 5 × 20 × 30 and 4 × 25 × 40 mm batteries with
 the default thread. For each one it checks that:
 
-- the script runs without warnings and writes the three STL and STEP files;
+- the script runs without warnings and writes the three parts' 3MF, STL and STEP files;
   each STEP file reads back as one valid, closed solid lying on the print bed,
-  and each STL mesh is watertight;
+  and each 3MF and STL mesh is watertight;
 - the shank's crests reach the thread's diameter, and the nut's thread clears
   the shank's root;
 - the Controller (modelled from Seeed's dimensions) and the battery fit

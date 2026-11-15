@@ -13,7 +13,7 @@ import FreeCAD as App
 import Part
 
 from .labels import make_engraving_tool
-from .shapes import export_step_stl, hex_prism
+from .shapes import export_part_files, hex_prism
 from .threads import THREADS, make_external_thread, tip_face_diameter
 
 V = App.Vector
@@ -68,13 +68,13 @@ def build_test_piece(params=TestPieceParams()):
 
 
 def export_test_piece(stubs, out_dir):
-    """Write the whole plate and each stub as STL and STEP. Returns the paths."""
+    """Write the whole plate and each stub as STEP, STL and 3MF. Returns the paths."""
     os.makedirs(out_dir, exist_ok=True)
     paths = []
     plate = Part.makeCompound(list(stubs.values()))
-    paths += export_step_stl(plate, os.path.join(out_dir, "thread-test-piece"))
+    paths += export_part_files(plate, os.path.join(out_dir, "thread-test-piece"))
     for key, stub in stubs.items():
         name = "thread-test-" + THREADS[key].slug
-        paths += export_step_stl(stub, os.path.join(out_dir, name))
+        paths += export_part_files(stub, os.path.join(out_dir, name))
     return paths
 
