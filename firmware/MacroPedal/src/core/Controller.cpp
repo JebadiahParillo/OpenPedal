@@ -181,8 +181,7 @@ void Controller::sleepIfIdle(uint32_t nowMs) {
   if (!idleClockStarted_) startIdleClock(nowMs);
   const uint32_t timeoutMs = config_.idleTimeoutMs();
   if (timeoutMs == 0 || sleepAccepted_ || busy()) return;
-  // Unsigned difference: correct for any timeout up to the ~49-day wrap.
-  if (nowMs - lastActivityMs_ < timeoutMs) return;
+  if (!elapsed(nowMs, lastActivityMs_, timeoutMs)) return;
   sleepAccepted_ = output_.requestSleep();
 }
 

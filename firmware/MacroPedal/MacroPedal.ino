@@ -251,10 +251,13 @@ void handleUsbCommands() {
 }
 
 void setup() {
-  // Read the Pedal first: if this boot is a wake from Sleep, the waking
-  // press is (usually) still held, and is dropped.
+  // Read the Pedal first. A wake from Sleep (System OFF ended by the Pedal
+  // pin) counts as a held press even if the switch reads up by now, or is
+  // bouncing, so the waking press can never be seen as a new one later.
   pinMode(PEDAL_PIN, INPUT_PULLUP);
-  const bool pedalDownAtBoot = readPedalDown();
+  delayMicroseconds(100);  // let the pull-up charge the Pedal wiring
+  const bool wokeFromSleep = (readResetReason() & POWER_RESETREAS_OFF_Msk) != 0;
+  const bool pedalDownAtBoot = wokeFromSleep || readPedalDown();
   Serial.begin(115200);
   setupBatterySense();
 
@@ -285,6 +288,7 @@ void setup() {
   const uint32_t now = millis();
   controller.start(pedalDownAtBoot, now);
   sampleBattery(now);
+  if (wokeFromSleep) Serial.println("# Woke from Sleep; waking press dropped");
   Serial.println("# MacroPedal ready");
 }
 

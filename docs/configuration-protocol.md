@@ -86,7 +86,8 @@ How the Controller reads a Profile's Gestures (see
   or a Shortcut's release is still to be sent. 0 means never Sleep.
   Configuration commands do not reset it.
 - While USB power is present, the Controller stays awake so the serial port
-  stays open. Once USB is unplugged it sleeps at the next tick if the Idle
+  stays open (see `docs/adr/0002-no-sleep-on-usb-power.md`). Once USB is
+  unplugged it sleeps at the next tick if the Idle
   Timeout has already passed.
 - The press that wakes the Controller from Sleep is dropped, never sent late;
   so is a press already held at power-up. Only presses after its release
