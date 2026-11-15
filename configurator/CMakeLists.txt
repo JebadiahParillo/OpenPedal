@@ -4,7 +4,7 @@ project(MacroPedalConfigurator VERSION 0.1.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 SerialPort Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 SerialPort Concurrent Test)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -29,6 +29,9 @@ add_library(configurator_core STATIC
     src/core/PedalSession.cpp
     src/core/KeyNames.h
     src/core/KeyNames.cpp
+    src/core/FileSystem.h
+    src/core/SteamLibrary.h
+    src/core/SteamLibrary.cpp
 )
 target_include_directories(configurator_core PUBLIC src/core)
 target_link_libraries(configurator_core PUBLIC Qt6::Core pedal_document)

@@ -1,5 +1,7 @@
 #include "PedalSession.h"
 
+#include <algorithm>
+
 #include "Base64.h"
 #include "KeyNames.h"
 #include "Version.h"
@@ -290,7 +292,28 @@ bool PedalSession::setTapShortcut(int profile, int modifiers, int key) {
   tap.type = Action::kShortcut;
   tap.shortcut.modifiers = keepModifierSides(before, static_cast<uint8_t>(modifiers));
   tap.shortcut.key = static_cast<uint8_t>(key);
+  return applyEdit(candidate);
+}
 
+// --- Game Match ------------------------------------------------------------
+
+QString PedalSession::gameMatch(int profile) const {
+  const Profile* p = profileAt(profile);
+  return p ? QString::fromStdString(p->gameMatch) : QString();
+}
+
+bool PedalSession::setGameMatch(int profile, const QString& executable) {
+  if (!profileAt(profile)) return false;
+  QString name = executable.trimmed();
+  const qsizetype folder =
+      std::max(name.lastIndexOf(QLatin1Char('/')), name.lastIndexOf(QLatin1Char('\\')));
+  name = name.mid(folder + 1);
+  Config candidate = config_;
+  candidate.profiles[profile].gameMatch = name.toStdString();
+  return applyEdit(candidate);
+}
+
+bool PedalSession::applyEdit(const Config& candidate) {
   // The Controller's own rules, so it is never sent a document it would
   // reject.
   ConfigError rejected;
@@ -298,8 +321,8 @@ bool PedalSession::setTapShortcut(int profile, int modifiers, int key) {
     setError(QString::fromStdString(rejected.message));
     return false;
   }
-
   setError({});
+  if (candidate == config_) return true;
   config_ = candidate;
   unsaved_ = true;
   emit configChanged();

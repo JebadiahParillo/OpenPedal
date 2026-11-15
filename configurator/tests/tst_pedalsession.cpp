@@ -189,6 +189,101 @@ class PedalSessionTest : public QObject {
     QVERIFY2(session.error().contains("Hold"), qPrintable(session.error()));
   }
 
+  // --- Game Match --------------------------------------------------------
+
+  void eachProfilesGameMatchCanBeRead() {
+    Config config = twoProfiles();
+    config.profiles[1].gameMatch = "eldenring.exe";
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, config);
+
+    QCOMPARE(session.gameMatch(0), QString());
+    QCOMPARE(session.gameMatch(1), QString("eldenring.exe"));
+    QCOMPARE(session.gameMatch(2), QString());
+  }
+
+  void aPickedGameMatchIsWrittenToThePedal() {
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, twoProfiles());
+    QSignalSpy changed(&session, &PedalSession::configChanged);
+
+    QVERIFY(session.setGameMatch(1, "eldenring.exe"));
+    QCOMPARE(session.gameMatch(1), QString("eldenring.exe"));
+    QVERIFY(session.hasUnsavedChanges());
+    QCOMPARE(changed.count(), 1);
+    const Config written = decodePut(saveWith(link, session, 1));
+    Config expected = twoProfiles();
+    expected.profiles[1].gameMatch = "eldenring.exe";
+    QVERIFY(written == expected);
+  }
+
+  // Browse for .exe gives a whole path; the Game Match is its file name.
+  void aGameMatchKeepsOnlyTheExecutablesName_data() {
+    QTest::addColumn<QString>("chosen");
+    QTest::addColumn<QString>("expected");
+    QTest::newRow("Windows path") << "C:\\Games\\Hades II\\Hades2.exe" << "Hades2.exe";
+    QTest::newRow("slashes") << "D:/Epic Games/Fortnite/FortniteClient-Win64-Shipping.exe"
+                             << "FortniteClient-Win64-Shipping.exe";
+    QTest::newRow("spaces kept") << "  Among Us.exe" << "Among Us.exe";
+    QTest::newRow("Unicode") << "E:/ゲーム/ゲーム.exe" << "ゲーム.exe";
+  }
+
+  void aGameMatchKeepsOnlyTheExecutablesName() {
+    QFETCH(QString, chosen);
+    QFETCH(QString, expected);
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, twoProfiles());
+
+    QVERIFY(session.setGameMatch(0, chosen));
+    QCOMPARE(session.gameMatch(0), expected);
+  }
+
+  void aGameMatchCanBeCleared() {
+    Config config = twoProfiles();
+    config.profiles[1].gameMatch = "eldenring.exe";
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, config);
+
+    QVERIFY(session.setGameMatch(1, ""));
+    QCOMPARE(session.gameMatch(1), QString());
+    QVERIFY(session.hasUnsavedChanges());
+  }
+
+  void choosingTheSameGameMatchChangesNothing() {
+    Config config = twoProfiles();
+    config.profiles[1].gameMatch = "eldenring.exe";
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, config);
+
+    QVERIFY(session.setGameMatch(1, "C:/Games/ELDEN RING/Game/eldenring.exe"));
+    QVERIFY(!session.hasUnsavedChanges());
+  }
+
+  void aGameMatchTheControllerWouldRejectIsRefusedWithItsReason() {
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, twoProfiles());
+
+    QVERIFY(!session.setGameMatch(0, QString(300, 'a') + ".exe"));
+    QCOMPARE(session.gameMatch(0), QString());
+    QVERIFY(!session.hasUnsavedChanges());
+    QVERIFY2(session.error().contains("255"), qPrintable(session.error()));
+  }
+
+  void aGameMatchNeedsAProfile() {
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, twoProfiles());
+
+    QVERIFY(!session.setGameMatch(5, "game.exe"));
+    QVERIFY(!session.hasUnsavedChanges());
+  }
+
   void aShortcutNeedsAKey() {
     FakePedalLink link;
     PedalSession session(link);

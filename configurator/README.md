@@ -1,18 +1,19 @@
 # Configurator
 
 The Qt 6 (C++ and QML) desktop app that edits the Profiles stored on the
-Controller. This first version connects over USB, lists
-the Profiles, and edits each Profile's Tap Shortcut (any of Ctrl, Shift, Alt
-and Win plus one key). Bluetooth, the full Profile editor, the Steam game
-picker, the tray icon and automatic switching come in later tickets.
+Controller. It connects over USB, lists the Profiles, and edits each
+Profile's Tap Shortcut (any of Ctrl, Shift, Alt and Win plus one key) and
+Game Match (picked from the installed Steam games, or browsed for).
+Bluetooth, the full Profile editor, the tray icon and automatic switching
+come in later tickets.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `src/core/` | The **Configurator core**: no QML and no OS calls. `PedalSession` connects, checks the protocol version, reads, edits and writes the configuration. `PedalLink` is the port it talks through. `KeyNames` names the Shortcut keys. |
+| `src/core/` | The **Configurator core**: no QML and no OS calls. `PedalSession` connects, checks the protocol version, reads, edits and writes the configuration. `PedalLink` is the port it talks through. `KeyNames` names the Shortcut keys. `SteamLibrary` scans the Steam libraries for installed games and their executables, through the Filesystem root port, `FileSystem`. |
 | `../firmware/MacroPedal/src/core/Config.*`, `Base64.*` | The configuration document's codec and validator. They're compiled in from the firmware, so the Configurator encodes and validates exactly as the Controller does. |
-| `src/app/` | The app: `UsbSerialLink` (the Pedal link over USB serial) and the QML UI. |
+| `src/app/` | The app: `UsbSerialLink` (the Pedal link over USB serial), `LocalFileSystem` (the Filesystem root over the real disk), `GameLibrary` (runs the Steam scan off the UI thread) and the QML UI. |
 | `tests/` | Qt Test suites at the Configurator core's seam (see below). |
 
 The protocol itself is described in
@@ -73,6 +74,13 @@ The suites:
   taps the virtual Pedal, and checks the HID reports. This proves the
   Configurator and the firmware agree on the protocol end to end.
 - `tst_keynames` covers the Shortcut key names.
+- `tst_steamlibrary` tests the Steam library scan against fixture Steam
+  directory trees held in memory: several library folders (in both
+  `libraryfolders.vdf` formats), missing, malformed and odd manifests,
+  missing library drives, and which executable is offered first for real
+  game layouts (Unreal, Unity, Source, anti-cheat bootstraps, installers).
+- `tst_localfilesystem` runs the same scan through the app's real-disk
+  adapter, over a fixture tree written to a temporary folder.
 
 Each suite is also a standalone program; for example, run
 `configurator/build/tst_pedalsession.exe` to see every test by name.
@@ -87,7 +95,49 @@ configurator/build/MacroPedalConfigurator.exe
 2. Pick its serial port (use **Refresh** if it isn't listed yet) and click
    **Connect**. The Configurator remembers the port.
 3. Pick a Profile, then choose the modifiers and key for its Tap.
-4. Click **Save to Controller**, then tap the Pedal.
+4. To tie the Profile to a game, click **Choose game…** and pick it from the
+   installed Steam games (check **Runs as** if the game has several
+   executables), or click **Browse for .exe…** for any other game.
+5. Click **Save to Controller**, then tap the Pedal.
+
+## How the game picker finds executables
+
+A Game Match is the name of the program that runs while the game is played
+(the foreground executable, for example `cs2.exe`). Steam doesn't record it
+anywhere simple:
+
+- `steamapps/libraryfolders.vdf` (in the Steam folder, which Steam records
+  in the registry under `HKCU\Software\Valve\Steam\SteamPath`) lists the
+  library folders. Both its current format and the pre-2021 one are read.
+- Each library's `steamapps/appmanifest_<appid>.acf` gives an installed
+  game's name and install folder (`steamapps/common/<installdir>`), but no
+  executable.
+- Steam's binary `appcache/appinfo.vdf` does list launch executables, but
+  it's an undocumented, versioned cache, and what it launches is often not
+  what runs: Unreal Engine games launch a small bootstrap that starts
+  `<Project>-Win64-Shipping.exe`, and anti-cheat games launch a protector
+  that starts the real game.
+
+So the scan searches each install folder, up to four folders deep, for
+`.exe` files, and offers all of them, best guess first:
+
+1. Programs that are never the game are left out: installers,
+   uninstallers, redistributables, crash reporters, anti-cheat bootstraps
+   and embedded browsers, and folders such as `_CommonRedist`, `Redist`,
+   `__Installer`, `EasyAntiCheat`, `BattlEye` and Unreal's `Engine`.
+2. Launchers, consoles, editors, config tools, uploaders and servers are
+   offered after the rest.
+3. Next come executables named like the game: its name, install folder or
+   their initials (`hl2.exe` for Half-Life 2, `cs2.exe` for
+   Counter-Strike 2), ignoring Unreal's `-Win64-Shipping` suffix.
+4. Then the biggest first: the game itself is usually the biggest program
+   it ships.
+
+A game with no executable left (Steamworks Common Redistributables, say) is
+not listed. When the best guess is wrong, the picker's **Runs as** list
+offers the others, and **Browse for .exe…** takes any program. Manifests
+or library folders that can't be read are skipped and listed under the
+picker, so one broken file never hides the other games.
 
 ## How saving behaves
 

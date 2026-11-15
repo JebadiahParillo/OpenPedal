@@ -77,6 +77,14 @@ class PedalSession : public QObject {
   // Refuses, explaining why in error(), anything the Controller would reject.
   Q_INVOKABLE bool setTapShortcut(int profile, int modifiers, int key);
 
+  // A Profile's Game Match: the executable name of the game it is for, or
+  // empty if it has none.
+  Q_INVOKABLE QString gameMatch(int profile) const;
+  // Sets a Profile's Game Match from an executable's name or whole path
+  // (only the file name is kept); empty clears it. Refuses, explaining why
+  // in error(), anything the Controller would reject.
+  Q_INVOKABLE bool setGameMatch(int profile, const QString& executable);
+
  signals:
   void stateChanged();
   void errorChanged();
@@ -108,6 +116,9 @@ class PedalSession : public QObject {
   void setState(State state);
   void setError(const QString& error);
   const macropedal::Profile* profileAt(int profile) const;
+  // Makes an edited configuration current if the Controller would accept it;
+  // otherwise shows why and keeps the current one.
+  bool applyEdit(const macropedal::Config& candidate);
 
   PedalLink& link_;
   State state_ = State::Disconnected;

@@ -8,6 +8,7 @@ ApplicationWindow {
     required property PedalSession session
     required property UsbSerialLink link
     required property var keyChoices
+    required property GameLibrary gameLibrary
 
     width: 720
     height: 480
@@ -44,12 +45,25 @@ ApplicationWindow {
                 session: window.session
             }
 
-            TapShortcutEditor {
+            ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                session: window.session
-                keyChoices: window.keyChoices
-                profile: profiles.currentIndex
+                spacing: 12
+
+                GameMatchEditor {
+                    Layout.fillWidth: true
+                    session: window.session
+                    library: window.gameLibrary
+                    profile: profiles.currentIndex
+                }
+
+                TapShortcutEditor {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    session: window.session
+                    keyChoices: window.keyChoices
+                    profile: profiles.currentIndex
+                }
             }
         }
     }

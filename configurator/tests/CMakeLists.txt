@@ -22,3 +22,9 @@ configurator_test(tst_pedalsession FakePedalLink.h)
 configurator_test(tst_controllerparity ControllerLink.h)
 target_link_libraries(tst_controllerparity PRIVATE controller_core)
 configurator_test(tst_keynames)
+configurator_test(tst_steamlibrary FakeFileSystem.h)
+# The app's Filesystem root adapter, against a fixture tree on disk.
+configurator_test(tst_localfilesystem
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src/app/LocalFileSystem.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src/app/LocalFileSystem.cpp)
+target_include_directories(tst_localfilesystem PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src/app)
