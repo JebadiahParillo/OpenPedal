@@ -6,15 +6,14 @@ in the Pedal Housing's side knockout; the one that runs in smoothly is the
 knockout's thread.
 """
 
-import math
 import os
 from dataclasses import dataclass
 
 import FreeCAD as App
-import MeshPart
 import Part
 
 from .labels import make_engraving_tool
+from .shapes import export_step_stl, hex_prism
 from .threads import THREADS, make_external_thread, tip_face_diameter
 
 V = App.Vector
@@ -36,7 +35,7 @@ class TestPieceParams:
 def build_stub(spec, params=TestPieceParams()):
     """Return one test stub as a closed Part.Solid, flange down on z=0."""
     t = params.flange_thickness
-    flange = _hex_prism(params.flange_across_flats, t)
+    flange = hex_prism(params.flange_across_flats, t)
     embed = 0.5  # sink the thread into the flange so the fuse has real overlap
     thread = make_external_thread(spec, params.thread_length + embed, params.clearance)
     thread.translate(V(0, 0, t - embed))
@@ -73,25 +72,9 @@ def export_test_piece(stubs, out_dir):
     os.makedirs(out_dir, exist_ok=True)
     paths = []
     plate = Part.makeCompound(list(stubs.values()))
-    paths += _export(plate, os.path.join(out_dir, "thread-test-piece"))
+    paths += export_step_stl(plate, os.path.join(out_dir, "thread-test-piece"))
     for key, stub in stubs.items():
         name = "thread-test-" + THREADS[key].slug
-        paths += _export(stub, os.path.join(out_dir, name))
+        paths += export_step_stl(stub, os.path.join(out_dir, name))
     return paths
 
-
-def _export(shape, stem):
-    step, stl = stem + ".step", stem + ".stl"
-    shape.exportStep(step)
-    mesh = MeshPart.meshFromShape(
-        Shape=shape, LinearDeflection=0.03, AngularDeflection=math.radians(15)
-    )
-    mesh.write(stl)
-    return [step, stl]
-
-
-def _hex_prism(across_flats, height):
-    r = across_flats / math.sqrt(3)  # circumradius
-    pts = [V(r * math.cos(math.radians(60 * i)), r * math.sin(math.radians(60 * i)), 0)
-           for i in range(6)]
-    return Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(V(0, 0, height))

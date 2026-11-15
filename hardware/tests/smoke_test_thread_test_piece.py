@@ -59,7 +59,7 @@ class ThreadTestPiece(unittest.TestCase):
         cls.out = tempfile.mkdtemp(prefix="thread-test-piece-")
         script = os.path.join(HARDWARE, "make_thread_test_piece.py")
         subprocess.run(
-            [sys.executable, script, "--pass", "--out", cls.out],
+            [sys.executable, script, "--", "--out", cls.out],
             check=True,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,

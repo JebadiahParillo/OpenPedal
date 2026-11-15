@@ -2,7 +2,7 @@
 
 Run headless:
     freecadcmd hardware/make_thread_test_piece.py
-    freecadcmd hardware/make_thread_test_piece.py --pass --out DIR --clearance 0.4
+    freecadcmd hardware/make_thread_test_piece.py -- --out DIR --clearance 0.4
 
 Output goes to hardware/out/ by default.
 """
@@ -14,6 +14,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+from pedalcad.cli import script_argv  # noqa: E402
 from pedalcad.thread_test_piece import (  # noqa: E402
     TestPieceParams,
     build_test_piece,
@@ -38,7 +39,5 @@ def main(argv):
     sys.stdout.flush()
 
 
-# freecadcmd runs this file as a module named after it, not as __main__,
-# and passes its own arguments; ours follow --pass.
-_argv = sys.argv[sys.argv.index("--pass") + 1:] if "--pass" in sys.argv else []
-main(_argv)
+# freecadcmd runs this file as a module named after it, not as __main__.
+main(script_argv())
