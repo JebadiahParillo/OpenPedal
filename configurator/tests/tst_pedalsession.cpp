@@ -1,0 +1,390 @@
+// The Configurator core against a scripted fake Pedal link: what it sends,
+// how it reads replies, and how it copes when the Pedal misbehaves.
+#include <QSignalSpy>
+#include <QTest>
+
+#include "Base64.h"
+#include "Config.h"
+#include "FakePedalLink.h"
+#include "PedalSession.h"
+
+using namespace macropedal;
+
+namespace {
+
+const uint8_t kKeyK = 0x0E;
+
+Action shortcutAction(uint8_t modifiers, uint8_t key) {
+  Action action;
+  action.type = Action::kShortcut;
+  action.shortcut.modifiers = modifiers;
+  action.shortcut.key = key;
+  return action;
+}
+
+Profile profile(const std::string& name, const Action& tap) {
+  Profile p;
+  p.name = name;
+  p.actions[kTap] = tap;
+  return p;
+}
+
+// Desktop taps Ctrl+Shift+M; Elden Ring (active) taps Alt+K.
+Config twoProfiles() {
+  Config config;
+  config.profiles.push_back(
+      profile("Desktop", shortcutAction(kModLeftCtrl | kModLeftShift, kKeyM)));
+  config.profiles.push_back(profile("Elden Ring", shortcutAction(kModLeftAlt, kKeyK)));
+  config.activeProfile = 1;
+  return config;
+}
+
+QByteArray base64(const Config& config) {
+  const std::vector<uint8_t> bytes = encodeConfig(config);
+  return QByteArray::fromStdString(base64Encode(bytes.data(), bytes.size()));
+}
+
+Config decodePut(const QByteArray& line) {
+  const QByteArray prefix = "PUT CONFIG ";
+  Config config;
+  std::vector<uint8_t> bytes;
+  if (!line.startsWith(prefix) ||
+      !base64Decode(line.mid(prefix.size()).toStdString(), bytes) ||
+      !decodeConfig(bytes.data(), bytes.size(), config, nullptr))
+    qWarning() << "not a valid PUT CONFIG:" << line.left(40);
+  return config;
+}
+
+}  // namespace
+
+class PedalSessionTest : public QObject {
+  Q_OBJECT
+
+ private:
+  // Connects and answers the version check and the configuration read.
+  void connectWith(FakePedalLink& link, PedalSession& session, const Config& config) {
+    session.connectToPedal();
+    link.finishOpening();
+    QCOMPARE(link.takeSent(), QByteArray("VERSION"));
+    link.receive("OK VERSION protocol=1 firmware=0.2.0");
+    QCOMPARE(link.takeSent(), QByteArray("GET CONFIG"));
+    link.receive("OK CONFIG " + base64(config));
+    QCOMPARE(session.state(), PedalSession::State::Ready);
+  }
+
+ private slots:
+  void connecting_checksVersionThenListsTheProfiles() {
+    FakePedalLink link;
+    PedalSession session(link);
+
+    connectWith(link, session, twoProfiles());
+
+    QCOMPARE(session.profileNames(), QStringList({"Desktop", "Elden Ring"}));
+    QCOMPARE(session.activeProfile(), 1);
+    QCOMPARE(session.firmwareVersion(), QString("0.2.0"));
+    QVERIFY(!session.hasUnsavedChanges());
+    QVERIFY(session.error().isEmpty());
+  }
+
+  void eachProfilesTapShortcutCanBeRead() {
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, twoProfiles());
+
+    QVERIFY(session.tapIsShortcut(0));
+    QCOMPARE(session.tapModifiers(0), PedalSession::Ctrl | PedalSession::Shift);
+    QCOMPARE(session.tapKey(0), int(kKeyM));
+    QCOMPARE(session.tapDescription(0), QString("Ctrl+Shift+M"));
+    QCOMPARE(session.tapModifiers(1), int(PedalSession::Alt));
+    QCOMPARE(session.tapDescription(1), QString("Alt+K"));
+  }
+
+  void aTapThatIsNotAShortcutSaysWhatItIs() {
+    Config config = twoProfiles();
+    config.profiles[0].actions[kTap] = Action();  // nothing bound
+    config.profiles[1].actions[kTap].type = Action::kMediaKey;
+    config.profiles[1].actions[kTap].mediaKey = 0xCD;  // play/pause
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, config);
+
+    QVERIFY(!session.tapIsShortcut(0));
+    QCOMPARE(session.tapDescription(0), QString("Nothing"));
+    QVERIFY(!session.tapIsShortcut(1));
+    QCOMPARE(session.tapDescription(1), QString("A Media Key"));
+  }
+
+  void rightHandModifiersReadAsTheirLeftHandTwins() {
+    Config config = twoProfiles();
+    config.profiles[0].actions[kTap] =
+        shortcutAction(kModRightCtrl | kModRightGui, kKeyM);
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, config);
+
+    QCOMPARE(session.tapModifiers(0), PedalSession::Ctrl | PedalSession::Win);
+    QCOMPARE(session.tapDescription(0), QString("Ctrl+Win+M"));
+  }
+
+  void anEditedTapShortcutIsWrittenToThePedal() {
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, twoProfiles());
+    QSignalSpy saved(&session, &PedalSession::saved);
+
+    QVERIFY(session.setTapShortcut(
+        1, PedalSession::Ctrl | PedalSession::Alt | PedalSession::Win, kKeyK));
+    QVERIFY(session.hasUnsavedChanges());
+    QCOMPARE(session.tapDescription(1), QString("Ctrl+Alt+Win+K"));
+    session.save();
+    QCOMPARE(session.state(), PedalSession::State::Saving);
+
+    const Config written = decodePut(link.takeSent());
+    Config expected = twoProfiles();
+    expected.profiles[1].actions[kTap] =
+        shortcutAction(kModLeftCtrl | kModLeftAlt | kModLeftGui, kKeyK);
+    QVERIFY(written == expected);
+
+    link.receive("OK");
+    QCOMPARE(session.state(), PedalSession::State::Ready);
+    QCOMPARE(saved.count(), 1);
+    QVERIFY(!session.hasUnsavedChanges());
+  }
+
+  void aShortcutCanReplaceATapThatWasNotOne() {
+    Config config = twoProfiles();
+    config.profiles[0].actions[kTap] = Action();
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, config);
+
+    QVERIFY(session.setTapShortcut(0, 0, kKeyM));
+    QVERIFY(session.tapIsShortcut(0));
+    QCOMPARE(session.tapDescription(0), QString("M"));
+  }
+
+  void anEditTheControllerWouldRejectIsRefusedWithItsReason() {
+    // A Profile with a Hold may bind no other Gesture.
+    Config config = twoProfiles();
+    config.profiles[1].actions[kTap] = Action();
+    config.profiles[1].actions[kLongPress].type = Action::kHold;
+    config.profiles[1].actions[kLongPress].shortcut.key = kKeyK;
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, config);
+
+    QVERIFY(!session.setTapShortcut(1, PedalSession::Ctrl, kKeyM));
+
+    QVERIFY(!session.tapIsShortcut(1));
+    QVERIFY(!session.hasUnsavedChanges());
+    QVERIFY2(session.error().contains("Hold"), qPrintable(session.error()));
+  }
+
+  void aShortcutNeedsAKey() {
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, twoProfiles());
+
+    QVERIFY(!session.setTapShortcut(0, PedalSession::Ctrl, 0));
+    QCOMPARE(session.tapKey(0), int(kKeyM));
+    QVERIFY(!session.error().isEmpty());
+  }
+
+  void aSaveThePedalRejectsKeepsTheEditAndShowsItsReason() {
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, twoProfiles());
+    QSignalSpy saved(&session, &PedalSession::saved);
+    QVERIFY(session.setTapShortcut(0, PedalSession::Shift, kKeyK));
+    session.save();
+    link.takeSent();
+
+    link.receive("ERR LIMIT configuration is larger than 8192 bytes");
+
+    QCOMPARE(session.state(), PedalSession::State::Ready);
+    QCOMPARE(saved.count(), 0);
+    QVERIFY(session.hasUnsavedChanges());
+    QCOMPARE(session.tapDescription(0), QString("Shift+K"));
+    QVERIFY2(session.error().contains("configuration is larger than 8192 bytes"),
+             qPrintable(session.error()));
+  }
+
+  void aSaveThePedalCannotStoreIsInUseButWarnsItWontLast() {
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, twoProfiles());
+    QSignalSpy saved(&session, &PedalSession::saved);
+    QVERIFY(session.setTapShortcut(0, PedalSession::Shift, kKeyK));
+    session.save();
+    link.takeSent();
+
+    link.receive("ERR STORAGE the change is in use but could not be saved to flash");
+
+    QCOMPARE(session.state(), PedalSession::State::Ready);
+    QCOMPARE(saved.count(), 1);
+    QVERIFY(!session.hasUnsavedChanges());
+    QVERIFY2(session.error().contains("power"), qPrintable(session.error()));
+  }
+
+  void diagnosticLinesAreNotTakenForReplies() {
+    FakePedalLink link;
+    PedalSession session(link);
+    session.connectToPedal();
+    link.finishOpening();
+    link.takeSent();
+
+    link.receive("# MacroPedal ready");
+    link.receive("# HID not connected; report dropped");
+    QVERIFY(link.sent.isEmpty());  // still waiting for the VERSION reply
+    link.receive("OK VERSION protocol=1 firmware=0.2.0");
+    QCOMPARE(link.takeSent(), QByteArray("GET CONFIG"));
+    link.receive("# MacroPedal ready");
+    link.receive("OK CONFIG " + base64(twoProfiles()));
+
+    QCOMPARE(session.state(), PedalSession::State::Ready);
+    QCOMPARE(session.profileNames().size(), 2);
+  }
+
+  void aPedalSpeakingAnotherProtocolVersionIsNotRead() {
+    FakePedalLink link;
+    PedalSession session(link);
+    session.connectToPedal();
+    link.finishOpening();
+    link.takeSent();
+
+    link.receive("OK VERSION protocol=2 firmware=1.0.0");
+
+    QVERIFY(link.sent.isEmpty());  // no GET CONFIG
+    QCOMPARE(session.state(), PedalSession::State::Disconnected);
+    QCOMPARE(link.state(), PedalLink::State::Closed);
+    QVERIFY2(session.error().contains("protocol 2"), qPrintable(session.error()));
+    QVERIFY(session.profileNames().isEmpty());
+  }
+
+  void somethingThatIsNotAPedalIsNotRead() {
+    FakePedalLink link;
+    PedalSession session(link);
+    session.connectToPedal();
+    link.finishOpening();
+    link.takeSent();
+
+    link.receive("ERR UNKNOWN_COMMAND VERSION");
+
+    QCOMPARE(session.state(), PedalSession::State::Disconnected);
+    QCOMPARE(link.state(), PedalLink::State::Closed);
+    QVERIFY(!session.error().isEmpty());
+  }
+
+  void aLinkThatFailsToOpenSaysWhy() {
+    FakePedalLink link;
+    PedalSession session(link);
+    session.connectToPedal();
+
+    link.failOpening("COM7: Access is denied.");
+
+    QCOMPARE(session.state(), PedalSession::State::Disconnected);
+    QVERIFY2(session.error().contains("Access is denied"), qPrintable(session.error()));
+  }
+
+  void aLinkThatCannotStartOpeningSaysWhy() {
+    FakePedalLink link;
+    link.refuseToOpen = "Choose the Pedal's serial port first.";
+    PedalSession session(link);
+
+    session.connectToPedal();
+
+    QCOMPARE(session.state(), PedalSession::State::Disconnected);
+    QVERIFY2(session.error().contains("serial port"), qPrintable(session.error()));
+  }
+
+  void aGarbledConfigurationIsNotShown() {
+    FakePedalLink link;
+    PedalSession session(link);
+    session.connectToPedal();
+    link.finishOpening();
+    link.takeSent();
+    link.receive("OK VERSION protocol=1 firmware=0.2.0");
+    link.takeSent();
+
+    link.receive("OK CONFIG TVBDRgE=");  // "MPCF" + version, then truncated
+
+    QCOMPARE(session.state(), PedalSession::State::Disconnected);
+    QVERIFY(session.profileNames().isEmpty());
+    QVERIFY(!session.error().isEmpty());
+  }
+
+  void editsSurviveALinkDropAndCanBeSavedAfterReconnecting() {
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, twoProfiles());
+    QVERIFY(session.setTapShortcut(0, PedalSession::Win, kKeyK));
+
+    link.drop();
+
+    QCOMPARE(session.state(), PedalSession::State::Disconnected);
+    QVERIFY(!session.error().isEmpty());
+    QVERIFY(session.hasUnsavedChanges());
+    QCOMPARE(session.tapDescription(0), QString("Win+K"));
+    session.save();  // nothing to save to
+    QVERIFY(link.sent.isEmpty());
+
+    // Reconnecting checks the version but keeps the unsaved edit.
+    session.connectToPedal();
+    link.finishOpening();
+    QCOMPARE(link.takeSent(), QByteArray("VERSION"));
+    link.receive("OK VERSION protocol=1 firmware=0.2.0");
+    QVERIFY(link.sent.isEmpty());
+    QCOMPARE(session.state(), PedalSession::State::Ready);
+    QVERIFY(session.error().isEmpty());
+    QCOMPARE(session.tapDescription(0), QString("Win+K"));
+
+    session.save();
+    QCOMPARE(decodePut(link.takeSent()).profiles[0].actions[kTap].shortcut.modifiers,
+             uint8_t(kModLeftGui));
+  }
+
+  void aLinkDropDuringASaveLeavesTheChangeUnsaved() {
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, twoProfiles());
+    QSignalSpy saved(&session, &PedalSession::saved);
+    QVERIFY(session.setTapShortcut(0, PedalSession::Win, kKeyK));
+    session.save();
+
+    link.drop();
+    link.receive("OK");  // late, from nowhere: ignored
+
+    QCOMPARE(session.state(), PedalSession::State::Disconnected);
+    QCOMPARE(saved.count(), 0);
+    QVERIFY(session.hasUnsavedChanges());
+  }
+
+  void disconnectingOnPurposeIsNotAnError() {
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, twoProfiles());
+
+    session.disconnectFromPedal();
+
+    QCOMPARE(link.state(), PedalLink::State::Closed);
+    QCOMPARE(session.state(), PedalSession::State::Disconnected);
+    QVERIFY(session.error().isEmpty());
+  }
+
+  void reloadingDiscardsEditsAndReadsThePedalAgain() {
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, twoProfiles());
+    QVERIFY(session.setTapShortcut(0, PedalSession::Win, kKeyK));
+
+    session.reload();
+    QCOMPARE(link.takeSent(), QByteArray("GET CONFIG"));
+    link.receive("OK CONFIG " + base64(twoProfiles()));
+
+    QVERIFY(!session.hasUnsavedChanges());
+    QCOMPARE(session.tapDescription(0), QString("Ctrl+Shift+M"));
+  }
+};
+
+QTEST_GUILESS_MAIN(PedalSessionTest)
+#include "tst_pedalsession.moc"

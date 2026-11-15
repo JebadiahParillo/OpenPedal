@@ -1,0 +1,119 @@
+// The Configurator core's view of one Pedal: it connects over a Pedal link,
+// reads the configuration, lets the user edit it, and writes it back.
+// No QML and no OS calls; the configuration document code is the Controller's
+// own (Config.h), so validation matches what the Controller enforces.
+#pragma once
+
+#include <QByteArray>
+#include <QObject>
+#include <QQueue>
+#include <QString>
+#include <QStringList>
+
+#include <functional>
+
+#include "Config.h"
+#include "PedalLink.h"
+
+class PedalSession : public QObject {
+  Q_OBJECT
+  Q_PROPERTY(State state READ state NOTIFY stateChanged)
+  Q_PROPERTY(QString error READ error NOTIFY errorChanged)
+  Q_PROPERTY(QString firmwareVersion READ firmwareVersion NOTIFY stateChanged)
+  Q_PROPERTY(QStringList profileNames READ profileNames NOTIFY configChanged)
+  Q_PROPERTY(int activeProfile READ activeProfile NOTIFY configChanged)
+  Q_PROPERTY(bool hasUnsavedChanges READ hasUnsavedChanges NOTIFY configChanged)
+
+ public:
+  enum class State {
+    Disconnected,  // no link to the Pedal
+    Connecting,    // opening the link and checking the protocol version
+    Reading,       // fetching the configuration
+    Ready,         // the configuration is loaded and can be edited and saved
+    Saving,        // writing the configuration to the Pedal
+  };
+  Q_ENUM(State)
+
+  // Modifier bits, as the Shortcut stores them (left-hand HID modifiers).
+  enum Modifier { Ctrl = 0x01, Shift = 0x02, Alt = 0x04, Win = 0x08 };
+  Q_ENUM(Modifier)
+
+  // The protocol version this Configurator speaks.
+  static const int kProtocolVersion = 1;
+
+  explicit PedalSession(PedalLink& link, QObject* parent = nullptr);
+
+  State state() const { return state_; }
+  // The latest problem, in words for people; empty when there is none.
+  QString error() const { return error_; }
+  QString firmwareVersion() const { return firmwareVersion_; }
+  QStringList profileNames() const;
+  int activeProfile() const;
+  bool hasUnsavedChanges() const { return unsaved_; }
+  // The configuration as last read or edited.
+  const macropedal::Config& config() const { return config_; }
+
+  // Opens the link, checks the protocol version and reads the configuration.
+  Q_INVOKABLE void connectToPedal();
+  Q_INVOKABLE void disconnectFromPedal();
+  // Reads the configuration again, discarding unsaved changes.
+  Q_INVOKABLE void reload();
+  // Writes the edited configuration to the Pedal.
+  Q_INVOKABLE void save();
+
+  // The Tap Gesture of a Profile.
+  Q_INVOKABLE bool tapIsShortcut(int profile) const;
+  // The Tap Shortcut's modifiers as Modifier bits (right-hand modifiers
+  // count as their left-hand twins), and its HID key usage.
+  Q_INVOKABLE int tapModifiers(int profile) const;
+  Q_INVOKABLE int tapKey(int profile) const;
+  // What Tap does, e.g. "Ctrl+Shift+M", "a Media Key" or "nothing".
+  Q_INVOKABLE QString tapDescription(int profile) const;
+  // Binds a Shortcut (Modifier bits plus a HID key usage) to a Profile's Tap.
+  // Refuses, explaining why in error(), anything the Controller would reject.
+  Q_INVOKABLE bool setTapShortcut(int profile, int modifiers, int key);
+
+ signals:
+  void stateChanged();
+  void errorChanged();
+  void configChanged();
+  // A save finished and the Pedal is using the new configuration.
+  void saved();
+
+ private:
+  using ReplyHandler = std::function<void(const QByteArray& reply)>;
+  struct Command {
+    QByteArray line;
+    ReplyHandler onReply;
+  };
+
+  void send(const QByteArray& line, ReplyHandler onReply);
+  void sendNext();
+  void onLinkStateChanged(PedalLink::State state);
+  void onLine(const QByteArray& line);
+  void onVersion(const QByteArray& reply);
+  void readConfig();
+  void onConfig(const QByteArray& reply);
+  void onSaved(const QByteArray& reply);
+  void onLinkError(const QString& message);
+  void linkLost();
+  // Gives up on the link: closes it and shows why.
+  void fail(const QString& error);
+
+  void setState(State state);
+  void setError(const QString& error);
+  const macropedal::Profile* profileAt(int profile) const;
+
+  PedalLink& link_;
+  State state_ = State::Disconnected;
+  QString error_;
+  QString firmwareVersion_;
+  macropedal::Config config_;
+  bool loaded_ = false;
+  bool unsaved_ = false;
+  bool closing_ = false;     // we are closing the link on purpose
+  QString linkError_;        // why the link last failed, if it said
+
+  QQueue<Command> queue_;
+  bool awaitingReply_ = false;
+};
