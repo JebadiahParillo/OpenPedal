@@ -9,6 +9,7 @@ Exits non-zero on failure.
 import math
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -24,8 +25,6 @@ from pedalcad.thread_test_piece import (  # noqa: E402
     TEST_THREAD_KEYS,
     TestPieceParams,
     build_stub,
-    build_test_piece,
-    export_test_piece,
 )
 from pedalcad.threads import THREADS, make_external_thread  # noqa: E402
 
@@ -56,16 +55,28 @@ def tooth_centres(thread, spec, length, theta):
 class ThreadTestPiece(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.stubs = build_test_piece(PARAMS)
+        # Run the real script headless, exactly as a builder would.
         cls.out = tempfile.mkdtemp(prefix="thread-test-piece-")
-        cls.paths = export_test_piece(cls.stubs, cls.out)
+        script = os.path.join(HARDWARE, "make_thread_test_piece.py")
+        subprocess.run(
+            [sys.executable, script, "--pass", "--out", cls.out],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        cls.paths = {os.path.join(cls.out, name) for name in os.listdir(cls.out)}
+        cls.stubs = {}
+        for key in TEST_THREAD_KEYS:
+            step = os.path.join(cls.out, "thread-test-" + THREADS[key].slug + ".step")
+            cls.stubs[key] = Part.read(step) if os.path.isfile(step) else None
 
     @classmethod
     def tearDownClass(cls):
         shutil.rmtree(cls.out, ignore_errors=True)
 
     def test_one_stub_per_candidate_thread(self):
-        self.assertEqual(tuple(self.stubs), TEST_THREAD_KEYS)
+        missing = [key for key, stub in self.stubs.items() if stub is None]
+        self.assertEqual(missing, [])
 
     def test_every_stub_is_a_valid_closed_solid(self):
         for key, stub in self.stubs.items():
@@ -114,7 +125,7 @@ class ThreadTestPiece(unittest.TestCase):
         expected = {
             os.path.join(self.out, stem + ext) for stem in stems for ext in (".step", ".stl")
         }
-        self.assertEqual(set(self.paths), expected)
+        self.assertEqual(self.paths, expected)
         for path in self.paths:
             with self.subTest(os.path.basename(path)):
                 self.assertGreater(os.path.getsize(path), 0)

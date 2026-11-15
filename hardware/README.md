@@ -54,7 +54,7 @@ freecadcmd hardware/make_thread_test_piece.py --pass --clearance 0.4 --out hardw
 `--clearance` is the diametral allowance in mm subtracted from every male
 thread (default 0.3).
 
-The generated files are not committed. The release build (ticket 18) runs the
+The generated files are not committed. The release build ([#19](https://github.com/JebadiahParillo/MacroPedal/issues/19)) runs the
 script and attaches the STL/STEP files to the GitHub release.
 
 ### Print it
@@ -71,17 +71,23 @@ rival (M20×1.5 and PG13.5 are very close in size).
 1. Clean any paint or burrs out of the knockout.
 2. Try each stub by hand, square to the wall. Don't force it.
 3. Read the result:
-   - **Parallel threads (M20×1.5, PG13.5, PG11):** the right one runs in
-     smoothly for its whole length. A near miss starts, then binds after two
-     or three turns as the pitch error builds up. M20×1.5 (1.5 mm) and PG13.5
-     (1.41 mm) are the pair most likely to confuse; if both start, the one
-     that goes all the way is the answer.
-   - **½" NPT:** a tapered thread is meant to tighten. It is right if it
-     starts cleanly and turns three to five times before it gets firm.
-   - **Too loose to grip / too tight to start:** reprint that stub with a
-     smaller / larger `--clearance`.
-   - **Nothing threads at all:** the knockout may be a plain hole. Note its
-     diameter; the Holder will then need a nut on both sides.
+   - **The right stub** starts cleanly, turns without forcing and sits with
+     little side-to-side wobble once it's in.
+   - **A wrong stub** won't start, cross-threads, or goes in loose and rocks
+     about. A thin knockout wall engages only a turn or two of thread, so
+     don't rely on a wrong pitch binding. Compare the wobble instead.
+   - **M20×1.5 vs PG13.5** are the pair most likely to confuse (20.0 vs
+     20.4 mm, 60° vs 80° flanks). In an M20 hole the PG13.5 stub is likely too fat
+     to start; in a PG13.5 hole the M20 stub goes in but wobbles.
+   - **½" NPT** is tapered and noticeably larger (pitch 1.81 mm), so it
+     won't start in any of the others. In an NPT knockout it gets steadily
+     tighter as it goes in. Reaching the flange is fine, because the print
+     clearance lets it run deeper than a metal fitting would.
+   - **All too loose, or all too tight to start:** your printer's fit differs
+     from the default. Reprint the closest stubs with a smaller (tighter) or
+     larger (looser) `--clearance`.
+   - **Nothing threads at all:** the knockout may be a plain hole. Measure
+     its diameter and wall thickness.
 4. Comment the result on the Holder issue
    ([#18](https://github.com/JebadiahParillo/MacroPedal/issues/18)), so the
    Holder's default thread can be set.
@@ -92,7 +98,8 @@ rival (M20×1.5 and PG13.5 are very close in size).
 freecadcmd hardware/tests/smoke_test_thread_test_piece.py
 ```
 
-It builds every stub headless and checks that:
+It runs `make_thread_test_piece.py` headless into a temporary folder and
+checks that:
 
 - each stub is one valid, closed solid with an engraved label;
 - the crests reach the specified diameter, and each thread is right-handed at

@@ -46,7 +46,10 @@ class ThreadSpec:
 
 _NPT_PITCH = 25.4 / 14  # 14 TPI
 _NPT_HEIGHT = 0.8 * _NPT_PITCH  # truncated thread height
-_NPT_E0 = 0.77843 * 25.4  # pitch diameter at the small end (ASME B1.20.1)
+_NPT_E0 = 0.75843 * 25.4  # E0: pitch diameter at the small end (ASME B1.20.1)
+
+# The Holder's thread until the test piece settles the knockout's thread.
+DEFAULT_THREAD_KEY = "M20x1.5"
 
 THREADS = {
     spec.key: spec
@@ -96,9 +99,14 @@ THREADS = {
 }
 
 
-def tip_root_diameter(spec, clearance=0.0):
-    """Root diameter at the tip, i.e. the flat end face's diameter."""
-    return spec.minor_diameter - clearance
+# The lead-in chamfer starts this far (radially) below the root, so the tip's
+# flat end face is a clean circle.
+_LEAD_IN_INSET = 0.1
+
+
+def tip_face_diameter(spec, clearance=0.0):
+    """Diameter of the flat end face at the thread's tip."""
+    return spec.minor_diameter - clearance - 2 * _LEAD_IN_INSET
 
 
 def make_external_thread(spec, length, clearance=0.0):
@@ -149,8 +157,10 @@ def make_external_thread(spec, length, clearance=0.0):
     return solid
 
 
-# Sampling of the height field: 0.05 mm in z resolves the crest and root flats
-# (the narrowest is ~0.18 mm); 144 steps around keeps the circle within 2 um.
+# Sampling of the height field. 0.05 mm in z resolves the crest and root flats
+# of the metric and PG threads (>= 0.18 mm); NPT's 0.07 mm crest flat comes out
+# slightly rounded, far below what a printer reproduces. 144 steps around keeps
+# the circle within 2 um.
 _Z_STEP = 0.05
 _THETA_SAMPLES = 144
 
@@ -181,7 +191,7 @@ def _radius_function(spec, length, clearance):
     def radius(theta, z):
         # A right-handed thread advances +z as theta increases.
         r = profile(z - p * theta / (2 * math.pi)) + k * (length - z)
-        lead_in = (r_min - 0.1) + (length - z)
+        lead_in = (r_min - _LEAD_IN_INSET) + (length - z)
         return min(r, lead_in)
 
     return radius

@@ -15,7 +15,7 @@ import MeshPart
 import Part
 
 from .labels import make_engraving_tool
-from .threads import THREADS, make_external_thread, tip_root_diameter
+from .threads import THREADS, make_external_thread, tip_face_diameter
 
 V = App.Vector
 
@@ -43,7 +43,7 @@ def build_stub(spec, params=TestPieceParams()):
     stub = flange.fuse(thread).removeSplitter()
 
     if params.label_depth > 0:
-        face_d = tip_root_diameter(spec, params.clearance) - 0.2  # inside the chamfer
+        face_d = tip_face_diameter(spec, params.clearance)
         tool = make_engraving_tool(
             spec.label,
             max_width=0.66 * face_d,
