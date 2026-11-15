@@ -78,7 +78,7 @@ _Avoid_: standby, off, hibernate
 The user-configurable time without presses after which the Controller enters Sleep.
 
 **Profile Cycle**:
-An optional, reserved press held 3 seconds or more that steps the Controller to the next Profile without the Configurator; the Controller's LED then blinks the new Profile's number.
+An optional, reserved press held 3 seconds or more that steps the Controller to the next Profile without the Configurator; the Controller's LED then blinks the new Profile's number. While it is on, a Long Press is recognised on its release, so a Profile Cycle never runs one. Hold Profiles never cycle, since there a long press is push-to-talk.
 _Avoid_: mode switch
 
 **Configurator**:

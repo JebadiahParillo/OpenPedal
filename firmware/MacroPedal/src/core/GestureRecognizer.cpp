@@ -16,6 +16,7 @@ const Gesture kGestureForPresses[] = {kTap, kTap, kDoublePress, kTriplePress};
 GestureRecognizer::GestureRecognizer()
     : windowMs_(0),
       maxPresses_(1),
+      longPressOnRelease_(false),
       down_(false),
       presses_(0),
       pressedAtMs_(0),
@@ -25,7 +26,9 @@ GestureRecognizer::GestureRecognizer()
   for (int g = 0; g < kGestureCount; ++g) bound_[g] = false;
 }
 
-void GestureRecognizer::configure(const Profile& profile) {
+void GestureRecognizer::configure(const Profile& profile,
+                                  bool longPressOnRelease) {
+  longPressOnRelease_ = longPressOnRelease;
   for (int g = 0; g < kGestureCount; ++g)
     bound_[g] = profile.actions[g].type != Action::kNone;
   windowMs_ = profile.multiPressWindowMs != 0 ? profile.multiPressWindowMs
@@ -80,7 +83,8 @@ bool GestureRecognizer::release(uint32_t nowMs, Gesture& gesture) {
 }
 
 bool GestureRecognizer::tick(uint32_t nowMs, Gesture& gesture) {
-  if (down_ && !ignoreRelease_ && longPressDue(nowMs)) {
+  if (down_ && !ignoreRelease_ && !longPressOnRelease_ &&
+      longPressDue(nowMs)) {
     ignoreRelease_ = true;
     presses_ = 0;
     return decideAs(kLongPress, gesture);

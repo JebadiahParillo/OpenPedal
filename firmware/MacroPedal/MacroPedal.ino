@@ -195,13 +195,60 @@ bool usbPowered() {
   return (status & POWER_USBREGSTATUS_VBUSDETECT_Msk) != 0;
 }
 
+#ifdef LED_STATE_ON
+const int LED_ON_LEVEL = LED_STATE_ON;
+#else
+const int LED_ON_LEVEL = LOW;  // the XIAO's LEDs are active-low
+#endif
+const int LED_OFF_LEVEL = !LED_ON_LEVEL;
+
+// Blinks the green LED a Profile's number of times after a Profile Cycle,
+// from loop(), without blocking. Green, because Bluefruit drives the blue
+// LED to show the connection.
+class ProfileBlinker {
+ public:
+  static const uint32_t ON_MS = 200;
+  static const uint32_t OFF_MS = 300;
+
+  void begin() {
+    pinMode(LED_GREEN, OUTPUT);
+    digitalWrite(LED_GREEN, LED_OFF_LEVEL);
+  }
+
+  // Starts over, cutting short any blink in progress.
+  void start(uint8_t count, uint32_t now) {
+    remaining_ = count;
+    lit_ = false;
+    nextMs_ = now;
+    digitalWrite(LED_GREEN, LED_OFF_LEVEL);
+  }
+
+  void update(uint32_t now) {
+    if (!lit_ && remaining_ == 0) return;
+    if (static_cast<int32_t>(now - nextMs_) < 0) return;
+    if (lit_) {
+      lit_ = false;
+      digitalWrite(LED_GREEN, LED_OFF_LEVEL);
+      nextMs_ = now + OFF_MS;
+    } else {
+      --remaining_;
+      lit_ = true;
+      digitalWrite(LED_GREEN, LED_ON_LEVEL);
+      nextMs_ = now + ON_MS;
+    }
+  }
+
+ private:
+  uint8_t remaining_ = 0;  // blinks not yet started
+  bool lit_ = false;
+  uint32_t nextMs_ = 0;
+};
+
+ProfileBlinker profileBlinker;
+
 void turnOffLeds() {
   Bluefruit.autoConnLed(false);
-#ifdef LED_STATE_ON
-  const int off = !LED_STATE_ON;
-#else
-  const int off = HIGH;  // the XIAO's LEDs are active-low
-#endif
+  const int off = LED_OFF_LEVEL;
   const int leds[] = {LED_RED, LED_GREEN, LED_BLUE};
   for (int led : leds) {
     pinMode(led, OUTPUT);
@@ -280,6 +327,12 @@ class BoardOutput : public ControllerOutput {
   }
 
   void forgetPairing() override { forgetPending = true; }
+
+  void blinkProfileNumber(uint8_t number) override {
+    Serial.print("# Profile Cycle: Profile ");
+    Serial.println(number);
+    profileBlinker.start(number, millis());
+  }
 };
 
 // Random numbers for Pause variation, from the nRF52840's hardware RNG. The
@@ -542,6 +595,7 @@ void setup() {
   const bool pedalDownAtBoot = wokeFromSleep || readPedalDown();
   Serial.begin(115200);
   setupBatterySense();
+  profileBlinker.begin();
 
   if (!InternalFS.begin()) Serial.println("# ERROR flash filesystem unavailable");
   // The legacy file is only removed once its setting (or a newer
@@ -593,5 +647,6 @@ void loop() {
   if (now - lastBatterySampleMs >= BATTERY_SAMPLE_INTERVAL_MS)
     sampleBattery(now);
   controller.tick(now);  // may enter Sleep, which does not return
+  profileBlinker.update(millis());
   delay(1);
 }

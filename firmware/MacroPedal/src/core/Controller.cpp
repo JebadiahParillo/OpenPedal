@@ -13,6 +13,7 @@ const uint32_t Controller::kDebounceMs;
 const uint32_t Controller::kShortcutHoldMs;
 const uint32_t Controller::kKeyGapMs;
 const uint32_t Controller::kLongPressMs;
+const uint32_t Controller::kProfileCycleMs;
 const uint32_t Controller::kDefaultMultiPressWindowMs;
 const size_t Controller::kMaxCommandLength;
 const char Controller::kCommandTooLongReply[] =
@@ -37,6 +38,9 @@ Controller::Controller(ControllerOutput& output, RandomSource* random)
       down_(false),
       hasAcceptedEdge_(false),
       lastEdgeMs_(0),
+      profileCycleEnabled_(false),
+      cycleArmed_(false),
+      pressedAtMs_(0),
       releasePending_(false),
       releaseAtMs_(0),
       mediaReleasePending_(false),
@@ -153,6 +157,7 @@ void Controller::loadActiveProfile() {
   stopSequence();
   endHold();
   activeProfile_ = config_.decodeProfile(config_.activeProfile());
+  profileCycleEnabled_ = config_.profileCycleEnabled();
   holdProfile_ = false;
   for (int g = 0; g < kGestureCount; ++g) {
     const Action& action = activeProfile_.actions[g];
@@ -163,7 +168,30 @@ void Controller::loadActiveProfile() {
   // A Hold Profile recognises no Gestures. The recognizer still sees the
   // edges (reporting nothing), so it knows whether the Pedal is down when
   // the next Profile is loaded.
-  gestures_.configure(holdProfile_ ? Profile() : activeProfile_);
+  gestures_.configure(holdProfile_ ? Profile() : activeProfile_,
+                      profileCycleEnabled_ && !holdProfile_);
+}
+
+bool Controller::profileCycleDue(uint32_t nowMs) const {
+  return cycleArmed_ && profileCycleEnabled_ && !holdProfile_ &&
+         elapsed(nowMs, pressedAtMs_, kProfileCycleMs);
+}
+
+// Steps to the next Profile, wrapping. Loading it makes the recognizer drop
+// the press (still down), so its release is no Gesture in either Profile.
+// The new Profile stays active even if saving it fails.
+void Controller::cycleProfile() {
+  cycleArmed_ = false;
+  const uint8_t count = config_.profileCount();
+  const uint8_t next =
+      static_cast<uint8_t>((config_.activeProfile() + 1) % count);
+  if (next != config_.activeProfile()) {
+    config_.setActiveProfile(next);
+    save();
+  }
+  // Reloaded even when it is the same Profile, to forget the press.
+  loadActiveProfile();
+  output_.blinkProfileNumber(static_cast<uint8_t>(next + 1));
 }
 
 void Controller::start(bool pedalDown, uint32_t nowMs) {
@@ -201,6 +229,7 @@ void Controller::linkLost() { endHold(); }
 
 void Controller::tick(uint32_t nowMs) {
   settle(nowMs);
+  if (down_ && profileCycleDue(nowMs)) cycleProfile();
   Gesture gesture;
   if (gestures_.tick(nowMs, gesture)) perform(gesture, nowMs);
   advanceSequence(nowMs);
@@ -246,6 +275,14 @@ void Controller::settle(uint32_t nowMs) {
     // The wake press ends; the recognizer never saw it begin.
     ignoreWakeRelease_ = false;
     return;
+  }
+  if (down_) {
+    cycleArmed_ = true;
+    pressedAtMs_ = nowMs;
+  } else {
+    // Held long enough, though no tick cycled while it was down.
+    if (profileCycleDue(nowMs)) cycleProfile();
+    cycleArmed_ = false;
   }
   Gesture gesture;
   const bool recognised = down_ ? gestures_.press(nowMs, gesture)

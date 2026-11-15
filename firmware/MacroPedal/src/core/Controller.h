@@ -40,6 +40,10 @@ class ControllerOutput {
   // computer. The board does it after the command's reply has been sent, so
   // a FORGET that arrived over BLE still gets its reply.
   virtual void forgetPairing() = 0;
+  // A Profile Cycle made this Profile active: blink the LED `number` times
+  // (the Profile's 1-based number, 1 for the first). The board does it
+  // without blocking, cutting short any blink still in progress.
+  virtual void blinkProfileNumber(uint8_t number) = 0;
 
  protected:
   ~ControllerOutput() {}
@@ -58,6 +62,11 @@ class Controller {
   static const uint32_t kKeyGapMs = 40;
   // A press held this long is a Long Press (when the Profile binds one).
   static const uint32_t kLongPressMs = GestureRecognizer::kLongPressMs;
+  // With Profile Cycle enabled, a press held this long steps the Active
+  // Profile to the next one, wrapping. While it is enabled, a Long Press
+  // runs on its release (before this), so a Profile Cycle never runs one.
+  // Hold Profiles never cycle: there a long press is push-to-talk.
+  static const uint32_t kProfileCycleMs = 3000;
   // Multi-press Window used when the Active Profile does not override it.
   static const uint32_t kDefaultMultiPressWindowMs =
       GestureRecognizer::kDefaultMultiPressWindowMs;
@@ -120,6 +129,9 @@ class Controller {
   void startIdleClock(uint32_t nowMs);
   bool busy() const;
   void sleepIfIdle(uint32_t nowMs);
+  // A Profile Cycle is due: the Pedal has been down kProfileCycleMs.
+  bool profileCycleDue(uint32_t nowMs) const;
+  void cycleProfile();
   // Runs the Action bound to a recognised Gesture (a Hold never is: settle()
   // runs it).
   void perform(Gesture gesture, uint32_t nowMs);
@@ -157,6 +169,12 @@ class Controller {
   bool down_;
   bool hasAcceptedEdge_;
   uint32_t lastEdgeMs_;
+
+  bool profileCycleEnabled_;  // the setting, read with the configuration
+  // The current press may still become a Profile Cycle: it began (after the
+  // wake press) at pressedAtMs_ and has not cycled yet.
+  bool cycleArmed_;
+  uint32_t pressedAtMs_;
 
   bool releasePending_;
   uint32_t releaseAtMs_;

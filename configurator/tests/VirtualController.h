@@ -42,6 +42,7 @@ class VirtualController : private macropedal::ControllerOutput {
   bool requestSleep() override { return false; }  // stays awake, like on USB
   void reportBatteryLevel(uint8_t) override {}
   void forgetPairing() override {}
+  void blinkProfileNumber(uint8_t) override {}
 
   uint32_t nowMs_ = 1000;
 };

@@ -22,6 +22,7 @@ struct RecordingOutput : ControllerOutput {
   size_t sleepRequests = 0;  // requests made, accepted or not
   std::vector<uint8_t> batteryLevels;
   size_t forgetRequests = 0;
+  std::vector<uint8_t> blinks;  // Profile numbers the LED was asked to blink
   bool flashBroken = false;   // when true, every save fails
   bool declineSleep = false;  // when true, every Sleep request is declined
 
@@ -44,6 +45,7 @@ struct RecordingOutput : ControllerOutput {
     batteryLevels.push_back(percent);
   }
   void forgetPairing() override { ++forgetRequests; }
+  void blinkProfileNumber(uint8_t number) override { blinks.push_back(number); }
 };
 
 inline bool isRelease(const KeyboardReport& report) {

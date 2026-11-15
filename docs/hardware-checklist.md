@@ -23,6 +23,26 @@ Run these on battery, with the USB cable unplugged: the Controller stays awake w
 
 Expect Sleep to be a few µA: the battery-sense divider alone draws about 3 µA, because its enable pin (P0.14) is held LOW at all times to protect the ADC pin (P0.31), as Seeed recommends.
 
+## Profile Cycle (ticket 08)
+
+The Configurator has no Profile Cycle switch yet, so turn it on over USB serial. First use the Configurator to make three Profiles (Profile 1 the out-of-box media Profile, the others tapping something easy to see, such as a letter), then send `GET CONFIG`, copy the base64 after `OK CONFIG `, and set bit 0 of byte 7 (the settings flags):
+
+```
+python -c "import base64,sys; b=bytearray(base64.b64decode(sys.argv[1])); b[7]|=1; print('PUT CONFIG '+base64.b64encode(b).decode())" <base64>
+```
+
+Send the printed line; the reply is `OK`.
+
+- [ ] **Off by default.** Before the change (or after `RESET`), holding the Pedal 5 s mutes at about half a second and changes nothing else: `STATUS` still says `active=0`, and the LED stays dark.
+- [ ] **Cycle and blink.** With Profile Cycle on, hold the Pedal about 3 s. The green LED blinks twice (Profile 2), serial prints `# Profile Cycle: Profile 2`, and `STATUS` says `active=1`. A Tap now sends Profile 2's Shortcut.
+- [ ] **No mute on a Cycle.** During that 3 s hold in the media Profile, the computer is not muted (no Long Press). Releasing it sends nothing either.
+- [ ] **Long Press still works.** In the media Profile, hold about 1 s and let go: mute toggles on the release (not while still held).
+- [ ] **Wrap-around.** Hold 3 s twice more: the LED blinks 3 times, then once, and `STATUS` is back to `active=0`.
+- [ ] **Saved.** Cycle to Profile 2, power-cycle the Controller (or let it Sleep and wake it): `STATUS` still says `active=1`.
+- [ ] **One step per hold.** Hold for 10 s: it steps one Profile and blinks once.
+- [ ] **Hold Profiles stay put.** Make the active Profile a Hold (push-to-talk) Profile and hold the Pedal 5 s: the key is held the whole time and the Profile does not change. (Leave it with the Configurator, or `SET ACTIVE`.)
+- [ ] **Configurator saves keep it.** After a Cycle, save an edit in the Configurator: the Controller stays on the cycled Profile, and Profile Cycle stays on.
+
 ## Media Keys and the Default Profile (ticket 06)
 
 Windows caches a Bluetooth device's HID descriptor when it pairs. Media Keys use the consumer-control report that Bluefruit's HID descriptor already included, so the descriptor should be unchanged; still, start this run from a fresh pairing so a stale cache can't hide a problem. Remove MacroPedal in Settings → Bluetooth & devices, send `FORGET` over USB, and pair again. Then send `RESET` over USB, so the Controller has the out-of-box Default Profile.

@@ -32,8 +32,10 @@ class GestureRecognizer {
 
   // Takes which Gestures the Profile binds and its Multi-press Window, and
   // forgets any undecided Gesture. If the Pedal is down, that press is
-  // ignored until it is released.
-  void configure(const Profile& profile);
+  // ignored until it is released. With longPressOnRelease, a Long Press is
+  // recognised when the press held past kLongPressMs ends rather than while
+  // it is still down (so a longer hold can mean something else).
+  void configure(const Profile& profile, bool longPressOnRelease = false);
 
   // Feed the debounced Pedal state and a periodic tick. Each call recognises
   // at most one Gesture: it returns true and sets `gesture` when it does.
@@ -54,6 +56,7 @@ class GestureRecognizer {
   bool bound_[kGestureCount];
   uint32_t windowMs_;
   uint8_t maxPresses_;  // most presses any bound Gesture needs (1 to 3)
+  bool longPressOnRelease_;
 
   bool down_;
   uint8_t presses_;     // presses so far in the undecided Gesture

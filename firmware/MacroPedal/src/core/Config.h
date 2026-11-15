@@ -155,6 +155,7 @@ class StoredConfig {
   void setActiveProfile(uint8_t index);
   Profile decodeProfile(uint8_t index) const;
   uint32_t idleTimeoutMs() const;
+  bool profileCycleEnabled() const;
 
  private:
   std::vector<uint8_t> bytes_;
