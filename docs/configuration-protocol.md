@@ -76,3 +76,21 @@ How the Controller reads a Profile's Gestures (see
   more presses is bound; otherwise when the window closes.
 - A Gesture that is recognised but not bound sends nothing.
 - Changing the Active Profile drops any Gesture still being decided.
+
+## Power and battery
+
+- **Idle Timeout** (`idleTimeoutMs` in the settings, 10 minutes by default):
+  after this long with no Pedal activity, the Controller enters Sleep. The
+  time counts from the last debounced press or release (or from boot), and
+  never runs out while the Pedal is down, a Gesture is still being decided
+  or a Shortcut's release is still to be sent. 0 means never Sleep.
+  Configuration commands do not reset it.
+- While USB power is present, the Controller stays awake so the serial port
+  stays open. Once USB is unplugged it sleeps at the next tick if the Idle
+  Timeout has already passed.
+- The press that wakes the Controller from Sleep is dropped, never sent late;
+  so is a press already held at power-up. Only presses after its release
+  count.
+- `STATUS` reports `battery=<0-100>` from the battery voltage (sampled at
+  boot and every minute), the same value as the BLE Battery Service. It
+  reads close to 100 while charging.

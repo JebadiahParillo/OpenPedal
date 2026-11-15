@@ -89,7 +89,7 @@ struct Settings {
       : idleTimeoutMs(10 * 60 * 1000), profileCycleEnabled(false),
         defaultProfile(0) {}
 
-  uint32_t idleTimeoutMs;
+  uint32_t idleTimeoutMs;  // 0 = never Sleep
   bool profileCycleEnabled;
   uint8_t defaultProfile;
 
@@ -153,6 +153,7 @@ class StoredConfig {
   uint8_t activeProfile() const;
   void setActiveProfile(uint8_t index);
   Profile decodeProfile(uint8_t index) const;
+  uint32_t idleTimeoutMs() const;
 
  private:
   std::vector<uint8_t> bytes_;

@@ -9,6 +9,12 @@
 // USB serial protocol: one command per line, one reply line per command
 // (OK ... or ERR <code> <message>). Lines starting with '#' are diagnostics
 // and are not replies.
+//
+// Power: the core asks for Sleep after the Idle Timeout. Sleep is the
+// nRF52840's System OFF, woken by the Pedal pin; waking restarts the sketch
+// from setup(), where the still-held waking press is handed to the core as
+// the starting Pedal level, so it is dropped. Sleep is declined while USB
+// power is present, so the Configurator's serial port is never cut off.
 
 #include <bluefruit.h>
 #include <InternalFileSystem.h>
@@ -35,8 +41,84 @@ const char* CONFIG_TEMP_FILE = "/config.tmp";
 // The prototype firmware's "MODIFIER,key" file, migrated on first boot.
 const char* LEGACY_CONFIG_FILE = "/macro_config.txt";
 
+// Battery sense on the XIAO nRF52840: the battery reaches the ADC on P0.31
+// (AIN7) through a divider, enabled by driving P0.14 LOW. Seeed warns that
+// P0.14 HIGH can put about 3.6 V on P0.31 (its limit) while charging, so the
+// enable pin is held LOW at all times. The divider then draws a few uA,
+// including in Sleep. Macro names are from the Seeed nRF52 (Adafruit-based)
+// variant; the numbers are the same pins as Arduino indexes.
+#ifdef PIN_VBAT
+const int BATTERY_SENSE_PIN = PIN_VBAT;
+#else
+const int BATTERY_SENSE_PIN = 32;  // P0.31
+#endif
+#if defined(VBAT_ENABLE)
+const int BATTERY_ENABLE_PIN = VBAT_ENABLE;
+#elif defined(PIN_VBAT_ENABLE)
+const int BATTERY_ENABLE_PIN = PIN_VBAT_ENABLE;
+#else
+const int BATTERY_ENABLE_PIN = 14;  // P0.14
+#endif
+// Divider: 1 Mohm from the battery, 510 kohm to the enable pin, so the ADC
+// sees 510 / 1510 of the battery voltage.
+const uint32_t BATTERY_DIVIDER_TOP_KOHM = 1000;
+const uint32_t BATTERY_DIVIDER_BOTTOM_KOHM = 510;
+// The internal 2.4 V reference covers a full 4.2 V cell (1.42 V at the pin).
+const uint32_t ADC_REFERENCE_MV = 2400;
+const uint32_t ADC_FULL_SCALE = 4096;  // 12-bit
+const uint32_t BATTERY_SAMPLE_INTERVAL_MS = 60000;
+
+// Low-power connection parameters. Keystrokes still go out at the next
+// connection event (7.5 to 15 ms); with nothing to send, slave latency lets
+// the Controller skip up to 30 events (about 0.5 s) to save power. Units:
+// interval 1.25 ms, supervision timeout 10 ms. The timeout must exceed
+// (1 + latency) x interval x 2 = 930 ms.
+const uint16_t CONN_INTERVAL_MIN = 6;
+const uint16_t CONN_INTERVAL_MAX = 12;
+const uint16_t CONN_SLAVE_LATENCY = 30;
+const uint16_t CONN_SUPERVISION_TIMEOUT = 400;
+
 BLEDis bledis;
 BLEHidAdafruit blehid;
+BLEBas blebas;
+
+// True while the USB port has power (a computer or charger is attached).
+bool usbPowered() {
+  uint32_t status = 0;
+  sd_power_usbregstatus_get(&status);
+  return (status & POWER_USBREGSTATUS_VBUSDETECT_Msk) != 0;
+}
+
+void turnOffLeds() {
+  Bluefruit.autoConnLed(false);
+#ifdef LED_STATE_ON
+  const int off = !LED_STATE_ON;
+#else
+  const int off = HIGH;  // the XIAO's LEDs are active-low
+#endif
+  const int leds[] = {LED_RED, LED_GREEN, LED_BLUE};
+  for (int led : leds) {
+    pinMode(led, OUTPUT);
+    digitalWrite(led, off);
+  }
+}
+
+// System OFF until the Pedal pulls its pin LOW. Never returns: waking resets
+// the Controller. GPIO levels are kept in System OFF, so the LEDs are turned
+// off first and the battery enable pin stays LOW.
+void enterSleep() {
+  Serial.println("# Sleep");
+  Serial.flush();
+  Bluefruit.Advertising.restartOnDisconnect(false);
+  Bluefruit.Advertising.stop();
+  if (Bluefruit.connected()) {
+    // Tell the computer, rather than leaving it to time the link out.
+    Bluefruit.disconnect(Bluefruit.connHandle());
+    for (int i = 0; i < 50 && Bluefruit.connected(); ++i) delay(10);
+  }
+  turnOffLeds();
+  systemOff(PEDAL_PIN, LOW);
+}
 
 bool readFile(const char* path, std::vector<uint8_t>& out) {
   File file(path, FILE_O_READ, InternalFS);
@@ -68,6 +150,17 @@ class BoardOutput : public ControllerOutput {
     file.close();
     return written == length && InternalFS.rename(CONFIG_TEMP_FILE, CONFIG_FILE);
   }
+
+  bool requestSleep() override {
+    if (usbPowered()) return false;  // the core asks again on later ticks
+    enterSleep();
+    return true;  // not reached
+  }
+
+  void reportBatteryLevel(uint8_t percent) override {
+    // Updates the Battery Level characteristic, notifying a subscribed host.
+    blebas.write(percent);
+  }
 };
 
 BoardOutput boardOutput;
@@ -75,6 +168,40 @@ Controller controller(boardOutput);
 LineFramer usbCommands(Controller::kMaxCommandLength);
 
 bool lastPedalDown = false;
+uint32_t lastBatterySampleMs = 0;
+
+uint16_t readBatteryMillivolts() {
+  uint32_t total = 0;
+  const int kSamples = 8;
+  for (int i = 0; i < kSamples; ++i) total += analogRead(BATTERY_SENSE_PIN);
+  const uint32_t raw = total / kSamples;
+  const uint32_t pinMv = raw * ADC_REFERENCE_MV / ADC_FULL_SCALE;
+  return static_cast<uint16_t>(
+      pinMv * (BATTERY_DIVIDER_TOP_KOHM + BATTERY_DIVIDER_BOTTOM_KOHM) /
+      BATTERY_DIVIDER_BOTTOM_KOHM);
+}
+
+void sampleBattery(uint32_t now) {
+  lastBatterySampleMs = now;
+  controller.batteryMeasured(readBatteryMillivolts());
+}
+
+void setupBatterySense() {
+  pinMode(BATTERY_ENABLE_PIN, OUTPUT);
+  digitalWrite(BATTERY_ENABLE_PIN, LOW);
+  analogReference(AR_INTERNAL_2_4);
+  analogReadResolution(12);
+  // The divider is high-impedance (about 340 kohm), so give the ADC its
+  // longest acquisition time for an accurate reading.
+  analogSampleTime(40);
+}
+
+void onConnect(uint16_t connHandle) {
+  BLEConnection* connection = Bluefruit.Connection(connHandle);
+  if (connection == nullptr) return;
+  connection->requestConnectionParameter(CONN_INTERVAL_MAX, CONN_SLAVE_LATENCY,
+                                         CONN_SUPERVISION_TIMEOUT);
+}
 
 bool readPedalDown() { return digitalRead(PEDAL_PIN) == LOW; }
 
@@ -124,8 +251,12 @@ void handleUsbCommands() {
 }
 
 void setup() {
-  Serial.begin(115200);
+  // Read the Pedal first: if this boot is a wake from Sleep, the waking
+  // press is (usually) still held, and is dropped.
   pinMode(PEDAL_PIN, INPUT_PULLUP);
+  const bool pedalDownAtBoot = readPedalDown();
+  Serial.begin(115200);
+  setupBatterySense();
 
   if (!InternalFS.begin()) Serial.println("# ERROR flash filesystem unavailable");
   // The legacy file is only removed once its setting (or a newer
@@ -136,16 +267,24 @@ void setup() {
   Bluefruit.setTxPower(4);
   // Advertise honestly as MacroPedal, without impersonating another vendor.
   Bluefruit.setName("MacroPedal");
+  Bluefruit.Periph.setConnInterval(CONN_INTERVAL_MIN, CONN_INTERVAL_MAX);
+  Bluefruit.Periph.setConnSupervisionTimeout(CONN_SUPERVISION_TIMEOUT);
+  Bluefruit.Periph.setConnectCallback(onConnect);
 
   bledis.setManufacturer("MacroPedal project");
   bledis.setModel("MacroPedal");
   bledis.begin();
 
   blehid.begin();
+  blebas.begin();
   startAdvertising();
 
-  // A Pedal already held at power-up is not a press; only later edges count.
-  lastPedalDown = readPedalDown();
+  // A Pedal held at boot (the press that woke the Controller from Sleep, or
+  // one held at power-up) is not a press; only later edges count.
+  lastPedalDown = pedalDownAtBoot;
+  const uint32_t now = millis();
+  controller.start(pedalDownAtBoot, now);
+  sampleBattery(now);
   Serial.println("# MacroPedal ready");
 }
 
@@ -158,6 +297,8 @@ void loop() {
     lastPedalDown = pedalDown;
     controller.pedalChanged(pedalDown, now);
   }
-  controller.tick(now);
+  if (now - lastBatterySampleMs >= BATTERY_SAMPLE_INTERVAL_MS)
+    sampleBattery(now);
+  controller.tick(now);  // may enter Sleep, which does not return
   delay(1);
 }

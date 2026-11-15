@@ -18,7 +18,10 @@ using namespace macropedal;
 struct RecordingOutput : ControllerOutput {
   std::vector<KeyboardReport> keyboard;
   std::vector<std::vector<uint8_t> > saves;
-  bool flashBroken = false;  // when true, every save fails
+  size_t sleepRequests = 0;  // requests made, accepted or not
+  std::vector<uint8_t> batteryLevels;
+  bool flashBroken = false;   // when true, every save fails
+  bool declineSleep = false;  // when true, every Sleep request is declined
 
   void sendKeyboardReport(const KeyboardReport& report) override {
     keyboard.push_back(report);
@@ -27,6 +30,13 @@ struct RecordingOutput : ControllerOutput {
     if (flashBroken) return false;
     saves.push_back(std::vector<uint8_t>(data, data + length));
     return true;
+  }
+  bool requestSleep() override {
+    ++sleepRequests;
+    return !declineSleep;
+  }
+  void reportBatteryLevel(uint8_t percent) override {
+    batteryLevels.push_back(percent);
   }
 };
 

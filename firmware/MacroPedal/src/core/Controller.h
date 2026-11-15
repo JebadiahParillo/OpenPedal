@@ -25,6 +25,12 @@ class ControllerOutput {
   // Persist this serialized configuration so it survives power loss.
   // Returns false if it could not be saved.
   virtual bool saveConfig(const uint8_t* data, size_t length) = 0;
+  // The Idle Timeout has passed: enter Sleep, waking on a Pedal press. The
+  // board may decline (returning false), for example while USB-powered; the
+  // core then asks again on every tick until it accepts or the Pedal is used.
+  virtual bool requestSleep() = 0;
+  // The battery level changed; publish it (the BLE Battery Service).
+  virtual void reportBatteryLevel(uint8_t percent) = 0;
 
  protected:
   ~ControllerOutput() {}
@@ -49,10 +55,22 @@ class Controller {
 
   explicit Controller(ControllerOutput& output);
 
+  // At boot, after loading the configuration: the Pedal's level and the
+  // time. A Pedal already down is the press that woke the Controller from
+  // Sleep (or one held at power-up); it is dropped, never sent late, and
+  // only presses after its release count. The Idle Timeout starts here (or
+  // at the first tick, if start is never called).
+  void start(bool pedalDown, uint32_t nowMs);
+
   // The raw Pedal level changed (true = pressed) at time nowMs.
   void pedalChanged(bool down, uint32_t nowMs);
-  // Periodic tick with the current time; advances timed behaviour.
+  // Periodic tick with the current time; advances timed behaviour and
+  // requests Sleep once the Idle Timeout has passed with no Pedal activity.
   void tick(uint32_t nowMs);
+
+  // The board measured the battery at this voltage. The level is reported to
+  // the board when it changes, and shown by STATUS.
+  void batteryMeasured(uint16_t millivolts);
 
   // At boot: restores the configuration the board saved. Returns false, and
   // keeps the out-of-box configuration, if it is missing or invalid.
@@ -71,6 +89,9 @@ class Controller {
 
  private:
   void settle(uint32_t nowMs);
+  void startIdleClock(uint32_t nowMs);
+  bool busy() const;
+  void sleepIfIdle(uint32_t nowMs);
   // Runs an Action. Today only Shortcuts; Sequence, Hold and Media Key
   // executors plug in here.
   void perform(const Action& action, uint32_t nowMs);
@@ -98,6 +119,14 @@ class Controller {
 
   bool releasePending_;
   uint32_t releaseAtMs_;
+
+  bool ignoreWakeRelease_;  // the Pedal is still down from the wake press
+  bool idleClockStarted_;
+  uint32_t lastActivityMs_;  // the last accepted Pedal edge, or start
+  bool sleepAccepted_;
+
+  bool batteryKnown_;
+  uint8_t batteryPercent_;
 };
 
 }  // namespace macropedal

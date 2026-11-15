@@ -41,6 +41,9 @@ class GestureRecognizer {
   bool release(uint32_t nowMs, Gesture& gesture);
   bool tick(uint32_t nowMs, Gesture& gesture);
 
+  // True while released presses wait for the Multi-press Window to close.
+  bool waiting() const { return windowOpen_; }
+
  private:
   // Ends the undecided Gesture by its press count; true if that is bound.
   bool finish(Gesture& gesture);

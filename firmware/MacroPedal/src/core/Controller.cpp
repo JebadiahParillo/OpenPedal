@@ -3,6 +3,7 @@
 #include <stdlib.h>
 
 #include "Base64.h"
+#include "Battery.h"
 #include "LegacyConfig.h"
 #include "Time.h"
 
@@ -22,7 +23,13 @@ Controller::Controller(ControllerOutput& output)
       hasAcceptedEdge_(false),
       lastEdgeMs_(0),
       releasePending_(false),
-      releaseAtMs_(0) {
+      releaseAtMs_(0),
+      ignoreWakeRelease_(false),
+      idleClockStarted_(false),
+      lastActivityMs_(0),
+      sleepAccepted_(false),
+      batteryKnown_(false),
+      batteryPercent_(0) {
   loadActiveProfile();
 }
 
@@ -37,7 +44,9 @@ std::string Controller::execute(const std::string& command) {
   if (command == "STATUS") {
     return "OK STATUS active=" + std::to_string(config_.activeProfile()) +
            " profiles=" + std::to_string(config_.profileCount()) +
-           " battery=unknown firmware=" + kFirmwareVersion;
+           " battery=" +
+           (batteryKnown_ ? std::to_string(batteryPercent_) : "unknown") +
+           " firmware=" + kFirmwareVersion;
   }
   if (command == "RESET") return resetToDefaults();
   if (command == "GET CONFIG") {
@@ -119,6 +128,32 @@ void Controller::loadActiveProfile() {
   gestures_.configure(activeProfile_);
 }
 
+void Controller::start(bool pedalDown, uint32_t nowMs) {
+  rawDown_ = pedalDown;
+  down_ = pedalDown;
+  if (pedalDown) {
+    // Taken as settled now, so bounce as the press ends is not a new press.
+    hasAcceptedEdge_ = true;
+    lastEdgeMs_ = nowMs;
+    ignoreWakeRelease_ = true;
+  }
+  startIdleClock(nowMs);
+}
+
+void Controller::startIdleClock(uint32_t nowMs) {
+  idleClockStarted_ = true;
+  lastActivityMs_ = nowMs;
+  sleepAccepted_ = false;
+}
+
+void Controller::batteryMeasured(uint16_t millivolts) {
+  const uint8_t percent = batteryPercent(millivolts);
+  if (batteryKnown_ && percent == batteryPercent_) return;
+  batteryKnown_ = true;
+  batteryPercent_ = percent;
+  output_.reportBatteryLevel(percent);
+}
+
 void Controller::pedalChanged(bool down, uint32_t nowMs) {
   rawDown_ = down;
   settle(nowMs);
@@ -133,6 +168,22 @@ void Controller::tick(uint32_t nowMs) {
     releasePending_ = false;
     sendRelease();
   }
+  sleepIfIdle(nowMs);
+}
+
+// Something is still in progress: the Pedal is down, a Gesture is undecided,
+// or a Shortcut's release report is still to be sent.
+bool Controller::busy() const {
+  return rawDown_ || down_ || gestures_.waiting() || releasePending_;
+}
+
+void Controller::sleepIfIdle(uint32_t nowMs) {
+  if (!idleClockStarted_) startIdleClock(nowMs);
+  const uint32_t timeoutMs = config_.idleTimeoutMs();
+  if (timeoutMs == 0 || sleepAccepted_ || busy()) return;
+  // Unsigned difference: correct for any timeout up to the ~49-day wrap.
+  if (nowMs - lastActivityMs_ < timeoutMs) return;
+  sleepAccepted_ = output_.requestSleep();
 }
 
 // Leading-edge debounce: the first edge is accepted at once (no added
@@ -144,6 +195,12 @@ void Controller::settle(uint32_t nowMs) {
   hasAcceptedEdge_ = true;
   lastEdgeMs_ = nowMs;
   down_ = rawDown_;
+  startIdleClock(nowMs);
+  if (ignoreWakeRelease_) {
+    // The wake press ends; the recognizer never saw it begin.
+    ignoreWakeRelease_ = false;
+    return;
+  }
   Gesture gesture;
   const bool recognised = down_ ? gestures_.press(nowMs, gesture)
                                 : gestures_.release(nowMs, gesture);

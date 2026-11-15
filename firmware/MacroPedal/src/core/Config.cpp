@@ -26,6 +26,7 @@ const uint8_t kMagic[4] = {'M', 'P', 'C', 'F'};
 const size_t kVersionOffset = 4;
 const size_t kActiveProfileOffset = 5;
 const size_t kDefaultProfileOffset = 6;
+const size_t kIdleTimeoutOffset = 8;
 const size_t kProfileCountOffset = 12;
 const size_t kHeaderSize = 13;
 
@@ -485,6 +486,11 @@ uint8_t StoredConfig::activeProfile() const {
 
 void StoredConfig::setActiveProfile(uint8_t index) {
   bytes_[kActiveProfileOffset] = index;
+}
+
+uint32_t StoredConfig::idleTimeoutMs() const {
+  Reader r(bytes_.data(), bytes_.size(), kIdleTimeoutOffset);
+  return r.u32();
 }
 
 Profile StoredConfig::decodeProfile(uint8_t index) const {
