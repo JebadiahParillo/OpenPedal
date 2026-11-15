@@ -175,25 +175,8 @@ Frame {
             }
         }
 
-        RowLayout {
-            Button {
-                text: qsTr("Save to Controller")
-                highlighted: true
-                enabled: editor.session.state === PedalSession.Ready
-                         && editor.session.hasUnsavedChanges
-                onClicked: editor.session.save()
-            }
-            Button {
-                text: qsTr("Discard changes")
-                enabled: editor.session.state === PedalSession.Ready
-                         && editor.session.hasUnsavedChanges
-                onClicked: editor.session.reload()
-            }
-            Label {
-                visible: editor.session.hasUnsavedChanges
-                text: qsTr("Unsaved changes")
-                opacity: 0.7
-            }
+        SaveBar {
+            session: editor.session
         }
     }
 }

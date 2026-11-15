@@ -49,6 +49,19 @@ Config controllerConfig(ControllerLink& pedal) {
   return config;
 }
 
+// Answers an opening fake link's version check, read and status.
+bool answerConnection(FakePedalLink& link, PedalSession& session) {
+  session.connectToPedal();
+  link.finishOpening();
+  if (link.takeSent() != "VERSION") return false;
+  link.receive("OK VERSION protocol=1 firmware=0.2.0");
+  if (link.takeSent() != "GET CONFIG") return false;
+  link.receive("OK CONFIG " + base64(profiles(1)));
+  if (link.takeSent() != "STATUS") return false;
+  link.receive("OK STATUS active=0 profiles=1 battery=80 firmware=0.2.0");
+  return session.state() == PedalSession::State::Ready;
+}
+
 int controllerActiveProfile(ControllerLink& pedal) {
   return controllerConfig(pedal).activeProfile;
 }
@@ -94,6 +107,7 @@ class SettingsTest : public QObject {
     config.settings.idleTimeoutMs = 90 * 1000;
     Editor editor;
     open(editor, config);
+    QVERIFY(editor.session.loaded());
     QCOMPARE(editor.session.idleTimeoutSeconds(), 90);
   }
 
@@ -252,11 +266,13 @@ class SettingsTest : public QObject {
     QVERIFY(!session.setProfileCycleEnabled(true));
     QVERIFY(!session.setDefaultProfile(0));
     QCOMPARE(session.idleTimeoutSeconds(), -1);
+    QVERIFY(!session.loaded());
   }
 
   // --- Forget pairing -------------------------------------------------------
 
-  void forgettingPairingTellsTheControllerAndDisconnects() {
+  // Over USB the link carries on: only Bluetooth used the pairings.
+  void forgettingPairingTellsTheControllerAndLeavesTheConfiguration() {
     Editor editor;
     open(editor, profiles(2));
     QSignalSpy forgotten(&editor.session, &PedalSession::pairingForgotten);
@@ -265,11 +281,44 @@ class SettingsTest : public QObject {
 
     QVERIFY(forgotten.wait(2000) || forgotten.count() == 1);
     QCOMPARE(editor.pedal.pairingsForgotten, 1);
-    // It drops the connection itself: on Bluetooth, the bond it used is gone.
-    QCOMPARE(editor.session.state(), PedalSession::State::Disconnected);
+    QCOMPARE(editor.session.state(), PedalSession::State::Ready);
     QVERIFY(editor.session.error().isEmpty());
-    // The configuration is left alone.
     QCOMPARE(controllerConfig(editor.pedal).profiles.size(), size_t(2));
+  }
+
+  // Over Bluetooth the Controller then drops the link whose pairing it
+  // deleted: expected, so not reported as a fault.
+  void theLinkDroppingAfterAForgetIsNotAnError() {
+    FakePedalLink link;
+    FakeSessionTimer timer;
+    PedalSession session(link, timer);
+    QVERIFY(answerConnection(link, session));
+
+    QVERIFY(session.forgetPairing());
+    QCOMPARE(link.takeSent(), QByteArray("FORGET"));
+    link.receive("OK");
+    link.drop();
+
+    QCOMPARE(session.state(), PedalSession::State::Disconnected);
+    QVERIFY(session.error().isEmpty());
+  }
+
+  // Once the Controller has answered something else, a drop is news again.
+  void aLaterDropIsReportedAgain() {
+    FakePedalLink link;
+    FakeSessionTimer timer;
+    PedalSession session(link, timer);
+    QVERIFY(answerConnection(link, session));
+    QVERIFY(session.forgetPairing());
+    QCOMPARE(link.takeSent(), QByteArray("FORGET"));
+    link.receive("OK");
+    session.refreshStatus();
+    QCOMPARE(link.takeSent(), QByteArray("STATUS"));
+    link.receive("OK STATUS active=0 profiles=1 battery=80 firmware=0.2.0");
+
+    link.drop();
+
+    QVERIFY(!session.error().isEmpty());
   }
 
   void forgettingPairingWaitsForTheConnection() {
@@ -284,15 +333,7 @@ class SettingsTest : public QObject {
     FakePedalLink link;
     FakeSessionTimer timer;
     PedalSession session(link, timer);
-    session.connectToPedal();
-    link.finishOpening();
-    QCOMPARE(link.takeSent(), QByteArray("VERSION"));
-    link.receive("OK VERSION protocol=1 firmware=0.2.0");
-    QCOMPARE(link.takeSent(), QByteArray("GET CONFIG"));
-    link.receive("OK CONFIG " + base64(profiles(1)));
-    QCOMPARE(link.takeSent(), QByteArray("STATUS"));
-    link.receive("OK STATUS active=0 profiles=1 battery=80 firmware=0.2.0");
-    QCOMPARE(session.state(), PedalSession::State::Ready);
+    QVERIFY(answerConnection(link, session));
     QSignalSpy forgotten(&session, &PedalSession::pairingForgotten);
 
     QVERIFY(session.forgetPairing());
@@ -300,8 +341,7 @@ class SettingsTest : public QObject {
     link.receive("ERR UNKNOWN_COMMAND FORGET");
 
     QCOMPARE(forgotten.count(), 0);
-    QVERIFY(session.error().contains("UNKNOWN_COMMAND FORGET") ||
-            session.error().contains("FORGET"));
+    QVERIFY(session.error().contains("FORGET"));
     QCOMPARE(session.state(), PedalSession::State::Ready);
   }
 };

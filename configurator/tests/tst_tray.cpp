@@ -142,8 +142,27 @@ class TrayTest : public QObject {
     QVERIFY(!retry.running);
   }
 
-  // The Pedal no longer knows this PC: retrying would only fail every minute.
-  void forgettingPairingStopsReconnecting() {
+  // Over Bluetooth the Controller drops the link after a FORGET, and no
+  // longer knows this PC: retrying would only fail every minute.
+  void theDropAfterForgettingPairingIsNotRetried() {
+    FakePedalLink link;
+    FakeSessionTimer sessionTimer, retry;
+    PedalSession session(link, sessionTimer);
+    AutoConnect autoConnect(session, retry, false);
+    autoConnect.connectNow();
+    QVERIFY(answerConnection(link, session));
+
+    QVERIFY(session.forgetPairing());
+    QCOMPARE(link.takeSent(), QByteArray("FORGET"));
+    link.receive("OK");
+    link.drop();
+
+    QVERIFY(!autoConnect.enabled());
+    QVERIFY(!retry.running);
+  }
+
+  // Over USB the link stays up, and so does AutoConnect.
+  void forgettingPairingOverAnOpenLinkStaysConnected() {
     FakePedalLink link;
     FakeSessionTimer sessionTimer, retry;
     PedalSession session(link, sessionTimer);
@@ -155,9 +174,8 @@ class TrayTest : public QObject {
     QCOMPARE(link.takeSent(), QByteArray("FORGET"));
     link.receive("OK");
 
-    QCOMPARE(session.state(), PedalSession::State::Disconnected);
-    QVERIFY(!autoConnect.enabled());
-    QVERIFY(!retry.running);
+    QCOMPARE(session.state(), PedalSession::State::Ready);
+    QVERIFY(autoConnect.enabled());
   }
 
   void anIncompatibleControllerIsNotRetried() {

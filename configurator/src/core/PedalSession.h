@@ -27,6 +27,7 @@ class PedalSession : public QObject {
   Q_PROPERTY(QString firmwareVersion READ firmwareVersion NOTIFY statusChanged)
   Q_PROPERTY(int battery READ battery NOTIFY statusChanged)
   Q_PROPERTY(QString protocolWarning READ protocolWarning NOTIFY statusChanged)
+  Q_PROPERTY(bool loaded READ loaded NOTIFY configChanged)
   Q_PROPERTY(QStringList profileNames READ profileNames NOTIFY configChanged)
   Q_PROPERTY(int activeProfile READ activeProfile NOTIFY configChanged)
   Q_PROPERTY(int defaultProfile READ defaultProfile NOTIFY configChanged)
@@ -110,6 +111,8 @@ class PedalSession : public QObject {
   // Set when the last Controller tried speaks another protocol version;
   // kept after it disconnects, until a compatible one connects.
   QString protocolWarning() const { return protocolWarning_; }
+  // Whether a configuration has been read (it stays after disconnecting).
+  bool loaded() const { return loaded_; }
   QStringList profileNames() const;
   int activeProfile() const;
   // The Profile the Configurator activates when the program in front
@@ -196,11 +199,15 @@ class PedalSession : public QObject {
 
   // --- Pairing ---
   // Asks the Controller to delete every Bluetooth pairing, so another
-  // computer can pair with it; its configuration is left alone. Only while
-  // Ready; returns false otherwise. Once the Controller agrees, the session
-  // disconnects (a Bluetooth link was using the pairing just deleted) and
-  // emits pairingForgotten(); a refusal is shown in error().
+  // computer can pair with it; its configuration (and any unsaved edits)
+  // are left alone. Only while Ready; returns false otherwise. Once the
+  // Controller agrees it emits pairingForgotten(); a refusal is shown in
+  // error(). Over Bluetooth the Controller then drops the link, which is
+  // expected and not reported as an error; over USB the link stays open.
   Q_INVOKABLE bool forgetPairing();
+  // True while the link has just closed because the Controller dropped it
+  // after forgetting its pairings (until the next connection attempt).
+  bool droppedAfterForget() const { return droppedAfterForget_; }
 
   // --- Fixed choices for the editor ---
   // The Media Keys the Controller supports: maps with usage and name.
@@ -224,7 +231,7 @@ class PedalSession : public QObject {
   void statusChanged();
   // A save finished and the Controller is using the new configuration.
   void saved();
-  // The Controller deleted its pairings, and the session disconnected.
+  // The Controller agreed to delete its pairings.
   void pairingForgotten();
 
  private:
@@ -291,6 +298,10 @@ class PedalSession : public QObject {
   bool loaded_ = false;
   bool unsaved_ = false;
   bool closing_ = false;     // we are closing the link on purpose
+  // FORGET was just agreed to: a Bluetooth link is about to drop. Cleared
+  // by the next reply, since by then the link has stayed up (USB).
+  bool forgetDropExpected_ = false;
+  bool droppedAfterForget_ = false;
   QString linkError_;        // why the link last failed, if it said
 
   int activating_ = -1;       // the Profile the last SET ACTIVE sent is for

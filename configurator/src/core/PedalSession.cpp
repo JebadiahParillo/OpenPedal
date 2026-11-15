@@ -77,6 +77,7 @@ int PedalSession::activeProfile() const {
 void PedalSession::connectToPedal() {
   if (state_ != State::Disconnected) return;
   setError({});
+  droppedAfterForget_ = false;
   setState(State::Connecting);
   timer_.start(kOpenTimeoutMs);
   link_.open();
@@ -200,6 +201,7 @@ void PedalSession::onLine(const QByteArray& line) {
   if (!awaitingReply_) return;       // nothing asked for it
   const Command command = queue_.dequeue();
   awaitingReply_ = false;
+  forgetDropExpected_ = false;
   timer_.stop();
   command.onReply(line);
   sendNext();
@@ -243,8 +245,10 @@ void PedalSession::linkLost() {
   timer_.stop();
   setStatus({}, -1);
   const State was = state_;
+  if (was != State::Disconnected) droppedAfterForget_ = forgetDropExpected_ && !closing_;
+  forgetDropExpected_ = false;
   setState(State::Disconnected);
-  if (closing_ || was == State::Disconnected) return;
+  if (closing_ || droppedAfterForget_ || was == State::Disconnected) return;
   if (was == State::Connecting) {
     setError(linkError_.isEmpty()
                  ? tr("Could not connect to the Controller.")
@@ -519,7 +523,6 @@ bool PedalSession::setProfileCycleEnabled(bool enabled) {
 }
 
 bool PedalSession::setDefaultProfile(int profile) {
-  if (!loaded_) return false;
   // Out of range is left for the Controller's own check to refuse; a
   // negative index would wrap into range as a byte.
   const int stored = profile < 0 ? 0xFF : std::min(profile, 0xFF);
@@ -542,9 +545,9 @@ void PedalSession::onForgotten(const QByteArray& reply) {
     setError(tr("The Controller did not forget its pairings: %1").arg(errorMessage(reply)));
     return;
   }
-  // On Bluetooth the Controller is dropping this link, whose pairing it has
-  // just deleted; closing it first means that is not reported as a fault.
-  disconnectFromPedal();
+  // Over Bluetooth the Controller now drops this link, whose pairing it has
+  // just deleted.
+  forgetDropExpected_ = true;
   emit pairingForgotten();
 }
 
