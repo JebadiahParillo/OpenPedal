@@ -5,7 +5,7 @@
 file(GLOB CONTROLLER_SOURCES CONFIGURE_DEPENDS ${FIRMWARE_CORE_DIR}/*.cpp)
 list(REMOVE_ITEM CONTROLLER_SOURCES
     ${FIRMWARE_CORE_DIR}/Config.cpp ${FIRMWARE_CORE_DIR}/Base64.cpp
-    ${FIRMWARE_CORE_DIR}/ChunkFramer.cpp)  # in pedal_document
+    ${FIRMWARE_CORE_DIR}/ChunkFramer.cpp ${FIRMWARE_CORE_DIR}/UsLayout.cpp)  # in pedal_document
 add_library(controller_core STATIC ${CONTROLLER_SOURCES})
 target_link_libraries(controller_core PUBLIC pedal_document)
 
@@ -22,6 +22,9 @@ configurator_test(tst_pedalsession FakePedalLink.h FakeSessionTimer.h)
 # Against the real Controller core behind an in-memory link.
 configurator_test(tst_controllerparity ControllerLink.h VirtualController.h)
 target_link_libraries(tst_controllerparity PRIVATE controller_core)
+# The Profile and Action editor, against the real Controller core.
+configurator_test(tst_profileeditor ControllerLink.h VirtualController.h)
+target_link_libraries(tst_profileeditor PRIVATE controller_core)
 # The same, over the BLE chunk framing at both ends.
 configurator_test(tst_bleparity BleControllerLink.h VirtualController.h FakeSessionTimer.h)
 target_link_libraries(tst_bleparity PRIVATE controller_core)

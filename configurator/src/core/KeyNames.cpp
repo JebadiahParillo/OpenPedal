@@ -81,3 +81,22 @@ QString describeShortcut(uint8_t modifiers, uint8_t key) {
   parts << keyName(key);
   return parts.join('+');
 }
+
+const QList<MediaKeyName>& mediaKeys() {
+  static const QList<MediaKeyName> keys = {
+      {kMediaPlayPause, QStringLiteral("Play/Pause")},
+      {kMediaNextTrack, QStringLiteral("Next Track")},
+      {kMediaPreviousTrack, QStringLiteral("Previous Track")},
+      {kMediaVolumeUp, QStringLiteral("Volume Up")},
+      {kMediaVolumeDown, QStringLiteral("Volume Down")},
+      {kMediaMute, QStringLiteral("Mute")},
+  };
+  return keys;
+}
+
+QString mediaKeyName(uint16_t usage) {
+  for (const MediaKeyName& key : mediaKeys())
+    if (key.usage == usage) return key.name;
+  return QStringLiteral("Media Key 0x") +
+         QString::number(usage, 16).rightJustified(4, '0').toUpper();
+}

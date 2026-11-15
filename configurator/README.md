@@ -3,18 +3,21 @@
 The Qt 6 (C++ and QML) desktop app that edits the Profiles stored on the
 Controller. It connects over Bluetooth (or USB as the fallback), shows the
 Pedal's status (connection, battery, Active Profile and firmware version),
-lists the Profiles, and edits each Profile's Tap Shortcut (any of Ctrl,
-Shift, Alt and Win plus one key) and Game Match (picked from the installed
-Steam games, or browsed for). It lives in the system tray and switches the
-Active Profile to match the game in front. The full Profile editor comes in
-a later ticket.
+and edits the Profiles: create, rename, duplicate, delete and reorder them,
+set each one's Game Match (picked from the installed Steam games, or browsed
+for), Competitive flag, Pause variation and Multi-press Window, and bind an
+Action to each Gesture (Tap, Long Press, Double Press, Triple Press): a
+Shortcut (any of Ctrl, Shift, Alt and Win plus one key), a Sequence of
+Shortcuts, typed text and Pauses, a Hold, or a Media Key. It refuses any edit
+the Controller would reject, with the Controller's own reason. It lives in
+the system tray and switches the Active Profile to match the game in front.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `src/core/` | The **Configurator core**: no QML and no OS calls. `PedalSession` connects, checks the protocol version, reads, edits and writes the configuration, follows the status (battery, Active Profile) and gives up on a link that doesn't open or answer in time, on a `SessionTimer`. `PedalLink` is the port it talks through. `ChunkedPedalLink` is the BLE message framing (length-prefixed messages in MTU-sized chunks) for a GATT adapter to build on, and `SwitchablePedalLink` passes through to whichever link (Bluetooth or USB) is chosen. `KeyNames` names the Shortcut keys. `SteamLibrary` scans the Steam libraries for installed games and their executables, through the Filesystem root port, `FileSystem`. `GameMatch` resolves the foreground program to a Profile (or the Default Profile), and `ProfileSwitcher` is the switching policy, fed by the Foreground program port, `ForegroundProgram`. `AutoConnect` keeps the Pedal connected from the tray, and `LowBatteryAlert` decides when to warn of a low battery. |
-| `../firmware/MacroPedal/src/core/Config.*`, `Base64.*`, `ChunkFramer.*` | The configuration document's codec and validator, and the BLE chunk framing. They're compiled in from the firmware, so the Configurator encodes, validates and frames exactly as the Controller does. |
+| `src/core/` | The **Configurator core**: no QML and no OS calls. `PedalSession` connects, checks the protocol version, reads, edits and writes the configuration, follows the status (battery, Active Profile) and gives up on a link that doesn't open or answer in time, on a `SessionTimer`. `PedalLink` is the port it talks through. `ChunkedPedalLink` is the BLE message framing (length-prefixed messages in MTU-sized chunks) for a GATT adapter to build on, and `SwitchablePedalLink` passes through to whichever link (Bluetooth or USB) is chosen. `ActionMaps` turns Actions into the maps the QML editor edits and back, and describes them in words; `ProfileEdits` adds, removes and reorders Profiles, keeping the Active and Default Profiles on theirs. `KeyNames` names the Shortcut keys and Media Keys. `SteamLibrary` scans the Steam libraries for installed games and their executables, through the Filesystem root port, `FileSystem`. `GameMatch` resolves the foreground program to a Profile (or the Default Profile), and `ProfileSwitcher` is the switching policy, fed by the Foreground program port, `ForegroundProgram`. `AutoConnect` keeps the Pedal connected from the tray, and `LowBatteryAlert` decides when to warn of a low battery. |
+| `../firmware/MacroPedal/src/core/Config.*`, `Base64.*`, `ChunkFramer.*`, `UsLayout.*` | The configuration document's codec and validator, the BLE chunk framing, and the US layout text steps are typed with. They're compiled in from the firmware, so the Configurator encodes, validates and frames exactly as the Controller does. |
 | `src/app/` | The app: `BluetoothLink` (the Pedal link over Bluetooth LE, on Qt Bluetooth), `UsbSerialLink` (the Pedal link over USB serial), `PedalConnection` (which of the two is used), `LocalFileSystem` (the Filesystem root over the real disk), `GameLibrary` (runs the Steam scan off the UI thread), `Win32ForegroundProgram` (the Foreground program port: the foreground window's executable name), `TrayIcon` (the tray icon, tooltip, menu and notifications), `StartWithWindows` (the per-user Run entry) and the QML UI. |
 | `tests/` | Qt Test suites at the Configurator core's seam (see below). |
 
@@ -92,6 +95,12 @@ The suites:
   like USB serial. It writes Tap Shortcuts with every modifier combination,
   taps the virtual Pedal, and checks the HID reports. This proves the
   Configurator and the firmware agree on the protocol end to end.
+- `tst_profileeditor` tests the Profile and Action editor against the real
+  Controller core: every Action type on every Gesture is saved, read back
+  and played (typed Sequences, Holds, Media Keys), Profiles are added,
+  duplicated, deleted and reordered, and each edit the Configurator refuses
+  (limits, Competitive rules, the Hold-only rule) is one the Controller
+  rejects with the same reason.
 - `tst_profileswitcher` tests automatic switching against a scripted
   Foreground program and the fake Pedal link: Game Match resolution
   (letter case, first match, the Default Profile fallback), the debounce,
@@ -134,7 +143,13 @@ configurator/build/MacroPedalConfigurator.exe
    every 5 minutes), the Active Profile and the firmware version. A Controller
    that speaks another protocol version is not read; the panel says which
    one to update.
-3. Pick a Profile, then choose the modifiers and key for its Tap.
+3. Pick a Profile, or add one with **+** (**⧉** duplicates, **▲**/**▼**
+   reorder, the bin deletes). Give it a name and choose what each Gesture
+   does: a **Shortcut**, a **Sequence** (add Shortcut, text and Pause
+   steps), a **Hold** (pressed for as long as your foot is down; it must be
+   the Profile's only Gesture) or a **Media Key**. Mark games whose rules
+   forbid macros as **Competitive**: such a Profile can't hold Sequences.
+   Text is typed as on a US keyboard layout.
 4. To tie the Profile to a game, click **Choose game…** and pick it from the
    installed Steam games (check **Runs as** if the game has several
    executables), or click **Browse for .exe…** for any other game.

@@ -57,7 +57,7 @@ class ControllerParityTest : public QObject {
 
     QCOMPARE(session.profileNames(), QStringList({"Default"}));
     QCOMPARE(session.activeProfile(), 0);
-    QCOMPARE(session.tapDescription(0), QString("A Media Key"));  // play/pause
+    QCOMPARE(session.actionDescription(0, PedalSession::Tap), QString("Play/Pause"));  // play/pause
     QCOMPARE(session.firmwareVersion(), QString(kFirmwareVersion));
   }
 
@@ -101,8 +101,8 @@ class ControllerParityTest : public QObject {
     PedalSession reader(pedal);
     QVERIFY(connectAndRead(reader));
     QVERIFY(reader.config() == editor.config());
-    QCOMPARE(reader.tapDescription(0), QString("Shift+Win+K"));
-    QCOMPARE(reader.tapDescription(1), QString("Alt+K"));
+    QCOMPARE(reader.actionDescription(0, PedalSession::Tap), QString("Shift+Win+K"));
+    QCOMPARE(reader.actionDescription(1, PedalSession::Tap), QString("Alt+K"));
 
     // It survives a power cut: a Controller booting from the stored bytes
     // types the edited Shortcut once that Profile is active.

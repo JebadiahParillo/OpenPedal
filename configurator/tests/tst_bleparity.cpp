@@ -153,7 +153,7 @@ class BleParityTest : public QObject {
 
     QVERIFY(!session.error().isEmpty());
     QVERIFY(session.hasUnsavedChanges());
-    QCOMPARE(session.tapDescription(0), QString("Win+K"));
+    QCOMPARE(session.actionDescription(0, PedalSession::Tap), QString("Win+K"));
     QCOMPARE(pedal.controller.execute("GET CONFIG"), before);  // nothing half-applied
 
     // Back in range: the edit still applies and saves.

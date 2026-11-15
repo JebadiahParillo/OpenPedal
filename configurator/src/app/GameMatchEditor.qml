@@ -31,7 +31,7 @@ Frame {
     RowLayout {
         anchors.fill: parent
         spacing: 8
-        // Like the Tap editor: edits wait, unsaved, while disconnected.
+        // Like every edit: it waits, unsaved, while disconnected.
         enabled: editor.session.state !== PedalSession.Saving
 
         Label {

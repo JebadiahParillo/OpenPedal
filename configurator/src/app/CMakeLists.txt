@@ -25,7 +25,10 @@ qt_add_qml_module(MacroPedalConfigurator
         ConnectionBar.qml
         StatusPanel.qml
         ProfileList.qml
-        TapShortcutEditor.qml
+        ProfileEditor.qml
+        ActionEditor.qml
+        ShortcutPicker.qml
+        SequenceEditor.qml
         GameMatchEditor.qml
         GamePicker.qml
 )

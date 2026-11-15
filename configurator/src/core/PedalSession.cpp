@@ -2,7 +2,9 @@
 
 #include <algorithm>
 
+#include "ActionMaps.h"
 #include "Base64.h"
+#include "GestureRecognizer.h"
 #include "KeyNames.h"
 #include "Version.h"
 
@@ -63,13 +65,13 @@ PedalSession::~PedalSession() = default;
 
 QStringList PedalSession::profileNames() const {
   QStringList names;
-  for (const Profile& profile : config_.profiles)
+  for (const Profile& profile : edits_.config.profiles)
     names.append(QString::fromStdString(profile.name));
   return names;
 }
 
 int PedalSession::activeProfile() const {
-  return loaded_ ? config_.activeProfile : -1;
+  return loaded_ ? edits_.config.activeProfile : -1;
 }
 
 void PedalSession::connectToPedal() {
@@ -113,7 +115,7 @@ void PedalSession::onStatusBeforeSave(const QByteArray& reply) {
     setState(State::Ready);
     return;
   }
-  const std::vector<uint8_t> bytes = encodeConfig(config_);
+  const std::vector<uint8_t> bytes = encodeConfig(edits_.config);
   send("PUT CONFIG " +
            QByteArray::fromStdString(base64Encode(bytes.data(), bytes.size())),
        [this](const QByteArray& reply) { onSaved(reply); });
@@ -130,7 +132,7 @@ bool PedalSession::setActiveProfile(int profile) {
   if (state_ != State::Ready || profile < 0 ||
       profile >= static_cast<int>(read_.profiles.size()))
     return false;
-  const int current = activating_ >= 0 ? activating_ : config_.activeProfile;
+  const int current = activating_ >= 0 ? activating_ : read_.activeProfile;
   if (profile == current) return true;
   activating_ = profile;
   ++activationsInFlight_;
@@ -147,25 +149,30 @@ void PedalSession::onActivated(int profile, const QByteArray& reply) {
     setError(tr("The Controller refused to switch Profile: %1").arg(errorMessage(reply)));
     return;
   }
-  if (profile == config_.activeProfile) return;
-  config_.activeProfile = static_cast<uint8_t>(profile);
-  read_.activeProfile = config_.activeProfile;
-  emit configChanged();
+  followControllerActiveProfile(profile);
+}
+
+// The Controller numbers Profiles in its own order; unsaved edits may have
+// moved them, so the Active Profile follows the Profile, not its place.
+void PedalSession::followControllerActiveProfile(int active) {
+  const int edited = edits_.editedIndexOf(active);
+  const bool changed = active != read_.activeProfile ||
+                       (edited >= 0 && edited != edits_.config.activeProfile);
+  read_.activeProfile = static_cast<uint8_t>(active);
+  // A Profile removed by unsaved edits leaves the edited Active Profile be.
+  if (edited >= 0) edits_.config.activeProfile = static_cast<uint8_t>(edited);
+  if (changed) emit configChanged();
 }
 
 bool PedalSession::applyStatus(const QByteArray& reply) {
   bool ok = false;
   const int active = field(reply, "active").toInt(&ok);
   if (!reply.startsWith("OK STATUS ") || !ok || active < 0 ||
-      active >= static_cast<int>(config_.profiles.size()))
+      active >= static_cast<int>(read_.profiles.size()))
     return false;
   // The Active Profile is the Controller's to choose (a Profile Cycle may
   // have changed it); following it is not an edit.
-  if (active != config_.activeProfile) {
-    config_.activeProfile = static_cast<uint8_t>(active);
-    read_.activeProfile = config_.activeProfile;
-    emit configChanged();
-  }
+  followControllerActiveProfile(active);
   const int battery = field(reply, "battery").toInt(&ok);
   const QByteArray firmware = field(reply, "firmware");
   setStatus(firmware.isEmpty() ? firmwareVersion_ : QString::fromUtf8(firmware),
@@ -306,13 +313,13 @@ void PedalSession::onConfig(const QByteArray& reply) {
   // Unsaved edits (say, from before the link dropped) are kept only if the
   // Controller still holds the configuration they were made to.
   if (unsaved_ && sameApartFromActiveProfile(config, read_)) {
-    config_.activeProfile = config.activeProfile;
+    followControllerActiveProfile(config.activeProfile);
   } else {
     if (unsaved_) {
       setError(tr("The Controller's configuration changed while it was "
                   "disconnected, so your unsaved changes were discarded."));
     }
-    config_ = config;
+    edits_ = EditedProfiles::asRead(config);
     unsaved_ = false;
   }
   read_ = config;
@@ -339,61 +346,94 @@ void PedalSession::onSaved(const QByteArray& reply) {
     setError(tr("The Controller is using the change but could not store it, "
                 "so it will be lost at the next power cut."));
   }
-  read_ = config_;
+  edits_ = EditedProfiles::asRead(edits_.config);
+  read_ = edits_.config;
   unsaved_ = false;
   emit configChanged();
   setState(State::Ready);
   emit saved();
 }
 
-// --- Tap Shortcut ----------------------------------------------------------
+// --- Actions ---------------------------------------------------------------
 
-bool PedalSession::tapIsShortcut(int profile) const {
+QVariantMap PedalSession::action(int profile, int gesture) const {
   const Profile* p = profileAt(profile);
-  return p && p->actions[kTap].type == Action::kShortcut;
+  if (!p || gesture < 0 || gesture >= kGestureCount) return {};
+  return actionToMap(p->actions[gesture]);
 }
 
-int PedalSession::tapModifiers(int profile) const {
-  if (!tapIsShortcut(profile)) return 0;
-  return leftHandModifiers(profileAt(profile)->actions[kTap].shortcut.modifiers);
-}
-
-int PedalSession::tapKey(int profile) const {
-  if (!tapIsShortcut(profile)) return 0;
-  return profileAt(profile)->actions[kTap].shortcut.key;
-}
-
-QString PedalSession::tapDescription(int profile) const {
-  const Profile* p = profileAt(profile);
-  if (!p) return {};
-  const Action& tap = p->actions[kTap];
-  switch (tap.type) {
-    case Action::kShortcut:
-      return describeShortcut(tap.shortcut.modifiers, tap.shortcut.key);
-    case Action::kSequence: return tr("A Sequence");
-    case Action::kHold: return tr("A Hold");
-    case Action::kMediaKey: return tr("A Media Key");
-    case Action::kNone: break;
+bool PedalSession::setAction(int profile, int gesture, const QVariantMap& action) {
+  if (!profileAt(profile) || gesture < 0 || gesture >= kGestureCount) return false;
+  Action built;
+  QString malformed;
+  if (!actionFromMap(action, built, malformed)) {
+    setError(malformed);
+    return false;
   }
-  return tr("Nothing");
+  return editProfile(profile, [&](Profile& p) { p.actions[gesture] = built; });
+}
+
+QString PedalSession::actionDescription(int profile, int gesture) const {
+  const Profile* p = profileAt(profile);
+  if (!p || gesture < 0 || gesture >= kGestureCount) return {};
+  return describeAction(p->actions[gesture]);
 }
 
 bool PedalSession::setTapShortcut(int profile, int modifiers, int key) {
+  QVariantMap tap = action(profile, Tap);
+  // A modifier that stays held keeps its side (e.g. Right Ctrl).
+  if (tap.value(QStringLiteral("type")).toInt() != ShortcutAction)
+    tap.insert(QStringLiteral("sides"), 0);
+  tap.insert(QStringLiteral("type"), ShortcutAction);
+  tap.insert(QStringLiteral("modifiers"), modifiers);
+  tap.insert(QStringLiteral("key"), key);
+  return setAction(profile, Tap, tap);
+}
+
+// --- Profile fields --------------------------------------------------------
+
+bool PedalSession::renameProfile(int profile, const QString& name) {
   if (!profileAt(profile)) return false;
-  if (key <= 0 || key > 0xFF) {
-    setError(tr("A Shortcut needs one key."));
+  const QString trimmed = name.trimmed();
+  if (trimmed.isEmpty()) {
+    setError(tr("A Profile needs a name."));
     return false;
   }
-  if (modifiers < 0 || modifiers > (Ctrl | Shift | Alt | Win)) return false;
-  Config candidate = config_;
-  Action& tap = candidate.profiles[profile].actions[kTap];
-  // A modifier that stays held keeps its side (e.g. Right Ctrl).
-  const uint8_t before = tapIsShortcut(profile) ? tap.shortcut.modifiers : 0;
-  tap = Action();
-  tap.type = Action::kShortcut;
-  tap.shortcut.modifiers = keepModifierSides(before, static_cast<uint8_t>(modifiers));
-  tap.shortcut.key = static_cast<uint8_t>(key);
-  return applyEdit(candidate);
+  return editProfile(profile, [&](Profile& p) { p.name = trimmed.toStdString(); });
+}
+
+bool PedalSession::competitive(int profile) const {
+  const Profile* p = profileAt(profile);
+  return p && p->competitive;
+}
+
+bool PedalSession::setCompetitive(int profile, bool competitive) {
+  return editProfile(profile, [&](Profile& p) { p.competitive = competitive; });
+}
+
+bool PedalSession::pauseVariation(int profile) const {
+  const Profile* p = profileAt(profile);
+  return p && p->pauseVariation;
+}
+
+bool PedalSession::setPauseVariation(int profile, bool vary) {
+  return editProfile(profile, [&](Profile& p) { p.pauseVariation = vary; });
+}
+
+int PedalSession::multiPressWindow(int profile) const {
+  const Profile* p = profileAt(profile);
+  return p ? p->multiPressWindowMs : 0;
+}
+
+bool PedalSession::setMultiPressWindow(int profile, int ms) {
+  if (!profileAt(profile)) return false;
+  if (ms < 0 || ms > 0xFFFF) {
+    setError(tr("The Multi-press Window can be at most 65535 ms."));
+    return false;
+  }
+  return editProfile(profile, [&](Profile& p) {
+    p.multiPressWindowMs = static_cast<uint16_t>(ms);
+  });
 }
 
 // --- Game Match ------------------------------------------------------------
@@ -409,22 +449,90 @@ bool PedalSession::setGameMatch(int profile, const QString& executable) {
   const qsizetype folder =
       std::max(name.lastIndexOf(QLatin1Char('/')), name.lastIndexOf(QLatin1Char('\\')));
   name = name.mid(folder + 1);
-  Config candidate = config_;
-  candidate.profiles[profile].gameMatch = name.toStdString();
+  return editProfile(profile, [&](Profile& p) { p.gameMatch = name.toStdString(); });
+}
+
+// --- The Profile list ------------------------------------------------------
+
+int PedalSession::addProfile() {
+  if (!loaded_) return -1;
+  Profile added;
+  added.name = tr("New Profile").toStdString();
+  EditedProfiles candidate = edits_;
+  const int index = static_cast<int>(candidate.config.profiles.size());
+  candidate.insert(index, added);
+  return applyEdit(candidate) ? index : -1;
+}
+
+int PedalSession::duplicateProfile(int profile) {
+  const Profile* original = profileAt(profile);
+  if (!original) return -1;
+  Profile copy = *original;
+  copy.name = tr("%1 copy").arg(QString::fromStdString(original->name)).toStdString();
+  // Two Profiles for one game: switching would only ever pick the first.
+  copy.gameMatch.clear();
+  EditedProfiles candidate = edits_;
+  candidate.insert(profile + 1, copy);
+  return applyEdit(candidate) ? profile + 1 : -1;
+}
+
+bool PedalSession::removeProfile(int profile) {
+  if (!profileAt(profile)) return false;
+  EditedProfiles candidate = edits_;
+  candidate.remove(profile);
   return applyEdit(candidate);
 }
 
-bool PedalSession::applyEdit(const Config& candidate) {
+bool PedalSession::moveProfile(int from, int to) {
+  if (!profileAt(from) || !profileAt(to)) return false;
+  EditedProfiles candidate = edits_;
+  candidate.move(from, to);
+  return applyEdit(candidate);
+}
+
+int PedalSession::defaultProfile() const {
+  return loaded_ ? edits_.config.settings.defaultProfile : -1;
+}
+
+QVariantList PedalSession::mediaKeyChoices() {
+  QVariantList choices;
+  for (const MediaKeyName& key : mediaKeys())
+    choices.append(QVariantMap{{QStringLiteral("usage"), key.usage},
+                               {QStringLiteral("name"), key.name}});
+  return choices;
+}
+
+QString PedalSession::competitiveWarning() {
+  return tr("Some games forbid one press doing several things: CS2 bans "
+            "automation, FACEIT forbids macros, and Blizzard expects one "
+            "action per press. A Competitive Profile can't hold Sequences, "
+            "but check your game's rules before using the Pedal in it.");
+}
+
+int PedalSession::defaultMultiPressWindow() {
+  return static_cast<int>(GestureRecognizer::kDefaultMultiPressWindowMs);
+}
+
+// --- Applying edits --------------------------------------------------------
+
+bool PedalSession::editProfile(int profile, const std::function<void(Profile&)>& edit) {
+  if (!profileAt(profile)) return false;
+  EditedProfiles candidate = edits_;
+  edit(candidate.config.profiles[profile]);
+  return applyEdit(candidate);
+}
+
+bool PedalSession::applyEdit(const EditedProfiles& candidate) {
   // The Controller's own rules, so it is never sent a document it would
   // reject.
   ConfigError rejected;
-  if (!validateConfig(candidate, &rejected)) {
+  if (!validateConfig(candidate.config, &rejected)) {
     setError(QString::fromStdString(rejected.message));
     return false;
   }
   setError({});
-  if (candidate == config_) return true;
-  config_ = candidate;
+  if (candidate.config == edits_.config) return true;
+  edits_ = candidate;
   unsaved_ = true;
   emit configChanged();
   return true;
@@ -458,7 +566,7 @@ void PedalSession::setError(const QString& error) {
 }
 
 const Profile* PedalSession::profileAt(int profile) const {
-  if (profile < 0 || profile >= static_cast<int>(config_.profiles.size()))
+  if (profile < 0 || profile >= static_cast<int>(edits_.config.profiles.size()))
     return nullptr;
-  return &config_.profiles[profile];
+  return &edits_.config.profiles[profile];
 }

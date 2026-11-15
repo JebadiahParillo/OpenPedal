@@ -14,8 +14,8 @@ ApplicationWindow {
     required property AutoConnect autoConnect
     required property ProfileSwitcher switcher
 
-    width: 720
-    height: 600
+    width: 960
+    height: 760
     visible: true
     title: qsTr("MacroPedal Configurator")
 
@@ -61,25 +61,13 @@ ApplicationWindow {
                 session: window.session
             }
 
-            ColumnLayout {
+            ProfileEditor {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 12
-
-                GameMatchEditor {
-                    Layout.fillWidth: true
-                    session: window.session
-                    library: window.gameLibrary
-                    profile: profiles.currentIndex
-                }
-
-                TapShortcutEditor {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    session: window.session
-                    keyChoices: window.keyChoices
-                    profile: profiles.currentIndex
-                }
+                session: window.session
+                library: window.gameLibrary
+                keyChoices: window.keyChoices
+                profile: profiles.currentIndex
             }
         }
     }

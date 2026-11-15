@@ -11,13 +11,14 @@ qt_standard_project_setup(REQUIRES 6.8)
 # --- The firmware's portable core, compiled in so both sides agree ----------
 set(FIRMWARE_CORE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/MacroPedal/src/core)
 
-# The configuration document (codec, validation and base64) and the BLE
-# chunk framing. The Configurator
+# The configuration document (codec, validation and base64), the BLE
+# chunk framing and the US layout text steps are typed with. The Configurator
 # uses the Controller's own code so encoding and validation never drift.
 add_library(pedal_document STATIC
     ${FIRMWARE_CORE_DIR}/Config.cpp
     ${FIRMWARE_CORE_DIR}/Base64.cpp
     ${FIRMWARE_CORE_DIR}/ChunkFramer.cpp
+    ${FIRMWARE_CORE_DIR}/UsLayout.cpp  # what a text step can type
 )
 # The firmware's Time.h must not shadow the system <time.h> on Windows'
 # case-insensitive file system.
@@ -53,6 +54,10 @@ add_library(configurator_core STATIC
     src/core/PedalSession.cpp
     src/core/KeyNames.h
     src/core/KeyNames.cpp
+    src/core/ActionMaps.h
+    src/core/ActionMaps.cpp
+    src/core/ProfileEdits.h
+    src/core/ProfileEdits.cpp
     src/core/FileSystem.h
     src/core/SteamLibrary.h
     src/core/SteamLibrary.cpp

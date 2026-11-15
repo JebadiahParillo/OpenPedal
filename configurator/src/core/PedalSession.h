@@ -9,12 +9,15 @@
 #include <QQueue>
 #include <QString>
 #include <QStringList>
+#include <QVariantList>
+#include <QVariantMap>
 
 #include <functional>
 #include <memory>
 
 #include "Config.h"
 #include "PedalLink.h"
+#include "ProfileEdits.h"
 #include "SessionTimer.h"
 
 class PedalSession : public QObject {
@@ -26,7 +29,14 @@ class PedalSession : public QObject {
   Q_PROPERTY(QString protocolWarning READ protocolWarning NOTIFY statusChanged)
   Q_PROPERTY(QStringList profileNames READ profileNames NOTIFY configChanged)
   Q_PROPERTY(int activeProfile READ activeProfile NOTIFY configChanged)
+  Q_PROPERTY(int defaultProfile READ defaultProfile NOTIFY configChanged)
   Q_PROPERTY(bool hasUnsavedChanges READ hasUnsavedChanges NOTIFY configChanged)
+  Q_PROPERTY(QVariantList mediaKeyChoices READ mediaKeyChoices CONSTANT)
+  Q_PROPERTY(QString competitiveWarning READ competitiveWarning CONSTANT)
+  Q_PROPERTY(int defaultMultiPressWindow READ defaultMultiPressWindow CONSTANT)
+  Q_PROPERTY(int maxProfiles READ maxProfiles CONSTANT)
+  Q_PROPERTY(int maxSequenceSteps READ maxSequenceSteps CONSTANT)
+  Q_PROPERTY(int maxTextStepChars READ maxTextStepChars CONSTANT)
 
  public:
   enum class State {
@@ -46,6 +56,32 @@ class PedalSession : public QObject {
     Win = macropedal::kModLeftGui,
   };
   Q_ENUM(Modifier)
+
+  enum Gesture {
+    Tap = macropedal::kTap,
+    LongPress = macropedal::kLongPress,
+    DoublePress = macropedal::kDoublePress,
+    TriplePress = macropedal::kTriplePress,
+  };
+  Q_ENUM(Gesture)
+
+  // An Action map's type (see ActionMaps.h).
+  enum ActionType {
+    NoAction = macropedal::Action::kNone,
+    ShortcutAction = macropedal::Action::kShortcut,
+    SequenceAction = macropedal::Action::kSequence,
+    HoldAction = macropedal::Action::kHold,
+    MediaKeyAction = macropedal::Action::kMediaKey,
+  };
+  Q_ENUM(ActionType)
+
+  // A Sequence step map's type.
+  enum StepType {
+    ShortcutStep = macropedal::SequenceStep::kShortcut,
+    TextStep = macropedal::SequenceStep::kText,
+    PauseStep = macropedal::SequenceStep::kPause,
+  };
+  Q_ENUM(StepType)
 
   // How long a link may take to open (a BLE scan and connection included)
   // before the session gives up: a sleeping or distant Pedal never answers.
@@ -73,9 +109,11 @@ class PedalSession : public QObject {
   QString protocolWarning() const { return protocolWarning_; }
   QStringList profileNames() const;
   int activeProfile() const;
+  // The Profile the Controller falls back to when no Game Match fits.
+  int defaultProfile() const;
   bool hasUnsavedChanges() const { return unsaved_; }
   // The configuration as last read or edited.
-  const macropedal::Config& config() const { return config_; }
+  const macropedal::Config& config() const { return edits_.config; }
   // The configuration as the Controller holds it (without unsaved edits).
   const macropedal::Config& controllerConfig() const { return read_; }
 
@@ -96,18 +134,30 @@ class PedalSession : public QObject {
   // false otherwise or for a Profile the Controller doesn't have.
   bool setActiveProfile(int profile);
 
-  // The Tap Gesture of a Profile.
-  Q_INVOKABLE bool tapIsShortcut(int profile) const;
-  // The Tap Shortcut's modifiers as Modifier bits (right-hand modifiers
-  // count as their left-hand twins), and its HID key usage.
-  Q_INVOKABLE int tapModifiers(int profile) const;
-  Q_INVOKABLE int tapKey(int profile) const;
-  // What Tap does, e.g. "Ctrl+Shift+M", "A Media Key" or "Nothing".
-  Q_INVOKABLE QString tapDescription(int profile) const;
+  // Every edit below changes the configuration only if the Controller would
+  // accept the result; otherwise it changes nothing, explains why in
+  // error() and returns false (or -1). Edits wait, unsaved, until save().
+
+  // --- Actions: one per Gesture, as maps (see ActionMaps.h) ---
+  Q_INVOKABLE QVariantMap action(int profile, int gesture) const;
+  Q_INVOKABLE bool setAction(int profile, int gesture, const QVariantMap& action);
+  // What a Gesture does, e.g. "Ctrl+Shift+M", "Play/Pause" or "Nothing".
+  Q_INVOKABLE QString actionDescription(int profile, int gesture) const;
   // Binds a Shortcut (Modifier bits plus a HID key usage) to a Profile's Tap.
   // A modifier that was already held keeps its side (left or right).
-  // Refuses, explaining why in error(), anything the Controller would reject.
-  Q_INVOKABLE bool setTapShortcut(int profile, int modifiers, int key);
+  bool setTapShortcut(int profile, int modifiers, int key);
+
+  // --- Profile fields ---
+  Q_INVOKABLE bool renameProfile(int profile, const QString& name);
+  // A Competitive Profile may hold only Shortcuts, Holds and Media Keys.
+  Q_INVOKABLE bool competitive(int profile) const;
+  Q_INVOKABLE bool setCompetitive(int profile, bool competitive);
+  // Whether a Sequence's Pauses vary randomly (by about 15 %).
+  Q_INVOKABLE bool pauseVariation(int profile) const;
+  Q_INVOKABLE bool setPauseVariation(int profile, bool vary);
+  // The Multi-press Window in ms; 0 means the Controller's default.
+  Q_INVOKABLE int multiPressWindow(int profile) const;
+  Q_INVOKABLE bool setMultiPressWindow(int profile, int ms);
 
   // A Profile's Game Match: the executable name of the game it is for, or
   // empty if it has none.
@@ -116,6 +166,30 @@ class PedalSession : public QObject {
   // (only the file name is kept); empty clears it. Refuses, explaining why
   // in error(), anything the Controller would reject.
   Q_INVOKABLE bool setGameMatch(int profile, const QString& executable);
+
+  // --- The Profile list ---
+  // Adds an empty "New Profile" at the end; returns its index, or -1.
+  Q_INVOKABLE int addProfile();
+  // Copies a Profile, all but its Game Match, to just after it; returns the
+  // copy's index, or -1.
+  Q_INVOKABLE int duplicateProfile(int profile);
+  // Removes a Profile. The Active and Default Profiles stay on the Profiles
+  // they were; see EditedProfiles::remove for when one of them goes.
+  Q_INVOKABLE bool removeProfile(int profile);
+  // Moves a Profile to index to, shifting the ones between.
+  Q_INVOKABLE bool moveProfile(int from, int to);
+
+  // --- Fixed choices for the editor ---
+  // The Media Keys the Controller supports: maps with usage and name.
+  static QVariantList mediaKeyChoices();
+  // Why some games forbid Sequences, shown beside the Competitive switch.
+  static QString competitiveWarning();
+  // The Multi-press Window the Controller uses when a Profile sets none.
+  static int defaultMultiPressWindow();
+  // The Controller's limits.
+  static int maxProfiles() { return int(macropedal::kMaxProfiles); }
+  static int maxSequenceSteps() { return int(macropedal::kMaxSequenceSteps); }
+  static int maxTextStepChars() { return int(macropedal::kMaxTextStepChars); }
 
  signals:
   void stateChanged();
@@ -165,7 +239,12 @@ class PedalSession : public QObject {
   const macropedal::Profile* profileAt(int profile) const;
   // Makes an edited configuration current if the Controller would accept it;
   // otherwise shows why and keeps the current one.
-  bool applyEdit(const macropedal::Config& candidate);
+  bool applyEdit(const EditedProfiles& candidate);
+  // Edits one Profile of a copy of the configuration, then applies it.
+  bool editProfile(int profile, const std::function<void(macropedal::Profile&)>& edit);
+  // Moves the edited Active Profile to wherever the Profile the Controller
+  // has active (by its own index) now sits.
+  void followControllerActiveProfile(int active);
 
   PedalLink& link_;
   std::unique_ptr<SessionTimer> ownTimer_;  // when none was given
@@ -175,8 +254,8 @@ class PedalSession : public QObject {
   QString firmwareVersion_;
   int battery_ = -1;
   QString protocolWarning_;
-  macropedal::Config config_;  // as edited
-  macropedal::Config read_;    // as the Controller last had it
+  EditedProfiles edits_;     // as edited
+  macropedal::Config read_;  // as the Controller last had it
   bool loaded_ = false;
   bool unsaved_ = false;
   bool closing_ = false;     // we are closing the link on purpose

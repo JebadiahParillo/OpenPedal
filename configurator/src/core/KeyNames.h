@@ -27,3 +27,14 @@ uint8_t keepModifierSides(uint8_t before, uint8_t wanted);
 // A Shortcut in words: modifiers in Ctrl, Shift, Alt, Win order, then the
 // key, joined by '+', e.g. "Ctrl+Shift+M". Right-hand modifiers read the same.
 QString describeShortcut(uint8_t modifiers, uint8_t key);
+
+struct MediaKeyName {
+  uint16_t usage;  // consumer-control usage
+  QString name;
+};
+
+// The Media Keys the Controller supports, in display order.
+const QList<MediaKeyName>& mediaKeys();
+
+// The Media Key's name ("Play/Pause"), or "Media Key 0xNNNN" for another usage.
+QString mediaKeyName(uint16_t usage);

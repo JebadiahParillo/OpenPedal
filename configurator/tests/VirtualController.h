@@ -15,26 +15,36 @@ class VirtualController : private macropedal::ControllerOutput {
   // Taps the Pedal and returns the keyboard reports the Controller sent.
   // Runs long enough for a Tap that waits for the Multi-press Window (as in
   // the out-of-box Default Profile, which binds Double Press) to be sent.
-  std::vector<macropedal::KeyboardReport> tap() {
+  std::vector<macropedal::KeyboardReport> tap() { return press(80, 600); }
+
+  // Presses the Pedal for downMs, then lets the Controller run until runMs
+  // after the press began, and returns the keyboard reports it sent. Each
+  // press's reports and consumer usages replace the last press's.
+  std::vector<macropedal::KeyboardReport> press(uint32_t downMs, uint32_t runMs) {
     keyboard.clear();
-    for (uint32_t t = 0; t <= 600; ++t) {
+    consumer.clear();
+    for (uint32_t t = 0; t <= runMs; ++t) {
       if (t == 0) controller.pedalChanged(true, nowMs_ + t);
-      if (t == 80) controller.pedalChanged(false, nowMs_ + t);
+      if (t == downMs) controller.pedalChanged(false, nowMs_ + t);
       controller.tick(nowMs_ + t);
+      if (t == downMs - 1) keyboardWhileDown = keyboard;
     }
-    nowMs_ += 1000;
+    nowMs_ += runMs + 1000;
     return keyboard;
   }
 
   macropedal::Controller controller;
   std::vector<macropedal::KeyboardReport> keyboard;
+  // The keyboard reports sent before the last press's release.
+  std::vector<macropedal::KeyboardReport> keyboardWhileDown;
+  std::vector<uint16_t> consumer;  // consumer-control usages, 0 = release
   std::vector<std::vector<uint8_t>> flash;  // every saved configuration
 
  private:
   void sendKeyboardReport(const macropedal::KeyboardReport& report) override {
     keyboard.push_back(report);
   }
-  void sendConsumerReport(uint16_t) override {}
+  void sendConsumerReport(uint16_t usage) override { consumer.push_back(usage); }
   bool saveConfig(const uint8_t* data, size_t length) override {
     flash.emplace_back(data, data + length);
     return true;

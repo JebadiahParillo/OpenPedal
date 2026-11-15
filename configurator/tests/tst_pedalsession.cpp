@@ -45,6 +45,10 @@ QByteArray base64(const Config& config) {
   return QByteArray::fromStdString(base64Encode(bytes.data(), bytes.size()));
 }
 
+QVariantMap tapAction(const PedalSession& session, int profile) {
+  return session.action(profile, PedalSession::Tap);
+}
+
 Config decodePut(const QByteArray& line) {
   const QByteArray prefix = "PUT CONFIG ";
   Config config;
@@ -106,12 +110,12 @@ class PedalSessionTest : public QObject {
     PedalSession session(link);
     connectWith(link, session, twoProfiles());
 
-    QVERIFY(session.tapIsShortcut(0));
-    QCOMPARE(session.tapModifiers(0), PedalSession::Ctrl | PedalSession::Shift);
-    QCOMPARE(session.tapKey(0), int(kKeyM));
-    QCOMPARE(session.tapDescription(0), QString("Ctrl+Shift+M"));
-    QCOMPARE(session.tapModifiers(1), int(PedalSession::Alt));
-    QCOMPARE(session.tapDescription(1), QString("Alt+K"));
+    QVERIFY((tapAction(session, 0).value("type").toInt() == PedalSession::ShortcutAction));
+    QCOMPARE(tapAction(session, 0).value("modifiers").toInt(), PedalSession::Ctrl | PedalSession::Shift);
+    QCOMPARE(tapAction(session, 0).value("key").toInt(), int(kKeyM));
+    QCOMPARE(session.actionDescription(0, PedalSession::Tap), QString("Ctrl+Shift+M"));
+    QCOMPARE(tapAction(session, 1).value("modifiers").toInt(), int(PedalSession::Alt));
+    QCOMPARE(session.actionDescription(1, PedalSession::Tap), QString("Alt+K"));
   }
 
   void aTapThatIsNotAShortcutSaysWhatItIs() {
@@ -123,10 +127,10 @@ class PedalSessionTest : public QObject {
     PedalSession session(link);
     connectWith(link, session, config);
 
-    QVERIFY(!session.tapIsShortcut(0));
-    QCOMPARE(session.tapDescription(0), QString("Nothing"));
-    QVERIFY(!session.tapIsShortcut(1));
-    QCOMPARE(session.tapDescription(1), QString("A Media Key"));
+    QVERIFY(!(tapAction(session, 0).value("type").toInt() == PedalSession::ShortcutAction));
+    QCOMPARE(session.actionDescription(0, PedalSession::Tap), QString("Nothing"));
+    QVERIFY(!(tapAction(session, 1).value("type").toInt() == PedalSession::ShortcutAction));
+    QCOMPARE(session.actionDescription(1, PedalSession::Tap), QString("Play/Pause"));
   }
 
   void rightHandModifiersReadAsTheirLeftHandTwins() {
@@ -137,8 +141,8 @@ class PedalSessionTest : public QObject {
     PedalSession session(link);
     connectWith(link, session, config);
 
-    QCOMPARE(session.tapModifiers(0), PedalSession::Ctrl | PedalSession::Win);
-    QCOMPARE(session.tapDescription(0), QString("Ctrl+Win+M"));
+    QCOMPARE(tapAction(session, 0).value("modifiers").toInt(), PedalSession::Ctrl | PedalSession::Win);
+    QCOMPARE(session.actionDescription(0, PedalSession::Tap), QString("Ctrl+Win+M"));
   }
 
   void anEditedTapShortcutIsWrittenToThePedal() {
@@ -150,7 +154,7 @@ class PedalSessionTest : public QObject {
     QVERIFY(session.setTapShortcut(
         1, PedalSession::Ctrl | PedalSession::Alt | PedalSession::Win, kKeyK));
     QVERIFY(session.hasUnsavedChanges());
-    QCOMPARE(session.tapDescription(1), QString("Ctrl+Alt+Win+K"));
+    QCOMPARE(session.actionDescription(1, PedalSession::Tap), QString("Ctrl+Alt+Win+K"));
     const Config written = decodePut(saveWith(link, session, 1));
     QCOMPARE(session.state(), PedalSession::State::Saving);
     Config expected = twoProfiles();
@@ -172,8 +176,8 @@ class PedalSessionTest : public QObject {
     connectWith(link, session, config);
 
     QVERIFY(session.setTapShortcut(0, 0, kKeyM));
-    QVERIFY(session.tapIsShortcut(0));
-    QCOMPARE(session.tapDescription(0), QString("M"));
+    QVERIFY((tapAction(session, 0).value("type").toInt() == PedalSession::ShortcutAction));
+    QCOMPARE(session.actionDescription(0, PedalSession::Tap), QString("M"));
   }
 
   void anEditTheControllerWouldRejectIsRefusedWithItsReason() {
@@ -188,7 +192,7 @@ class PedalSessionTest : public QObject {
 
     QVERIFY(!session.setTapShortcut(1, PedalSession::Ctrl, kKeyM));
 
-    QVERIFY(!session.tapIsShortcut(1));
+    QVERIFY(!(tapAction(session, 1).value("type").toInt() == PedalSession::ShortcutAction));
     QVERIFY(!session.hasUnsavedChanges());
     QVERIFY2(session.error().contains("Hold"), qPrintable(session.error()));
   }
@@ -305,7 +309,7 @@ class PedalSessionTest : public QObject {
     connectWith(link, session, twoProfiles());
 
     QVERIFY(!session.setTapShortcut(0, PedalSession::Ctrl, 0));
-    QCOMPARE(session.tapKey(0), int(kKeyM));
+    QCOMPARE(tapAction(session, 0).value("key").toInt(), int(kKeyM));
     QVERIFY(!session.error().isEmpty());
   }
 
@@ -322,7 +326,7 @@ class PedalSessionTest : public QObject {
     QCOMPARE(session.state(), PedalSession::State::Ready);
     QCOMPARE(saved.count(), 0);
     QVERIFY(session.hasUnsavedChanges());
-    QCOMPARE(session.tapDescription(0), QString("Shift+K"));
+    QCOMPARE(session.actionDescription(0, PedalSession::Tap), QString("Shift+K"));
     QVERIFY2(session.error().contains("configuration is larger than 8192 bytes"),
              qPrintable(session.error()));
   }
@@ -448,7 +452,7 @@ class PedalSessionTest : public QObject {
     QCOMPARE(session.state(), PedalSession::State::Disconnected);
     QVERIFY(!session.error().isEmpty());
     QVERIFY(session.hasUnsavedChanges());
-    QCOMPARE(session.tapDescription(0), QString("Win+K"));
+    QCOMPARE(session.actionDescription(0, PedalSession::Tap), QString("Win+K"));
     session.save();  // nothing to save to
     QVERIFY(link.sent.isEmpty());
 
@@ -459,7 +463,7 @@ class PedalSessionTest : public QObject {
     connectWith(link, session, cycled);
     QVERIFY(session.error().isEmpty());
     QVERIFY(session.hasUnsavedChanges());
-    QCOMPARE(session.tapDescription(0), QString("Win+K"));
+    QCOMPARE(session.actionDescription(0, PedalSession::Tap), QString("Win+K"));
 
     QCOMPARE(decodePut(saveWith(link, session, 0)).profiles[0].actions[kTap].shortcut.modifiers,
              uint8_t(kModLeftGui));
@@ -478,7 +482,7 @@ class PedalSessionTest : public QObject {
 
     QVERIFY(!session.hasUnsavedChanges());
     QCOMPARE(session.profileNames(), QStringList({"Desktop", "Hades"}));
-    QCOMPARE(session.tapDescription(0), QString("Ctrl+Shift+M"));
+    QCOMPARE(session.actionDescription(0, PedalSession::Tap), QString("Ctrl+Shift+M"));
     QVERIFY2(session.error().contains("discarded"), qPrintable(session.error()));
   }
 
@@ -549,7 +553,7 @@ class PedalSessionTest : public QObject {
     link.receive("OK CONFIG " + base64(twoProfiles()));
 
     QVERIFY(!session.hasUnsavedChanges());
-    QCOMPARE(session.tapDescription(0), QString("Ctrl+Shift+M"));
+    QCOMPARE(session.actionDescription(0, PedalSession::Tap), QString("Ctrl+Shift+M"));
   }
   // --- Status: battery, firmware, Active Profile ---------------------------
 
@@ -614,7 +618,7 @@ class PedalSessionTest : public QObject {
     QCOMPARE(session.battery(), 41);
     QCOMPARE(session.activeProfile(), 0);
     QCOMPARE(session.state(), PedalSession::State::Ready);
-    QCOMPARE(session.tapDescription(0), QString("Win+K"));  // the edit stays
+    QCOMPARE(session.actionDescription(0, PedalSession::Tap), QString("Win+K"));  // the edit stays
     QVERIFY(session.hasUnsavedChanges());
   }
 
@@ -703,7 +707,7 @@ class PedalSessionTest : public QObject {
 
     QCOMPARE(session.state(), PedalSession::State::Disconnected);
     QVERIFY(session.hasUnsavedChanges());
-    QCOMPARE(session.tapDescription(0), QString("Win+K"));
+    QCOMPARE(session.actionDescription(0, PedalSession::Tap), QString("Win+K"));
   }
 
   void aLinkThatNeverOpensGivesUpAndSaysThePedalMayBeAsleep() {
