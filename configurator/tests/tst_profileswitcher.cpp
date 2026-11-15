@@ -207,6 +207,23 @@ class ProfileSwitcherTest : public QObject {
     QVERIFY(rig.link.sent.isEmpty());  // nothing was queued behind it either
   }
 
+  void aSwitchQueuedBehindAnotherIsNotSentAgain() {
+    Rig rig;
+    QVERIFY(rig.connect(threeProfiles()));
+    rig.settleOn("eldenring.exe");
+    rig.settleOn("cs2.exe");  // queued behind SET ACTIVE 1
+    QCOMPARE(rig.link.takeSent(), QByteArray("SET ACTIVE 1"));
+    rig.link.receive("OK");
+    QCOMPARE(rig.link.takeSent(), QByteArray("SET ACTIVE 2"));
+
+    // CS2 is still on its way when the same game is reported again.
+    rig.settleOn("CS2.exe");
+    rig.link.receive("OK");
+
+    QCOMPARE(rig.session.activeProfile(), 2);
+    QVERIFY(rig.link.sent.isEmpty());
+  }
+
   void aProfileCycleOnThePedalIsNotUndoneWhileFocusStays() {
     Rig rig;
     QVERIFY(rig.connect(threeProfiles()));

@@ -11,7 +11,7 @@ class LowBatteryAlert : public QObject {
   Q_OBJECT
 
  public:
-  // Below this the battery is low (the status panel uses it too).
+  // Below this the battery is low (StatusPanel.qml marks it from 20 % too).
   static constexpr int kLowPercent = 20;
   // At or above this it counts as charged again.
   static constexpr int kChargedPercent = 30;

@@ -49,7 +49,7 @@ class ProfileSwitcher : public QObject {
 
   void onSessionStateChanged();
   void onFocusSettled();
-  // Activates the foreground program's Profile if one is owed and the
+  // Activates the foreground program's Profile if a switch is pending and the
   // session can take it now.
   void apply();
 
@@ -57,5 +57,5 @@ class ProfileSwitcher : public QObject {
   ForegroundProgram& foreground_;
   std::unique_ptr<SessionTimer> ownTimer_;
   SessionTimer& debounce_;
-  bool owed_ = true;  // the foreground program's Profile is yet to be applied
+  bool switchPending_ = true;  // the foreground program's Profile is yet to be applied
 };

@@ -6,6 +6,9 @@
 #include <QSettings>
 #include <QTest>
 
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 
 #include "StartWithWindows.h"

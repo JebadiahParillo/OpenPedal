@@ -89,11 +89,11 @@ Frame {
                 elide: Text.ElideRight
             }
 
-            Label { text: qsTr("In front"); opacity: 0.7 }
+            Label { text: qsTr("Foreground program"); opacity: 0.7 }
             Label {
                 Layout.fillWidth: true
                 Layout.columnSpan: 3
-                text: panel.switcher.foregroundExecutable || "—"
+                text: panel.switcher.foregroundExecutable || "â€”"
                 elide: Text.ElideRight
             }
         }

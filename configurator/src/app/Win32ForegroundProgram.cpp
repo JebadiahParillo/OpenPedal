@@ -3,6 +3,9 @@
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 #include <tlhelp32.h>
 
@@ -40,9 +43,10 @@ void Win32ForegroundProgram::poll() {
   DWORD processId = 0;
   GetWindowThreadProcessId(window, &processId);
   if (processId == 0 || processId == processId_) return;
-  processId_ = processId;
   const QString executable = executableOf(processId);
-  if (executable.isEmpty() || executable == executable_) return;
+  if (executable.isEmpty()) return;  // not listed yet: look again next time
+  processId_ = processId;
+  if (executable == executable_) return;
   executable_ = executable;
   emit changed();
 }

@@ -31,20 +31,20 @@ ProfileSwitcher::ProfileSwitcher(PedalSession& session, ForegroundProgram& foreg
 ProfileSwitcher::~ProfileSwitcher() = default;
 
 void ProfileSwitcher::onFocusSettled() {
-  owed_ = true;
+  switchPending_ = true;
   apply();
 }
 
 void ProfileSwitcher::onSessionStateChanged() {
   // Whatever the Controller did while it was away, the next connection
   // matches it to the program in front again.
-  if (session_.state() == PedalSession::State::Disconnected) owed_ = true;
+  if (session_.state() == PedalSession::State::Disconnected) switchPending_ = true;
   apply();
 }
 
 void ProfileSwitcher::apply() {
-  if (!owed_ || session_.state() != PedalSession::State::Ready) return;
-  owed_ = false;
+  if (!switchPending_ || session_.state() != PedalSession::State::Ready) return;
+  switchPending_ = false;
   const QString executable = foreground_.executable();
   if (executable.isEmpty()) return;  // unknown: leave the Active Profile alone
   session_.setActiveProfile(resolveProfile(session_.controllerConfig(), executable));

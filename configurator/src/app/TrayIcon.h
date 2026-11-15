@@ -35,8 +35,8 @@ class TrayIcon : public QObject {
 
   PedalSession& session_;
   StartWithWindows& autostart_;
+  QMenu menu_;  // before tray_, which shows it
   QSystemTrayIcon tray_;
-  QMenu menu_;
   QAction* startWithWindows_ = nullptr;
   QWindow* window_ = nullptr;
   QIcon connectedIcon_;

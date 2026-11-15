@@ -182,7 +182,8 @@ class PedalSession : public QObject {
   bool closing_ = false;     // we are closing the link on purpose
   QString linkError_;        // why the link last failed, if it said
 
-  int activating_ = -1;       // the Profile a SET ACTIVE in flight is for
+  int activating_ = -1;       // the Profile the last SET ACTIVE sent is for
+  int activationsInFlight_ = 0;
 
   QQueue<Command> queue_;
   bool awaitingReply_ = false;
