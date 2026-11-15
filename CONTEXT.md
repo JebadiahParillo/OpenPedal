@@ -28,7 +28,7 @@ _Avoid_: press type, trigger
 What a Gesture causes the computer to receive. An Action is a Shortcut, a Sequence, a Hold, or a Media Key.
 
 **Media Key**:
-An Action that sends one consumer-control key (play/pause, next track, volume up/down, mute).
+An Action that sends one consumer-control key (play/pause, next or previous track, volume up or down, mute).
 _Avoid_: multimedia key, consumer key
 
 **Hold**:

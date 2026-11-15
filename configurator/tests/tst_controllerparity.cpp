@@ -57,7 +57,7 @@ class ControllerParityTest : public QObject {
 
     QCOMPARE(session.profileNames(), QStringList({"Default"}));
     QCOMPARE(session.activeProfile(), 0);
-    QCOMPARE(session.tapDescription(0), QString("Ctrl+Shift+M"));
+    QCOMPARE(session.tapDescription(0), QString("A Media Key"));  // play/pause
     QCOMPARE(session.firmwareVersion(), QString(kFirmwareVersion));
   }
 

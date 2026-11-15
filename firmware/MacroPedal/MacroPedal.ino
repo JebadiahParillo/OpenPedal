@@ -247,6 +247,17 @@ class BoardOutput : public ControllerOutput {
     blehid.keyboardReport(report.modifiers, keys);
   }
 
+  // Media Keys. BLEHidAdafruit's report map has always carried a consumer
+  // control report (alongside keyboard and mouse), so using it does not
+  // change the HID descriptor.
+  void sendConsumerReport(uint16_t usage) override {
+    if (!Bluefruit.connected()) {
+      Serial.println("# HID not connected; consumer report dropped");
+      return;
+    }
+    blehid.consumerReport(usage);
+  }
+
   bool saveConfig(const uint8_t* data, size_t length) override {
     // FILE_O_WRITE appends, so start from an empty file.
     InternalFS.remove(CONFIG_TEMP_FILE);

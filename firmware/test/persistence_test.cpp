@@ -24,6 +24,16 @@ bool tapSends(Controller& controller, RecordingOutput& output,
          reports[0].keys[0] == key;
 }
 
+// A Tap sends play/pause, as the out-of-box Default Profile does.
+bool tapPlaysOrPauses(Controller& controller, RecordingOutput& output) {
+  const size_t before = output.consumer.size();
+  tapOnce(controller, output, 1000);
+  for (uint32_t t = 1301; t <= 1500; ++t) controller.tick(t);  // the window
+  return output.consumer.size() == before + 2 &&
+         output.consumer[before] == kMediaPlayPause &&
+         output.consumer[before + 1] == 0;
+}
+
 }  // namespace
 
 TEST("PUT CONFIG asks the board to save exactly the stored configuration") {
@@ -80,7 +90,7 @@ TEST("A corrupt saved configuration is ignored at boot") {
   saved.resize(saved.size() / 2);
 
   CHECK(!controller.loadSavedConfig(saved.data(), saved.size()));
-  CHECK(tapSends(controller, output, kModLeftCtrl | kModLeftShift, kKeyM));
+  CHECK(tapPlaysOrPauses(controller, output));
 }
 
 TEST("RESET restores the out-of-box configuration and saves it") {
@@ -121,6 +131,30 @@ TEST("The legacy modifier,key file becomes the Default Profile's Tap") {
   CHECK_EQ(migrated.settings.defaultProfile, 0);
 }
 
+TEST("A migrated legacy Shortcut replaces all the media controls, so it is still sent on the press") {
+  RecordingOutput output;
+  Controller controller(output);
+  CHECK(controller.migrateLegacyConfig("CTRL+SHIFT,m"));
+
+  // The prototype sent its Shortcut the moment the Pedal went down. With
+  // Double or Long Press still bound, it would wait for the release or the
+  // Multi-press Window instead, and a hold would send mute.
+  controller.pedalChanged(true, 1000);
+  controller.tick(1000);
+  CHECK_EQ(output.keyboard.size(), 1u);
+  const PedalEdge held[] = {{false, 2000}};
+  play(controller, held, 1001, 3000);
+  CHECK_EQ(output.keyboard.size(), 2u);
+  CHECK(output.consumer.empty());
+
+  Config migrated;
+  const std::vector<uint8_t> blob = storedConfig(controller);
+  CHECK(decodeConfig(blob.data(), blob.size(), migrated, nullptr));
+  for (int g = 0; g < kGestureCount && !migrated.profiles.empty(); ++g)
+    if (g != kTap)
+      CHECK_EQ(migrated.profiles[0].actions[g].type, Action::kNone);
+}
+
 TEST("Every legacy modifier is migrated to its HID bitmask") {
   const struct {
     const char* file;
@@ -156,7 +190,7 @@ TEST("An unreadable legacy file is ignored") {
     Controller controller(output);
     CHECK(!controller.migrateLegacyConfig(file));
     CHECK(output.saves.empty());
-    CHECK(tapSends(controller, output, kModLeftCtrl | kModLeftShift, kKeyM));
+    CHECK(tapPlaysOrPauses(controller, output));
   }
 }
 

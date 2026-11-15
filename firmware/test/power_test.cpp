@@ -146,6 +146,7 @@ TEST("A declined Sleep request is repeated until the board accepts it") {
 TEST("The press that wakes the Controller from Sleep sends nothing") {
   RecordingOutput sink;
   Controller controller(sink);
+  controller.execute(putCommand(twoProfileConfig()));
   // Waking from Sleep restarts the Controller with the Pedal still down.
   controller.start(true, 0);
 
@@ -171,6 +172,7 @@ TEST("The press that wakes the Controller is not sent late, even with a Long Pre
 TEST("After the wake press is released, the next press works normally") {
   RecordingOutput sink;
   Controller controller(sink);
+  controller.execute(putCommand(twoProfileConfig()));
   controller.start(true, 0);
 
   const PedalEdge edges[] = {{false, 100}, {true, 400}, {false, 480}};
@@ -182,6 +184,7 @@ TEST("After the wake press is released, the next press works normally") {
 TEST("Bounce on the wake press's release is not a new press") {
   RecordingOutput sink;
   Controller controller(sink);
+  controller.execute(putCommand(twoProfileConfig()));
   controller.start(true, 0);
 
   const PedalEdge edges[] = {{false, 100}, {true, 103}, {false, 106}};

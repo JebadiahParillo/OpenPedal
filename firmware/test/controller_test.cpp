@@ -1,13 +1,27 @@
 // Pedal handling and Tap behaviour of the Controller core.
+#include <string>
+
 #include "test_framework.h"
 #include "test_support.h"
 
 using namespace macropedal;
 using namespace testsupport;
 
-TEST("With the out-of-box config, a Tap sends Ctrl+Shift+M as a modifier bitmask, then a release report") {
+namespace {
+
+// Makes the Active Profile tap Ctrl+Shift+M (the prototype firmware's
+// Shortcut) and bind nothing else, so a Tap is sent on the press.
+void bindCtrlShiftMTap(Controller& controller) {
+  CHECK_EQ(controller.execute(putCommand(twoProfileConfig())),
+           std::string("OK"));
+}
+
+}  // namespace
+
+TEST("A Tap bound to Ctrl+Shift+M sends it as a modifier bitmask, then a release report") {
   RecordingOutput sink;
   Controller controller(sink);
+  bindCtrlShiftMTap(controller);
 
   const PedalEdge tap[] = {{true, 1000}, {false, 1080}};
   play(controller, tap, 1000, 1500);
@@ -27,6 +41,7 @@ TEST("With the out-of-box config, a Tap sends Ctrl+Shift+M as a modifier bitmask
 TEST("Contact bounce during one Tap sends the Shortcut only once") {
   RecordingOutput sink;
   Controller controller(sink);
+  bindCtrlShiftMTap(controller);
 
   // Press with bounce, held, then release with bounce.
   const PedalEdge bouncyTap[] = {
@@ -40,6 +55,7 @@ TEST("Contact bounce during one Tap sends the Shortcut only once") {
 TEST("Two separate Taps each send the Shortcut and its release") {
   RecordingOutput sink;
   Controller controller(sink);
+  bindCtrlShiftMTap(controller);
 
   const PedalEdge twoTaps[] = {
       {true, 1000}, {false, 1100}, {true, 1300}, {false, 1400}};
@@ -56,6 +72,7 @@ TEST("Two separate Taps each send the Shortcut and its release") {
 TEST("The Shortcut's keys stay down long enough for a game to see them") {
   RecordingOutput sink;
   Controller controller(sink);
+  bindCtrlShiftMTap(controller);
 
   controller.pedalChanged(true, 1000);
   controller.tick(1000 + Controller::kShortcutHoldMs - 1);
@@ -68,6 +85,7 @@ TEST("The Shortcut's keys stay down long enough for a game to see them") {
 TEST("Timing keeps working when the millisecond clock wraps around") {
   RecordingOutput sink;
   Controller controller(sink);
+  bindCtrlShiftMTap(controller);
 
   const uint32_t nearWrap = 0xFFFFFFF0u;
   controller.pedalChanged(true, nearWrap);

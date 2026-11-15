@@ -44,7 +44,7 @@ trying to reconnect with its old keys.
 | `FORMAT` | The command or document is malformed (bad base64, truncated, trailing bytes). |
 | `VERSION` | The document's format version is not the Controller's protocol version. |
 | `LIMIT` | Over a limit: 32 Profiles, 64 steps per Sequence, 128 characters per text step, 255 bytes per Profile name or Game Match, 8 KB per document, or an over-long command line. |
-| `RULE` | Breaks a Profile rule: a Sequence in a Competitive Profile, a Hold alongside other Gestures, no Profiles, or an Active or Default Profile that doesn't exist. |
+| `RULE` | Breaks a Profile rule: a Sequence in a Competitive Profile, a Hold alongside other Gestures, a Media Key the Controller doesn't support, no Profiles, or an Active or Default Profile that doesn't exist. |
 | `RANGE` | `SET ACTIVE` names a Profile that doesn't exist. |
 | `STORAGE` | The change is in use, but saving it to flash failed. |
 | `UNKNOWN_COMMAND` | The command isn't recognised. |
@@ -133,6 +133,41 @@ in `firmware/MacroPedal/src/core/Config.{h,cpp}`, which the Configurator
 compiles in as well, so both sides apply the same rules. The byte layout is
 described at the top of `Config.cpp`.
 
+### Media Keys
+
+A Media Key Action stores one consumer-control usage (HID Usage Tables,
+Consumer page 0x0C). The Controller accepts only these; a put with any other
+usage is rejected with `ERR RULE`:
+
+| Media Key | Usage |
+| --- | --- |
+| Play/pause | `0x00CD` |
+| Next track | `0x00B5` |
+| Previous track | `0x00B6` |
+| Volume up | `0x00E9` |
+| Volume down | `0x00EA` |
+| Mute | `0x00E2` |
+
+The Controller presses the key with a consumer-control report and releases
+it 40 ms later, as it does a Shortcut's keys. Competitive Profiles may hold
+Media Keys.
+
+### The out-of-box configuration
+
+A new Controller, and one after `RESET`, has one Profile, the Default
+Profile, named `Default`, with media controls:
+
+| Gesture | Action |
+| --- | --- |
+| Tap | Media Key play/pause |
+| Double Press | Media Key next track |
+| Long Press | Media Key mute |
+| Triple Press | nothing |
+
+Because Double Press and Long Press are bound, a Tap is sent when the
+Multi-press Window closes (see [Gesture timing](#gesture-timing)), not on the
+press.
+
 The Controller stores the document in flash whenever `PUT CONFIG`,
 `SET ACTIVE` (to a different Profile) or `RESET` changes it, so the
 configuration and the Active Profile survive power loss.
@@ -142,6 +177,12 @@ converts the old `/macro_config.txt` (`MODIFIER,key`, where the modifiers are
 `NONE` or any of `CTRL`, `SHIFT` and `ALT` joined with `+`) into the Default
 Profile's Tap Shortcut. It deletes the old file only once the new
 configuration is saved.
+
+The migrated Default Profile binds that Tap and nothing else: its media
+controls (Double Press next track, Long Press mute) are dropped. That keeps
+the prototype's behaviour. The Shortcut is still sent the moment the Pedal
+goes down, with no Multi-press Window to wait for, and holding the Pedal
+doesn't send mute. `RESET` brings the media controls back.
 
 ## Gesture timing
 

@@ -1,4 +1,4 @@
-// HID keyboard vocabulary shared by the Controller core and its board adapter.
+// HID keyboard and consumer-control vocabulary shared by the Controller core and its board adapter.
 // Portable: no Arduino or Bluefruit dependencies.
 #pragma once
 
@@ -46,6 +46,32 @@ inline KeyboardReport keyDownReport(const Shortcut& shortcut) {
 inline KeyboardReport releaseReport() {
   KeyboardReport report = {0, {0, 0, 0, 0, 0, 0}};
   return report;
+}
+
+// The consumer-control usages a Media Key may send (HID Usage Tables,
+// Consumer page 0x0C). A consumer report carries one usage; 0 releases it.
+enum MediaKey : uint16_t {
+  kMediaNextTrack = 0x00B5,      // Scan Next Track
+  kMediaPreviousTrack = 0x00B6,  // Scan Previous Track
+  kMediaPlayPause = 0x00CD,
+  kMediaMute = 0x00E2,
+  kMediaVolumeUp = 0x00E9,
+  kMediaVolumeDown = 0x00EA,
+};
+
+// Whether usage is one of the MediaKey values above.
+inline bool isMediaKey(uint16_t usage) {
+  switch (usage) {
+    case kMediaNextTrack:
+    case kMediaPreviousTrack:
+    case kMediaPlayPause:
+    case kMediaMute:
+    case kMediaVolumeUp:
+    case kMediaVolumeDown:
+      return true;
+    default:
+      return false;
+  }
 }
 
 inline bool operator==(const Shortcut& a, const Shortcut& b) {

@@ -23,6 +23,19 @@ Run these on battery, with the USB cable unplugged: the Controller stays awake w
 
 Expect Sleep to be a few µA: the battery-sense divider alone draws about 3 µA, because its enable pin (P0.14) is held LOW at all times to protect the ADC pin (P0.31), as Seeed recommends.
 
+## Media Keys and the Default Profile (ticket 06)
+
+Windows caches a Bluetooth device's HID descriptor when it pairs. Media Keys use the consumer-control report that Bluefruit's HID descriptor already included, so the descriptor should be unchanged; still, start this run from a fresh pairing so a stale cache can't hide a problem. Remove MacroPedal in Settings → Bluetooth & devices, send `FORGET` over USB, and pair again. Then send `RESET` over USB, so the Controller has the out-of-box Default Profile.
+
+Play some music in a player that follows the media keys (Spotify, or a browser playing YouTube). Windows shows its media overlay when a Media Key arrives.
+
+- [ ] **Tap is play/pause.** A Tap pauses the music, about 0.3 s after the foot lifts (the Multi-press Window). Another Tap resumes it.
+- [ ] **Double Press is next track.** A quick double press skips to the next track, once.
+- [ ] **Long Press is mute.** Holding the Pedal for half a second mutes the system volume (the volume overlay shows muted) while the foot is still down. Lifting the foot does nothing more. Another Long Press unmutes.
+- [ ] **No typing.** With a text editor focused, none of the above types anything.
+- [ ] **Other Media Keys.** With `PUT CONFIG`, bind Tap to previous track (`0x00B6`), volume up (`0x00E9`) and volume down (`0x00EA`) in turn. Each does what it says, once per Tap, with no auto-repeat.
+- [ ] **Re-pairing.** If keystrokes work but Media Keys do nothing, remove the device and pair again, and record here that it was needed.
+
 ## Hold (ticket 05)
 
 Set up a Profile whose only Action is a Hold (for example Ctrl+M on Tap) with `PUT CONFIG`, and make it the Active Profile.

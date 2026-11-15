@@ -25,6 +25,15 @@ and documentation are licensed under CERN-OHL-P v2
 - `firmware/MacroPedal/MacroPedal.ino` is the thin **board adapter** for the
   Seeed XIAO nRF52840 (Seeed nRF52 Arduino core, Adafruit Bluefruit).
   Open the `firmware/MacroPedal` folder in the Arduino IDE to build and flash.
+- Out of the box, the Pedal is a media remote: Tap = play/pause, Double
+  Press = next track, Long Press = mute (the Default Profile; see
+  [docs/configuration-protocol.md](docs/configuration-protocol.md)).
+- **Windows caches a Bluetooth device's HID descriptor** when it pairs. If a
+  firmware update changes the descriptor, the Pedal's new reports are
+  ignored until you remove MacroPedal in Settings → Bluetooth & devices and
+  pair it again. Media Keys use the consumer-control report that the HID
+  descriptor has always included, so they shouldn't need this, but if
+  keystrokes work and Media Keys do nothing, re-pair.
 - Text typed by a Sequence assumes a **US keyboard layout**: on a computer
   set to another layout, some characters come out differently. See
   [docs/sequences.md](docs/sequences.md) for how Sequences play.

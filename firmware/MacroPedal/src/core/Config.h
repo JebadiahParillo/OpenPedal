@@ -119,7 +119,8 @@ struct ConfigError {
 
 const char* errorCodeName(ConfigError::Code code);
 
-// The out-of-box configuration: a single Default Profile.
+// The out-of-box configuration: a single Default Profile of media controls
+// (Tap = play/pause, Double Press = next track, Long Press = mute).
 Config defaultConfig();
 
 // Serializes a configuration. Does not validate; see validateConfig.

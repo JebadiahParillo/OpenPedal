@@ -24,6 +24,9 @@ namespace macropedal {
 class ControllerOutput {
  public:
   virtual void sendKeyboardReport(const KeyboardReport& report) = 0;
+  // A consumer-control report: usage (a MediaKey) is pressed, or 0 releases
+  // it. Sent on the same HID device as the keyboard reports.
+  virtual void sendConsumerReport(uint16_t usage) = 0;
   // Persist this serialized configuration so it survives power loss.
   // Returns false if it could not be saved.
   virtual bool saveConfig(const uint8_t* data, size_t length) = 0;
@@ -97,7 +100,10 @@ class Controller {
   // keeps the out-of-box configuration, if it is missing or invalid.
   bool loadSavedConfig(const uint8_t* data, size_t length);
   // At first boot: turns the prototype firmware's "MODIFIER,key" file into
-  // the out-of-box configuration with that Shortcut on Tap, and saves it.
+  // the out-of-box configuration with that Shortcut on Tap and no other
+  // Gesture bound, and saves it. Unbinding the media Default Profile's
+  // Double and Long Press keeps the prototype's behaviour: the Shortcut is
+  // sent on the press, with no Multi-press Window to wait for.
   // Returns false if the text can't be translated (changing nothing) or the
   // result could not be saved; the board should keep the file either way.
   bool migrateLegacyConfig(const std::string& text);
@@ -115,7 +121,7 @@ class Controller {
   bool busy() const;
   void sleepIfIdle(uint32_t nowMs);
   // Runs the Action bound to a recognised Gesture (a Hold never is: settle()
-  // runs it). The Media Key executor plugs in here.
+  // runs it).
   void perform(Gesture gesture, uint32_t nowMs);
   void startHold();
   void endHold();
@@ -123,6 +129,7 @@ class Controller {
   void stopSequence();
   void sendShortcutDown(const Shortcut& shortcut);
   void sendRelease();
+  void sendMediaKey(uint16_t usage, uint32_t nowMs);
 
   std::string putConfig(const std::string& payload);
   std::string setActiveProfile(const std::string& argument);
@@ -153,6 +160,11 @@ class Controller {
 
   bool releasePending_;
   uint32_t releaseAtMs_;
+  // A Media Key is down; its consumer release is due at mediaReleaseAtMs_.
+  // Separate from releasePending_: consumer and keyboard reports never
+  // release each other's keys.
+  bool mediaReleasePending_;
+  uint32_t mediaReleaseAtMs_;
 
   bool ignoreWakeRelease_;  // the Pedal is still down from the wake press
   bool idleClockStarted_;

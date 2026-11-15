@@ -234,6 +234,11 @@ bool checkProfile(const Profile& profile, size_t index, ConfigError* error) {
     if (action.type == Action::kNone) continue;
     ++bound;
     if (action.type == Action::kHold) hasHold = true;
+    if (action.type == Action::kMediaKey && !isMediaKey(action.mediaKey))
+      return fail(error, ConfigError::kRule,
+                  gestureLabel(index, g) + " is Media Key " +
+                      std::to_string(action.mediaKey) +
+                      ", which the Controller does not support");
     if (action.type != Action::kSequence) continue;
 
     if (profile.competitive)
@@ -391,13 +396,24 @@ bool Config::operator==(const Config& other) const {
          activeProfile == other.activeProfile;
 }
 
+namespace {
+
+Action mediaKey(MediaKey usage) {
+  Action action;
+  action.type = Action::kMediaKey;
+  action.mediaKey = usage;
+  return action;
+}
+
+}  // namespace
+
 Config defaultConfig() {
   Config config;
   Profile profile;
   profile.name = "Default";
-  profile.actions[kTap].type = Action::kShortcut;
-  profile.actions[kTap].shortcut.modifiers = kModLeftCtrl | kModLeftShift;
-  profile.actions[kTap].shortcut.key = kKeyM;
+  profile.actions[kTap] = mediaKey(kMediaPlayPause);
+  profile.actions[kDoublePress] = mediaKey(kMediaNextTrack);
+  profile.actions[kLongPress] = mediaKey(kMediaMute);
   config.profiles.push_back(profile);
   return config;
 }

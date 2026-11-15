@@ -17,6 +17,7 @@ using namespace macropedal;
 // Records everything the Controller emits, in order.
 struct RecordingOutput : ControllerOutput {
   std::vector<KeyboardReport> keyboard;
+  std::vector<uint16_t> consumer;  // consumer-control usages; 0 = released
   std::vector<std::vector<uint8_t> > saves;
   size_t sleepRequests = 0;  // requests made, accepted or not
   std::vector<uint8_t> batteryLevels;
@@ -26,6 +27,9 @@ struct RecordingOutput : ControllerOutput {
 
   void sendKeyboardReport(const KeyboardReport& report) override {
     keyboard.push_back(report);
+  }
+  void sendConsumerReport(uint16_t usage) override {
+    consumer.push_back(usage);
   }
   bool saveConfig(const uint8_t* data, size_t length) override {
     if (flashBroken) return false;
@@ -94,6 +98,13 @@ inline Action shortcutAction(uint8_t modifiers, uint8_t key) {
   Action action;
   action.type = Action::kShortcut;
   action.shortcut = shortcut(modifiers, key);
+  return action;
+}
+
+inline Action mediaKeyAction(uint16_t usage) {
+  Action action;
+  action.type = Action::kMediaKey;
+  action.mediaKey = usage;
   return action;
 }
 

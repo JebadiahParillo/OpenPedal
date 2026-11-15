@@ -39,6 +39,8 @@ Controller::Controller(ControllerOutput& output, RandomSource* random)
       lastEdgeMs_(0),
       releasePending_(false),
       releaseAtMs_(0),
+      mediaReleasePending_(false),
+      mediaReleaseAtMs_(0),
       ignoreWakeRelease_(false),
       idleClockStarted_(false),
       lastActivityMs_(0),
@@ -134,7 +136,9 @@ bool Controller::migrateLegacyConfig(const std::string& text) {
   Shortcut shortcut;
   if (!parseLegacyShortcut(text, shortcut)) return false;
   Config config = defaultConfig();
-  Action& tap = config.profiles[config.settings.defaultProfile].actions[kTap];
+  Profile& profile = config.profiles[config.settings.defaultProfile];
+  for (int g = 0; g < kGestureCount; ++g) profile.actions[g] = Action();
+  Action& tap = profile.actions[kTap];
   tap.type = Action::kShortcut;
   tap.shortcut = shortcut;
   config_ = StoredConfig(config);
@@ -204,16 +208,20 @@ void Controller::tick(uint32_t nowMs) {
     releasePending_ = false;
     sendRelease();
   }
+  if (mediaReleasePending_ && reached(nowMs, mediaReleaseAtMs_)) {
+    mediaReleasePending_ = false;
+    output_.sendConsumerReport(0);
+  }
   sleepIfIdle(nowMs);
 }
 
 // Something is still in progress: the Pedal is down (which includes any
-// Hold), a Gesture is undecided, a Shortcut's release report is still to be
-// sent, or a Sequence is playing. Sleep waits for all of them, so it never
+// Hold), a Gesture is undecided, a Shortcut's or Media Key's release report
+// is still to be sent, or a Sequence is playing. Sleep waits for all of them, so it never
 // cuts a Sequence off or leaves a held key down.
 bool Controller::busy() const {
   return rawDown_ || down_ || holding_ || gestures_.waiting() ||
-         releasePending_ || sequence_.playing();
+         releasePending_ || mediaReleasePending_ || sequence_.playing();
 }
 
 void Controller::sleepIfIdle(uint32_t nowMs) {
@@ -298,11 +306,22 @@ void Controller::perform(Gesture gesture, uint32_t nowMs) {
       advanceSequence(nowMs);
       break;
     }
+    case Action::kMediaKey:
+      sendMediaKey(action.mediaKey, nowMs);
+      break;
     case Action::kNone:
-    case Action::kHold:      // run by settle(): never a recognised Gesture
-    case Action::kMediaKey:  // ticket 06
+    case Action::kHold:  // run by settle(): never a recognised Gesture
       break;
   }
+}
+
+// Presses a Media Key and releases it kShortcutHoldMs later. Gestures come
+// further apart than that, but a key still down would be released first.
+void Controller::sendMediaKey(uint16_t usage, uint32_t nowMs) {
+  if (mediaReleasePending_) output_.sendConsumerReport(0);
+  output_.sendConsumerReport(usage);
+  mediaReleasePending_ = true;
+  mediaReleaseAtMs_ = nowMs + kShortcutHoldMs;
 }
 
 void Controller::advanceSequence(uint32_t nowMs) {
