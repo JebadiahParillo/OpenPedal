@@ -30,6 +30,9 @@ Controller::Controller(ControllerOutput& output, RandomSource* random)
       random_(random != nullptr ? random : &fallbackRandom_),
       sequence_(kShortcutHoldMs, kKeyGapMs),
       config_(defaultConfig()),
+      holdProfile_(false),
+      holdShortcut_(),
+      holding_(false),
       rawDown_(false),
       down_(false),
       hasAcceptedEdge_(false),
@@ -139,12 +142,24 @@ bool Controller::migrateLegacyConfig(const std::string& text) {
   return save();
 }
 
-// A Sequence in progress is stopped first: it plays from the Profile being
-// replaced.
+// A Sequence in progress is stopped and a held key released first: they
+// belong to the Profile being replaced. A Pedal still down when a Hold
+// Profile becomes active presses nothing until its next press.
 void Controller::loadActiveProfile() {
   stopSequence();
+  endHold();
   activeProfile_ = config_.decodeProfile(config_.activeProfile());
-  gestures_.configure(activeProfile_);
+  holdProfile_ = false;
+  for (int g = 0; g < kGestureCount; ++g) {
+    const Action& action = activeProfile_.actions[g];
+    if (action.type != Action::kHold) continue;
+    holdProfile_ = true;
+    holdShortcut_ = action.shortcut;
+  }
+  // A Hold Profile recognises no Gestures. The recognizer still sees the
+  // edges (reporting nothing), so it knows whether the Pedal is down when
+  // the next Profile is loaded.
+  gestures_.configure(holdProfile_ ? Profile() : activeProfile_);
 }
 
 void Controller::start(bool pedalDown, uint32_t nowMs) {
@@ -178,6 +193,8 @@ void Controller::pedalChanged(bool down, uint32_t nowMs) {
   settle(nowMs);
 }
 
+void Controller::linkLost() { endHold(); }
+
 void Controller::tick(uint32_t nowMs) {
   settle(nowMs);
   Gesture gesture;
@@ -190,12 +207,13 @@ void Controller::tick(uint32_t nowMs) {
   sleepIfIdle(nowMs);
 }
 
-// Something is still in progress: the Pedal is down, a Gesture is undecided,
-// a Shortcut's release report is still to be sent, or a Sequence is playing.
-// Sleep waits for all of them, so it never cuts a Sequence off.
+// Something is still in progress: the Pedal is down (which includes any
+// Hold), a Gesture is undecided, a Shortcut's release report is still to be
+// sent, or a Sequence is playing. Sleep waits for all of them, so it never
+// cuts a Sequence off or leaves a held key down.
 bool Controller::busy() const {
-  return rawDown_ || down_ || gestures_.waiting() || releasePending_ ||
-         sequence_.playing();
+  return rawDown_ || down_ || holding_ || gestures_.waiting() ||
+         releasePending_ || sequence_.playing();
 }
 
 void Controller::sleepIfIdle(uint32_t nowMs) {
@@ -224,7 +242,29 @@ void Controller::settle(uint32_t nowMs) {
   Gesture gesture;
   const bool recognised = down_ ? gestures_.press(nowMs, gesture)
                                 : gestures_.release(nowMs, gesture);
+  if (holdProfile_) {
+    // The key follows the foot, with no Gesture recognition delay.
+    if (down_)
+      holdPressed();
+    else
+      endHold();
+    return;
+  }
   if (recognised) perform(gesture, nowMs);
+}
+
+void Controller::holdPressed() {
+  // A Shortcut's release still pending (from the previous Profile) would
+  // otherwise let go of the held key early.
+  releasePending_ = false;
+  sendShortcutDown(holdShortcut_);
+  holding_ = true;
+}
+
+void Controller::endHold() {
+  if (!holding_) return;
+  holding_ = false;
+  sendRelease();
 }
 
 void Controller::perform(Gesture gesture, uint32_t nowMs) {
@@ -259,7 +299,7 @@ void Controller::perform(Gesture gesture, uint32_t nowMs) {
       break;
     }
     case Action::kNone:
-    case Action::kHold:      // ticket 05
+    case Action::kHold:      // run by settle(): never a recognised Gesture
     case Action::kMediaKey:  // ticket 06
       break;
   }

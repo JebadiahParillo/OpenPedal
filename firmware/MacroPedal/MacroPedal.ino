@@ -430,6 +430,9 @@ void handleBleCommands(uint32_t now) {
   BleInbox::Batch batch = bleInbox.take();
 
   if (batch.linkDropped) {
+    // The computer lets go of held keys when the link drops; end any Hold
+    // so the Controller agrees.
+    controller.linkLost();
     bleCommands.reset();
     configLink.fast = false;  // a new connection starts with the defaults
     configLink.resyncing = false;

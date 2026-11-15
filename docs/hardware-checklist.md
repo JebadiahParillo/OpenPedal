@@ -23,6 +23,16 @@ Run these on battery, with the USB cable unplugged: the Controller stays awake w
 
 Expect Sleep to be a few µA: the battery-sense divider alone draws about 3 µA, because its enable pin (P0.14) is held LOW at all times to protect the ADC pin (P0.31), as Seeed recommends.
 
+## Hold (ticket 05)
+
+Set up a Profile whose only Action is a Hold (for example Ctrl+M on Tap) with `PUT CONFIG`, and make it the Active Profile.
+
+- [ ] **Push-to-talk in Discord.** In Discord, set Input Mode to Push to Talk and bind the same Shortcut. While the Pedal is down, the microphone indicator stays lit; it goes off as soon as the foot lifts. There is no noticeable delay on the press.
+- [ ] **Long hold.** Hold the Pedal for a minute: Discord keeps transmitting the whole time, and stops on release.
+- [ ] **Profile change mid-hold.** While holding, send `SET ACTIVE` to another Profile over USB. Discord stops transmitting at once, and lifting the foot types nothing.
+- [ ] **Disconnect mid-hold.** While holding, turn the computer's Bluetooth off, then on. Discord is not left transmitting, and after reconnecting the key is not pressed again until the next press.
+- [ ] **No Sleep while held.** On battery with a short Idle Timeout, hold the Pedal past it: the Controller stays connected and transmitting; it Sleeps one Idle Timeout after the release.
+
 ## BLE configuration and Forget pairing (ticket 09)
 
 The Configurator's BLE link (ticket 11) doesn't exist yet, so test the service with a generic BLE tool such as nRF Connect (phone or desktop), or a script using Python `bleak`. The Controller takes one connection at a time, so first disconnect it from the computer (turn the computer's Bluetooth off for a moment). Commands are written as hex: the 2-byte little-endian length, then the ASCII text (see `docs/configuration-protocol.md`).

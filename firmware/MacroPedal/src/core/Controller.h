@@ -84,6 +84,10 @@ class Controller {
   // Periodic tick with the current time; advances timed behaviour and
   // requests Sleep once the Idle Timeout has passed with no Pedal activity.
   void tick(uint32_t nowMs);
+  // The Bluetooth link to the computer dropped. The computer lets go of
+  // every key it held, so a Hold in progress ends here: its key is not
+  // pressed again on reconnecting, even if the Pedal is still down.
+  void linkLost();
 
   // The board measured the battery at this voltage. The level is reported to
   // the board when it changes, and shown by STATUS.
@@ -113,6 +117,8 @@ class Controller {
   // Runs the Action bound to a recognised Gesture. Hold and Media Key
   // executors plug in here.
   void perform(Gesture gesture, uint32_t nowMs);
+  void holdPressed();
+  void endHold();
   void advanceSequence(uint32_t nowMs);
   void stopSequence();
   void sendShortcutDown(const Shortcut& shortcut);
@@ -134,6 +140,11 @@ class Controller {
   StoredConfig config_;
   Profile activeProfile_;
   GestureRecognizer gestures_;
+  // The Active Profile's Hold: it binds no other Gesture, so the Pedal's
+  // edges press and release its Shortcut directly, without the recognizer.
+  bool holdProfile_;
+  Shortcut holdShortcut_;
+  bool holding_;  // holdShortcut_ is down
 
   bool rawDown_;
   bool down_;
