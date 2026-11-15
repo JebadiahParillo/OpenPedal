@@ -31,6 +31,7 @@
 #include "src/core/ChunkFramer.h"
 #include "src/core/Controller.h"
 #include "src/core/LineFramer.h"
+#include "src/core/Time.h"
 
 using namespace Adafruit_LittleFS_Namespace;
 using macropedal::ChunkFramer;
@@ -225,7 +226,7 @@ class ProfileBlinker {
 
   void update(uint32_t now) {
     if (!lit_ && remaining_ == 0) return;
-    if (static_cast<int32_t>(now - nextMs_) < 0) return;
+    if (!macropedal::reached(now, nextMs_)) return;
     if (lit_) {
       lit_ = false;
       digitalWrite(LED_GREEN, LED_OFF_LEVEL);
@@ -248,11 +249,10 @@ ProfileBlinker profileBlinker;
 
 void turnOffLeds() {
   Bluefruit.autoConnLed(false);
-  const int off = LED_OFF_LEVEL;
   const int leds[] = {LED_RED, LED_GREEN, LED_BLUE};
   for (int led : leds) {
     pinMode(led, OUTPUT);
-    digitalWrite(led, off);
+    digitalWrite(led, LED_OFF_LEVEL);
   }
 }
 

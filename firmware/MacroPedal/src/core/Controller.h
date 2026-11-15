@@ -66,6 +66,8 @@ class Controller {
   // Profile to the next one, wrapping. While it is enabled, a Long Press
   // runs on its release (before this), so a Profile Cycle never runs one.
   // Hold Profiles never cycle: there a long press is push-to-talk.
+  // A Gesture recognised on the press itself (a Tap in a Profile binding no
+  // other Gesture, or the last press of a Triple Press) still runs first.
   static const uint32_t kProfileCycleMs = 3000;
   // Multi-press Window used when the Active Profile does not override it.
   static const uint32_t kDefaultMultiPressWindowMs =
@@ -129,6 +131,8 @@ class Controller {
   void startIdleClock(uint32_t nowMs);
   bool busy() const;
   void sleepIfIdle(uint32_t nowMs);
+  // Profile Cycle is enabled and the Active Profile is not a Hold Profile.
+  bool profileCycleActive() const;
   // A Profile Cycle is due: the Pedal has been down kProfileCycleMs.
   bool profileCycleDue(uint32_t nowMs) const;
   void cycleProfile();

@@ -277,3 +277,25 @@ TEST("Turning Profile Cycle on takes effect with the next PUT CONFIG") {
   play(controller, hold, 10000, 14000);
   CHECK_EQ(activeProfile(controller), 1);
 }
+
+TEST("A press held across a configuration change does not cycle") {
+  const char* commands[] = {"SET ACTIVE 1", nullptr};
+  for (int c = 0; c < 2; ++c) {
+    RecordingOutput sink;
+    Controller controller(sink);
+    load(controller, sink, cycleConfig());
+
+    controller.pedalChanged(true, 1000);
+    for (uint32_t t = 1000; t <= 2000; ++t) controller.tick(t);
+    const std::string reply = commands[c] != nullptr
+                                  ? controller.execute(commands[c])
+                                  : controller.execute(putCommand(cycleConfig()));
+    CHECK_EQ(reply, std::string("OK"));
+    const int active = activeProfile(controller);
+    for (uint32_t t = 2001; t <= 6000; ++t) controller.tick(t);
+    controller.pedalChanged(false, 6000);
+    controller.tick(6000);
+    CHECK_EQ(activeProfile(controller), active);
+    CHECK(sink.blinks.empty());
+  }
+}

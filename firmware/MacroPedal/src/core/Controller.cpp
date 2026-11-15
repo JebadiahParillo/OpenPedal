@@ -156,6 +156,9 @@ bool Controller::migrateLegacyConfig(const std::string& text) {
 void Controller::loadActiveProfile() {
   stopSequence();
   endHold();
+  // A press already down is dropped by the recognizer, so it can't cycle
+  // either.
+  cycleArmed_ = false;
   activeProfile_ = config_.decodeProfile(config_.activeProfile());
   profileCycleEnabled_ = config_.profileCycleEnabled();
   holdProfile_ = false;
@@ -169,11 +172,15 @@ void Controller::loadActiveProfile() {
   // edges (reporting nothing), so it knows whether the Pedal is down when
   // the next Profile is loaded.
   gestures_.configure(holdProfile_ ? Profile() : activeProfile_,
-                      profileCycleEnabled_ && !holdProfile_);
+                      profileCycleActive());
+}
+
+bool Controller::profileCycleActive() const {
+  return profileCycleEnabled_ && !holdProfile_;
 }
 
 bool Controller::profileCycleDue(uint32_t nowMs) const {
-  return cycleArmed_ && profileCycleEnabled_ && !holdProfile_ &&
+  return cycleArmed_ && profileCycleActive() &&
          elapsed(nowMs, pressedAtMs_, kProfileCycleMs);
 }
 
@@ -181,7 +188,6 @@ bool Controller::profileCycleDue(uint32_t nowMs) const {
 // the press (still down), so its release is no Gesture in either Profile.
 // The new Profile stays active even if saving it fails.
 void Controller::cycleProfile() {
-  cycleArmed_ = false;
   const uint8_t count = config_.profileCount();
   const uint8_t next =
       static_cast<uint8_t>((config_.activeProfile() + 1) % count);
