@@ -23,7 +23,7 @@ configurator_test(tst_pedalsession FakePedalLink.h FakeSessionTimer.h)
 configurator_test(tst_controllerparity ControllerLink.h VirtualController.h)
 target_link_libraries(tst_controllerparity PRIVATE controller_core)
 # The same, over the BLE chunk framing at both ends.
-configurator_test(tst_bleparity BleControllerLink.h VirtualController.h)
+configurator_test(tst_bleparity BleControllerLink.h VirtualController.h FakeSessionTimer.h)
 target_link_libraries(tst_bleparity PRIVATE controller_core)
 # The BLE link's chunk framing, against a fake GATT channel.
 configurator_test(tst_chunkedlink FakeChunkLink.h)

@@ -378,7 +378,9 @@ class PedalSessionTest : public QObject {
     QVERIFY(link.sent.isEmpty());  // no GET CONFIG
     QCOMPARE(session.state(), PedalSession::State::Disconnected);
     QCOMPARE(link.state(), PedalLink::State::Closed);
-    QVERIFY2(session.error().contains("protocol 2"), qPrintable(session.error()));
+    QVERIFY2(session.protocolWarning().contains("protocol 2"),
+             qPrintable(session.protocolWarning()));
+    QVERIFY(session.error().isEmpty());  // said once, by the warning
     QVERIFY(session.profileNames().isEmpty());
   }
 

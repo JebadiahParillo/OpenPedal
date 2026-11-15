@@ -52,12 +52,24 @@ class ChunkedLinkTest : public QObject {
     FakeChunkLink link;
     link.open();
     link.finishOpening();
-    QSignalSpy progress(&link, &PedalLink::writeProgress);
+    QSignalSpy progress(&link, &PedalLink::transferProgress);
 
     link.sendLine(QByteArray(45, 'X'));  // 47 bytes: 3 chunks
     link.acknowledgeAll();
 
     QCOMPARE(progress.count(), 3);
+  }
+
+  void eachReceivedChunkReportsProgress() {
+    FakeChunkLink link;
+    link.open();
+    link.finishOpening();
+    QSignalSpy progress(&link, &PedalLink::transferProgress);
+    const QByteArray bytes = framed("OK CONFIG " + QByteArray(50, 'Q'));  // 62 bytes
+
+    for (qsizetype at = 0; at < bytes.size(); at += 20) link.notify(bytes.mid(at, 20));
+
+    QCOMPARE(progress.count(), 4);
   }
 
   void theChunkSizeFollowsTheNegotiatedMtu() {

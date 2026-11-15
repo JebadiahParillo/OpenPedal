@@ -55,7 +55,7 @@ PedalSession::PedalSession(PedalLink& link, std::unique_ptr<SessionTimer> ownTim
   connect(&link_, &PedalLink::stateChanged, this, &PedalSession::onLinkStateChanged);
   connect(&link_, &PedalLink::lineReceived, this, &PedalSession::onLine);
   connect(&link_, &PedalLink::errorOccurred, this, &PedalSession::onLinkError);
-  connect(&link_, &PedalLink::writeProgress, this, &PedalSession::onWriteProgress);
+  connect(&link_, &PedalLink::transferProgress, this, &PedalSession::onTransferProgress);
   connect(&timer_, &SessionTimer::expired, this, &PedalSession::onTimerExpired);
 }
 
@@ -182,8 +182,8 @@ void PedalSession::onLinkStateChanged(PedalLink::State state) {
 
 void PedalSession::onLinkError(const QString& message) { linkError_ = message; }
 
-// A slow link is still getting the command across: the wait starts over.
-void PedalSession::onWriteProgress() {
+// A slow link is still moving the command or its reply: the wait starts over.
+void PedalSession::onTransferProgress() {
   if (awaitingReply_) timer_.start(kReplyTimeoutMs);
 }
 
@@ -193,7 +193,7 @@ void PedalSession::onTimerExpired() {
   if (state_ == State::Disconnected) return;
   if (awaitingReply_) {
     fail(tr("The Controller did not answer, so the Configurator disconnected. "
-            "On battery, it may have gone to sleep."));
+            "On battery, it may have gone to Sleep."));
   } else {
     fail(tr("Could not reach the Controller. On battery, it may be asleep: "
             "press the Pedal to wake it, then connect again. It may also be "
@@ -240,8 +240,9 @@ void PedalSession::onVersion(const QByteArray& reply) {
             .arg(firmware.isEmpty() ? tr("unknown") : firmware,
                  QString::fromUtf8(protocol))
             .arg(macropedal::kProtocolVersion);
+    // Shown by the status as the warning, not repeated as an error.
+    disconnectFromPedal();
     setProtocolWarning(warning);
-    fail(warning);
     return;
   }
   setProtocolWarning({});

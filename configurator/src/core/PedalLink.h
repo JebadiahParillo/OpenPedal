@@ -30,10 +30,10 @@ class PedalLink : public QObject {
   // One whole line from the Controller, without its terminator. Replies and
   // diagnostics (lines starting with '#') both arrive here.
   void lineReceived(const QByteArray& line);
-  // Part of an outgoing command has reached the Controller. A slow link (BLE
-  // at the default MTU) reports each chunk, so the session can tell a long
-  // write from a Controller that stopped answering.
-  void writeProgress();
+  // Part of a command reached the Controller, or part of a reply arrived. A
+  // slow link (BLE at the default MTU) reports each chunk, so the session can
+  // tell a long transfer from a Controller that stopped answering.
+  void transferProgress();
   // Something went wrong on the link, in words for people.
   void errorOccurred(const QString& message);
 

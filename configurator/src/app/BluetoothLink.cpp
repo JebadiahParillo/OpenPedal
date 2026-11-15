@@ -13,14 +13,14 @@ const QBluetoothUuid kCommandUuid(QStringLiteral("5d64ef6b-eb4e-44a2-a818-e85625
 const QBluetoothUuid kReplyUuid(QStringLiteral("6ac8bfea-67a3-4911-a4b9-e248c6b6ee18"));
 const QString kPedalName = QStringLiteral("MacroPedal");
 
-// A paired Pedal is listed at once; one that is only advertising needs a
+// A paired Controller is listed at once; one that is only advertising needs a
 // little longer. The session's open timeout bounds the whole attempt.
 const int kDiscoveryTimeoutMs = 10000;
 
 // The default ATT MTU, when the platform doesn't say.
 const int kDefaultMtu = 23;
 
-bool isPedal(const QBluetoothDeviceInfo& info) {
+bool isController(const QBluetoothDeviceInfo& info) {
   if (!(info.coreConfigurations() & QBluetoothDeviceInfo::LowEnergyCoreConfiguration))
     return false;
   // The scan response carries the service UUID; Windows' list of paired
@@ -45,9 +45,9 @@ BluetoothLink::BluetoothLink(QObject* parent) : ChunkedPedalLink(parent) {
 
 BluetoothLink::~BluetoothLink() { tearDown(); }
 
-QString BluetoothLink::deviceName() const {
-  if (!device_.isValid()) return {};
-  return QStringLiteral("%1 (%2)").arg(device_.name(), device_.address().toString());
+QString BluetoothLink::controllerName() const {
+  if (!found_.isValid()) return {};
+  return QStringLiteral("%1 (%2)").arg(found_.name(), found_.address().toString());
 }
 
 void BluetoothLink::open() {
@@ -57,10 +57,10 @@ void BluetoothLink::open() {
     return;
   }
   setState(State::Opening);
-  // Reconnect straight to the Pedal found before; scan only the first time,
+  // Reconnect straight to the Controller found before; scan only the first time,
   // or after that failed.
-  if (device_.isValid())
-    connectToPedal(device_);
+  if (found_.isValid())
+    connectTo(found_);
   else
     startDiscovery();
 }
@@ -82,7 +82,7 @@ void BluetoothLink::writeChunk(const QByteArray& chunk) {
   service_->writeCharacteristic(command_, chunk, QLowEnergyService::WriteWithResponse);
 }
 
-// --- Finding the Pedal -----------------------------------------------------
+// --- Finding the Controller--------------------------------------------------
 
 void BluetoothLink::startDiscovery() {
   discovery_ = new QBluetoothDeviceDiscoveryAgent(this);
@@ -97,11 +97,11 @@ void BluetoothLink::startDiscovery() {
 }
 
 void BluetoothLink::onDeviceDiscovered(const QBluetoothDeviceInfo& info) {
-  if (!isPedal(info) || controller_) return;
+  if (!isController(info) || controller_) return;
   discovery_->stop();
-  device_ = info;
-  emit deviceChanged();
-  connectToPedal(info);
+  found_ = info;
+  emit controllerChanged();
+  connectTo(info);
 }
 
 void BluetoothLink::onDiscoveryFinished() {
@@ -112,7 +112,7 @@ void BluetoothLink::onDiscoveryFinished() {
 
 // --- Connecting ------------------------------------------------------------
 
-void BluetoothLink::connectToPedal(const QBluetoothDeviceInfo& info) {
+void BluetoothLink::connectTo(const QBluetoothDeviceInfo& info) {
   controller_ = QLowEnergyController::createCentral(info, this);
   connect(controller_, &QLowEnergyController::connected, controller_,
           &QLowEnergyController::discoverServices);
@@ -133,7 +133,7 @@ void BluetoothLink::onServicesDiscovered() {
   }
   service_ = controller_->createServiceObject(kServiceUuid, this);
   if (!service_) {
-    fail(tr("Could not open the Pedal's configuration service."));
+    fail(tr("Could not open the Controller's configuration service."));
     return;
   }
   connect(service_, &QLowEnergyService::stateChanged, this,
@@ -158,7 +158,7 @@ void BluetoothLink::onServiceStateChanged(QLowEnergyService::ServiceState servic
   const QLowEnergyDescriptor subscription =
       reply_.isValid() ? reply_.clientCharacteristicConfiguration() : QLowEnergyDescriptor();
   if (!command_.isValid() || !subscription.isValid()) {
-    fail(tr("The Pedal's configuration service is not the one this "
+    fail(tr("The Controller's configuration service is not the one this "
             "Configurator knows; update the firmware or the Configurator."));
     return;
   }
@@ -184,9 +184,9 @@ void BluetoothLink::onCharacteristicChanged(const QLowEnergyCharacteristic& char
 
 void BluetoothLink::onControllerError(QLowEnergyController::Error error) {
   if (error == QLowEnergyController::NoError || !controller_) return;
-  // Next time, look for the Pedal afresh (it may have been re-paired).
-  device_ = QBluetoothDeviceInfo();
-  emit deviceChanged();
+  // Next time, look for the Controller afresh (it may have been re-paired).
+  found_ = QBluetoothDeviceInfo();
+  emit controllerChanged();
   fail(tr("Bluetooth: %1").arg(controller_->errorString()));
 }
 
@@ -195,21 +195,21 @@ void BluetoothLink::onServiceError(QLowEnergyService::ServiceError error) {
     case QLowEnergyService::NoError:
       return;
     case QLowEnergyService::DescriptorWriteError:
-      fail(tr("The Pedal refused the subscription. Pair it in Windows' "
+      fail(tr("The Controller refused the subscription. Pair it in Windows' "
               "Bluetooth settings first."));
       return;
     case QLowEnergyService::CharacteristicWriteError:
-      fail(tr("A command could not be written to the Pedal."));
+      fail(tr("A command could not be written to the Controller."));
       return;
     default:
-      fail(tr("The Pedal's configuration service failed (error %1).").arg(int(error)));
+      fail(tr("The Controller's configuration service failed (error %1).").arg(int(error)));
   }
 }
 
 void BluetoothLink::onDisconnected() {
   if (state() == State::Closed) return;
-  emit errorOccurred(tr("the Bluetooth link dropped. On battery, the Pedal may "
-                        "have gone to sleep, or it may be out of range."));
+  emit errorOccurred(tr("the Bluetooth link dropped. On battery, the Controller "
+                        "may have gone to Sleep, or it may be out of range."));
   close();
 }
 

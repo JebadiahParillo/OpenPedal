@@ -15,11 +15,11 @@ Frame {
     readonly property bool overUsb: connection.transport === PedalConnection.Usb
     readonly property bool connected: session.state === PedalSession.Ready
                                       || session.state === PedalSession.Saving
-    readonly property int lowBattery: 20
+    readonly property int lowBatteryPercent: 20
 
     function connectionText() {
         const via = overUsb ? qsTr("USB (%1)").arg(usbLink.portName)
-                            : (bluetoothLink.deviceName || qsTr("Bluetooth"))
+                            : (bluetoothLink.controllerName || qsTr("Bluetooth"))
         switch (session.state) {
         case PedalSession.Connecting: return qsTr("Connecting over %1…").arg(via)
         case PedalSession.Reading: return qsTr("Reading the configuration…")
@@ -36,7 +36,7 @@ Frame {
             return "—"
         if (session.battery < 0)
             return qsTr("Unknown")
-        return session.battery < lowBattery ? qsTr("%1 % (charge soon)").arg(session.battery)
+        return session.battery < lowBatteryPercent ? qsTr("%1 % (charge soon)").arg(session.battery)
                                             : qsTr("%1 %").arg(session.battery)
     }
 
@@ -47,9 +47,10 @@ Frame {
         return session.profileNames[active]
     }
 
-    // Battery is sampled by the Controller every minute; follow it.
+    // Follow the battery. Each STATUS briefly turns off the Controller's
+    // power-saving slave latency, so not too often.
     Timer {
-        interval: 60000
+        interval: 5 * 60 * 1000
         repeat: true
         running: panel.session.state === PedalSession.Ready
         onTriggered: panel.session.refreshStatus()
@@ -78,7 +79,7 @@ Frame {
                 Layout.fillWidth: true
                 text: panel.batteryText()
                 color: panel.connected && panel.session.battery >= 0
-                       && panel.session.battery < panel.lowBattery
+                       && panel.session.battery < panel.lowBatteryPercent
                        ? palette.highlight : palette.windowText
             }
 

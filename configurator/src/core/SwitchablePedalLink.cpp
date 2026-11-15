@@ -13,8 +13,8 @@ bool SwitchablePedalLink::setLink(PedalLink* link) {
                             &PedalLink::lineReceived);
   connections_[2] = connect(link_, &PedalLink::errorOccurred, this,
                             &PedalLink::errorOccurred);
-  connections_[3] = connect(link_, &PedalLink::writeProgress, this,
-                            &PedalLink::writeProgress);
+  connections_[3] = connect(link_, &PedalLink::transferProgress, this,
+                            &PedalLink::transferProgress);
   return true;
 }
 

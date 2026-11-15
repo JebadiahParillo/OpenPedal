@@ -119,7 +119,7 @@ configurator/build/MacroPedalConfigurator.exe
 
    The Configurator remembers the choice and the port.
 2. The status panel shows the connection, the battery level (refreshed
-   every minute), the Active Profile and the firmware version. A Controller
+   every 5 minutes), the Active Profile and the firmware version. A Controller
    that speaks another protocol version is not read; the panel says which
    one to update.
 3. Pick a Profile, then choose the modifiers and key for its Tap.
@@ -190,8 +190,8 @@ picker, so one broken file never hides the other games.
   seconds (a sleeping or distant Pedal, say), or a Controller that hasn't
   answered a command within 5 seconds, is closed with a message saying
   so. Over Bluetooth the 5 seconds start again whenever a chunk of a long
-  command is acknowledged, so a large save at the default MTU never times
-  out while it is still moving.
+  command is acknowledged or a chunk of its reply arrives, so a large save
+  or read at the default MTU never times out while it is still moving.
 - On battery the Controller can Sleep in the middle of a session (the Idle
   Timeout counts Pedal presses, not configuration). The link drops, the
   app shows it as disconnected and keeps any unsaved edits; press the Pedal

@@ -51,7 +51,7 @@ class SwitchableLinkTest : public QObject {
     FakePedalLink usb;
     SwitchablePedalLink link;
     link.setLink(&usb);
-    QSignalSpy progress(&link, &PedalLink::writeProgress);
+    QSignalSpy progress(&link, &PedalLink::transferProgress);
     QSignalSpy errors(&link, &PedalLink::errorOccurred);
 
     link.open();

@@ -1,7 +1,9 @@
 // The Configurator core against the real Controller core over an in-memory
 // BLE link: the Configurator's chunk framing against the Controller's own
 // (ChunkFramer), end to end, at the default and the largest MTU, including
-// the link dropping part-way through a command or a reply.
+// the link dropping part-way through a command or a reply. The session's
+// timer is run by hand and never runs out: a test that waits on it would
+// fail on the wait instead.
 #include <QSignalSpy>
 #include <QTest>
 
@@ -9,6 +11,7 @@
 #include "Battery.h"
 #include "BleControllerLink.h"
 #include "Config.h"
+#include "FakeSessionTimer.h"
 #include "PedalSession.h"
 
 using namespace macropedal;
@@ -74,7 +77,8 @@ class BleParityTest : public QObject {
     QFETCH(int, chunkSize);
     BleControllerLink pedal;
     pedal.chunkSize = chunkSize;
-    PedalSession session(pedal);
+    FakeSessionTimer sessionTimer;
+    PedalSession session(pedal, sessionTimer);
 
     QVERIFY(connectAndRead(session));
     QCOMPARE(session.profileNames(), QStringList({"Default"}));
@@ -93,7 +97,8 @@ class BleParityTest : public QObject {
   void theStatusShowsTheControllersBatteryLevel() {
     BleControllerLink pedal;
     pedal.controller.batteryMeasured(3900);
-    PedalSession session(pedal);
+    FakeSessionTimer sessionTimer;
+    PedalSession session(pedal, sessionTimer);
 
     QVERIFY(connectAndRead(session));
 
@@ -113,7 +118,8 @@ class BleParityTest : public QObject {
     pedal.chunkSize = chunkSize;
     QCOMPARE(QByteArray::fromStdString(pedal.controller.execute(putCommand(largeConfig()))),
              QByteArray("OK"));
-    PedalSession editor(pedal);
+    FakeSessionTimer editorTimer;
+    PedalSession editor(pedal, editorTimer);
     QVERIFY(connectAndRead(editor));
     QVERIFY(editor.config() == largeConfig());
 
@@ -123,7 +129,8 @@ class BleParityTest : public QObject {
     if (chunkSize == 20) QVERIFY(pedal.commandChunks > 100);  // many chunks
     editor.disconnectFromPedal();
 
-    PedalSession reader(pedal);
+    FakeSessionTimer readerTimer;
+    PedalSession reader(pedal, readerTimer);
     QVERIFY(connectAndRead(reader));
     QCOMPARE(reader.gameMatch(23), QString("last.exe"));
     QVERIFY(reader.config() == editor.config());
@@ -133,7 +140,8 @@ class BleParityTest : public QObject {
     BleControllerLink pedal;
     QCOMPARE(QByteArray::fromStdString(pedal.controller.execute(putCommand(largeConfig()))),
              QByteArray("OK"));
-    PedalSession session(pedal);
+    FakeSessionTimer sessionTimer;
+    PedalSession session(pedal, sessionTimer);
     QVERIFY(connectAndRead(session));
     QVERIFY(session.setTapShortcut(0, PedalSession::Win, kKeyK));
     const std::string before = pedal.controller.execute("GET CONFIG");
@@ -163,7 +171,8 @@ class BleParityTest : public QObject {
     BleControllerLink pedal;
     QCOMPARE(QByteArray::fromStdString(pedal.controller.execute(putCommand(largeConfig()))),
              QByteArray("OK"));
-    PedalSession session(pedal);
+    FakeSessionTimer sessionTimer;
+    PedalSession session(pedal, sessionTimer);
 
     // The reply to GET CONFIG is cut off part-way.
     pedal.dropAfterReplyChunks = 10;
@@ -179,7 +188,8 @@ class BleParityTest : public QObject {
 
   void aPedalThatSleepsMidEditKeepsTheEdits() {
     BleControllerLink pedal;
-    PedalSession session(pedal);
+    FakeSessionTimer sessionTimer;
+    PedalSession session(pedal, sessionTimer);
     QVERIFY(connectAndRead(session));
     QVERIFY(session.setTapShortcut(0, PedalSession::Shift, kKeyF13));
 

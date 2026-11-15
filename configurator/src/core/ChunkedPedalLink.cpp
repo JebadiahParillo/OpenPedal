@@ -32,7 +32,7 @@ void ChunkedPedalLink::sendLine(const QByteArray& line) {
 void ChunkedPedalLink::chunkWritten() {
   if (!writing_) return;  // late, from a link that has since closed
   writing_ = false;
-  emit writeProgress();
+  emit transferProgress();
   writeNext();
 }
 
@@ -43,6 +43,8 @@ void ChunkedPedalLink::writeNext() {
 }
 
 void ChunkedPedalLink::chunkReceived(const QByteArray& chunk) {
+  if (state() != State::Open) return;
+  emit transferProgress();  // a long reply is still arriving
   if (state() != State::Open) return;
   for (char byte : chunk) {
     // Time is not used: a reply that stalls is handled by the session's

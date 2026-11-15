@@ -50,8 +50,8 @@ class PedalSession : public QObject {
   // How long a link may take to open (a BLE scan and connection included)
   // before the session gives up: a sleeping or distant Pedal never answers.
   static constexpr int kOpenTimeoutMs = 30000;
-  // How long to wait for a reply once the command, or the last part of it
-  // the link reported writing, has gone out.
+  // How long to wait for a reply once the command has gone out, counted
+  // from the last part of the command or reply the link reported moving.
   static constexpr int kReplyTimeoutMs = 5000;
 
   // Waits on a real timer.
@@ -142,7 +142,7 @@ class PedalSession : public QObject {
   // Takes the battery and Active Profile from an "OK STATUS" reply; false
   // if the reply isn't one.
   bool applyStatus(const QByteArray& reply);
-  void onWriteProgress();
+  void onTransferProgress();
   void onTimerExpired();
   void setStatus(const QString& firmwareVersion, int battery);
   void setProtocolWarning(const QString& warning);
