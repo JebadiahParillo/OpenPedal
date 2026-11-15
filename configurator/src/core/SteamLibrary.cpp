@@ -152,22 +152,33 @@ class Scanner {
   }
 
  private:
+  using Words = QList<QLatin1String>;
+
+  // The named top-level block of a KeyValues file, or nothing if the file is
+  // missing, malformed or has no such block.
+  std::optional<KeyValue> readBlock(const QString& path, const QString& name) const {
+    const std::optional<QByteArray> text = files_.readFile(path);
+    const std::optional<KeyValue> document =
+        text ? KeyValueParser(*text).parse() : std::nullopt;
+    const KeyValue* block = document ? document->find(name) : nullptr;
+    if (!block || !block->isBlock) return std::nullopt;
+    return *block;
+  }
+
   // Every library folder: the Steam folder itself, then those listed in
   // steamapps/libraryfolders.vdf, each once.
   QStringList libraryFolders(const QString& steamRoot) {
     QStringList libraries{steamRoot};
     const QString listPath = steamRoot + QStringLiteral("/steamapps/libraryfolders.vdf");
-    const std::optional<QByteArray> text = files_.readFile(listPath);
-    if (!text) return libraries;  // only the Steam folder, then
-    const std::optional<KeyValue> document = KeyValueParser(*text).parse();
-    const KeyValue* list = document ? document->find(QStringLiteral("libraryfolders")) : nullptr;
-    if (!list || !list->isBlock) {
+    if (!files_.readFile(listPath)) return libraries;  // only the Steam folder, then
+    const std::optional<KeyValue> list = readBlock(listPath, QStringLiteral("libraryfolders"));
+    if (!list) {
       problem(tr("Could not read the list of Steam library folders, %1.").arg(listPath));
       return libraries;
     }
     for (const KeyValue& library : list->children) {
-      // Current Steam: "0" { "path" "D:\SteamLibrary" ... }. Before mid-2021:
-      // "1" "D:\SteamLibrary", beside other keys that aren't numbered.
+      // Current Steam: "0" { "path" "D:\\SteamLibrary" ... }. Before mid-2021:
+      // "1" "D:\\SteamLibrary", beside other keys that aren't numbered.
       bool numbered = false;
       library.key.toInt(&numbered);
       const QString path = library.isBlock ? library.string(QStringLiteral("path"))
@@ -188,7 +199,7 @@ class Scanner {
       return;
     }
     for (const FileSystem::Entry& entry : files_.list(steamapps)) {
-      if (!entry.isDirectory && entry.name.startsWith(QLatin1String("appmanifest_")) &&
+      if (!entry.isDirectory && entry.name.startsWith(QLatin1String("appmanifest_"), Qt::CaseInsensitive) &&
           entry.name.endsWith(QLatin1String(".acf"), Qt::CaseInsensitive))
         readManifest(steamapps, entry.name);
     }
@@ -198,12 +209,9 @@ class Scanner {
   // "installdir" "<folder in steamapps/common>" ... }.
   void readManifest(const QString& steamapps, const QString& fileName) {
     const QString path = steamapps + '/' + fileName;
-    const std::optional<QByteArray> text = files_.readFile(path);
-    const std::optional<KeyValue> document =
-        text ? KeyValueParser(*text).parse() : std::nullopt;
-    const KeyValue* app = document ? document->find(QStringLiteral("AppState")) : nullptr;
+    const std::optional<KeyValue> app = readBlock(path, QStringLiteral("AppState"));
     const QString installDir = app ? app->string(QStringLiteral("installdir")) : QString();
-    if (!app || !app->isBlock || !isPlainFolderName(installDir)) {
+    if (!app || !isPlainFolderName(installDir)) {
       problem(tr("Skipped a Steam game whose details could not be read, %1.").arg(path));
       return;
     }
@@ -227,8 +235,21 @@ class Scanner {
   // name them, so this searches the install folder (see the README, "How
   // the game picker finds executables").
   QStringList findExecutables(const QString& folder, const QStringList& gameNames) const {
+    // A word that marks helper programs doesn't count for a game named with
+    // it (UnityCrashHandler64.exe is a crash reporter, CrashBandicoot.exe isn't).
+    QString gameText;
+    for (const QString& name : gameNames) gameText += squeeze(name) + '|';
+    const auto notInGameName = [&](const Words& words) {
+      Words result;
+      for (QLatin1String word : words)
+        if (!gameText.contains(squeeze(word))) result.append(word);
+      return result;
+    };
+    const Words helpers = notInGameName(helperPrograms());
+    const Words sides = notInGameName(sidePrograms());
+
     QList<Candidate> candidates;
-    collectExecutables(folder, 0, candidates);
+    collectExecutables(folder, 0, helpers, sides, candidates);
     const QStringList keys = nameKeys(gameNames);
     for (Candidate& candidate : candidates)
       candidate.namedLikeTheGame = isNamedLike(candidate.name.chopped(4), keys);
@@ -297,15 +318,16 @@ class Scanner {
     return false;
   }
 
-  void collectExecutables(const QString& folder, int depth, QList<Candidate>& found) const {
+  void collectExecutables(const QString& folder, int depth, const Words& helpers,
+                          const Words& sides, QList<Candidate>& found) const {
     for (const FileSystem::Entry& entry : files_.list(folder)) {
       if (entry.isDirectory) {
-        if (depth < kMaxFolderDepth && !nameHasAnyOf(entry.name, kSkippedFolders, true))
-          collectExecutables(folder + '/' + entry.name, depth + 1, found);
+        if (depth < kMaxFolderDepth && !isAnyOf(entry.name, skippedFolders()))
+          collectExecutables(folder + '/' + entry.name, depth + 1, helpers, sides, found);
       } else if (entry.name.endsWith(QLatin1String(".exe"), Qt::CaseInsensitive)) {
         const QString base = entry.name.chopped(4);
-        if (!nameHasAnyOf(base, kHelperParts, false))
-          found.append({entry.name, entry.size, nameHasAnyOf(base, kSideProgramParts, false)});
+        if (!containsAnyOf(base, helpers))
+          found.append({entry.name, entry.size, containsAnyOf(base, sides)});
       }
     }
   }
@@ -313,32 +335,53 @@ class Scanner {
   // Executables up to this many folders below the install folder are found.
   // Unreal Engine games sit at <Project>/Binaries/Win64, three deep.
   static constexpr int kMaxFolderDepth = 4;
-  // Folders that hold only engine helpers, installers and anti-cheat.
-  static constexpr const char* kSkippedFolders[] = {
-      "_CommonRedist", "CommonRedist", "Redist", "Redistributables", "__Installer",
-      "Installer", "Installers", "DirectX", "DotNet", "vcredist", "EasyAntiCheat",
-      "BattlEye", "Engine", nullptr};
-  // Programs that are never the game: installers, crash reporters,
-  // anti-cheat bootstraps and embedded browsers.
-  static constexpr const char* kHelperParts[] = {
-      "unins", "setup", "install", "redist", "prereq", "crash", "bugreport",
-      "sendrpt", "anticheat", "_eac", "battleye", "beservice",
-      "start_protected_game", "webhelper", "qtwebengineprocess", "cefprocess", nullptr};
-  // Programs that ship with a game but usually aren't what runs while it is
-  // played: offered, but after the rest.
-  static constexpr const char* kSideProgramParts[] = {
-      "launcher", "launchpad", "console", "uploader", "editor", "tool", "config",
-      "settings", "server", "benchmark", nullptr};
 
-  // Whether name contains any of the parts (or equals one, if whole).
-  static bool nameHasAnyOf(const QString& name, const char* const parts[], bool whole) {
-    for (int i = 0; parts[i]; ++i) {
-      const QLatin1String part(parts[i]);
-      if (whole ? name.compare(part, Qt::CaseInsensitive) == 0
-                : name.contains(part, Qt::CaseInsensitive))
-        return true;
-    }
-    return false;
+  // Folders that hold only engine helpers, installers and anti-cheat.
+  static const Words& skippedFolders() {
+    static const Words words{
+        QLatin1String("_CommonRedist"), QLatin1String("CommonRedist"),
+        QLatin1String("Redist"),        QLatin1String("Redistributables"),
+        QLatin1String("__Installer"),   QLatin1String("Installer"),
+        QLatin1String("Installers"),    QLatin1String("DirectX"),
+        QLatin1String("DotNet"),        QLatin1String("vcredist"),
+        QLatin1String("EasyAntiCheat"), QLatin1String("BattlEye"),
+        QLatin1String("Engine")};
+    return words;
+  }
+  // Parts of the names of programs that are never the game: installers,
+  // crash reporters, anti-cheat bootstraps and embedded browsers.
+  static const Words& helperPrograms() {
+    static const Words words{
+        QLatin1String("unins"),     QLatin1String("setup"),
+        QLatin1String("install"),   QLatin1String("redist"),
+        QLatin1String("prereq"),    QLatin1String("crash"),
+        QLatin1String("bugreport"), QLatin1String("sendrpt"),
+        QLatin1String("anticheat"), QLatin1String("_eac"),
+        QLatin1String("battleye"),  QLatin1String("beservice"),
+        QLatin1String("start_protected_game"), QLatin1String("webhelper"),
+        QLatin1String("qtwebengineprocess"),   QLatin1String("cefprocess")};
+    return words;
+  }
+  // Parts of the names of programs that ship with a game but usually aren't
+  // what runs while it is played: offered, but after the rest.
+  static const Words& sidePrograms() {
+    static const Words words{
+        QLatin1String("launcher"), QLatin1String("launchpad"), QLatin1String("console"),
+        QLatin1String("uploader"), QLatin1String("editor"),    QLatin1String("tool"),
+        QLatin1String("config"),   QLatin1String("settings"),  QLatin1String("server"),
+        QLatin1String("benchmark")};
+    return words;
+  }
+
+  static bool isAnyOf(const QString& name, const Words& words) {
+    return std::any_of(words.begin(), words.end(), [&](QLatin1String word) {
+      return name.compare(word, Qt::CaseInsensitive) == 0;
+    });
+  }
+  static bool containsAnyOf(const QString& name, const Words& words) {
+    return std::any_of(words.begin(), words.end(), [&](QLatin1String word) {
+      return name.contains(word, Qt::CaseInsensitive);
+    });
   }
 
   void problem(const QString& text) { scan_.problems.append(text); }

@@ -10,8 +10,9 @@ Dialog {
 
     required property GameLibrary library
 
-    // The game and executable picked (OK); read them in onAccepted.
-    readonly property var game: list.currentIndex >= 0 ? filtered[list.currentIndex] : null
+    // The game picked, and the executable it runs as (read it in onAccepted).
+    readonly property var game: list.currentIndex >= 0 && list.currentIndex < filtered.length
+                                ? filtered[list.currentIndex] : null
     readonly property string executable: executables.currentIndex >= 0 ? executables.currentText : ""
 
     // The games whose name contains the search text.
@@ -108,8 +109,8 @@ Dialog {
                 id: executables
                 Layout.fillWidth: true
                 // Best guess first; games can ship several (a launcher, a DX12 build).
+                // ComboBox starts each new list at its first entry.
                 model: picker.game ? picker.game.executables : []
-                onModelChanged: currentIndex = count > 0 ? 0 : -1
             }
         }
 

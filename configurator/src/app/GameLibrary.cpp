@@ -42,7 +42,6 @@ void GameLibrary::onScanned() {
   games_.clear();
   for (const SteamGame& game : scan.games)
     games_.append(QVariantMap{{QStringLiteral("name"), game.name},
-                              {QStringLiteral("appId"), game.appId},
                               {QStringLiteral("executables"), game.executables}});
   problems_ = scan.problems;
   emit gamesChanged();

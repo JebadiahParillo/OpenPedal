@@ -284,6 +284,17 @@ class PedalSessionTest : public QObject {
     QVERIFY(!session.hasUnsavedChanges());
   }
 
+  void choosingTheSameTapShortcutChangesNothing() {
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, twoProfiles());
+    QSignalSpy changed(&session, &PedalSession::configChanged);
+
+    QVERIFY(session.setTapShortcut(1, PedalSession::Alt, kKeyK));
+    QVERIFY(!session.hasUnsavedChanges());
+    QCOMPARE(changed.count(), 0);
+  }
+
   void aShortcutNeedsAKey() {
     FakePedalLink link;
     PedalSession session(link);

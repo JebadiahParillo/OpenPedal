@@ -15,7 +15,7 @@ class GameLibrary : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("Created by the app")
-  // The Steam games, as {name, appId, executables} maps sorted by name; each
+  // The Steam games, as {name, executables} maps sorted by name; each
   // game's executables are file names, best guess first.
   Q_PROPERTY(QVariantList games READ games NOTIFY gamesChanged)
   // What the last scan could not read, in words for people.

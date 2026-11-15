@@ -127,6 +127,9 @@ So the scan searches each install folder, up to four folders deep, for
    `__Installer`, `EasyAntiCheat`, `BattlEye` and Unreal's `Engine`.
 2. Launchers, consoles, editors, config tools, uploaders and servers are
    offered after the rest.
+
+   Neither rule uses a word that is part of the game's own name, so a game
+   called "Crash …" keeps its executable.
 3. Next come executables named like the game: its name, install folder or
    their initials (`hl2.exe` for Half-Life 2, `cs2.exe` for
    Counter-Strike 2), ignoring Unreal's `-Win64-Shipping` suffix.

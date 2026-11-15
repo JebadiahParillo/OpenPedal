@@ -180,6 +180,15 @@ class SteamLibraryTest : public QObject {
     QCOMPARE(scan.problems, QStringList());
   }
 
+  // Windows file names ignore case.
+  void readsManifestsWhateverTheirNamesCase() {
+    FakeFileSystem fs;
+    fs.addFile(kSteam + "/steamapps/AppManifest_7.ACF", manifest("7", "Upper Case", "Upper"));
+    fs.addFile(kSteam + "/steamapps/common/Upper/Upper.exe", 1000);
+
+    QCOMPARE(names(scanSteam(fs, kSteam)), QStringList{"Upper Case"});
+  }
+
   // Steam can leave a manifest behind while a game is (un)installing.
   void skipsAGameWhoseInstallFolderIsMissing() {
     FakeFileSystem fs;
@@ -309,6 +318,16 @@ class SteamLibraryTest : public QObject {
                        "90000000 __Installer/directx/redist/DXSETUP.exe",
                        "700000 unins000.exe"}
         << QStringList{"CivilizationVI.exe", "LaunchPad.exe"};
+    // Words that mark helper programs don't count when the game is named so.
+    QTest::newRow("a game named like a helper")
+        << QByteArray("Crash Team Rumble") << QByteArray("Crash Team Rumble")
+        << QStringList{"700000 CrashTeamRumble.exe", "1500000 UnityCrashHandler64.exe",
+                       "900000 ServerBrowser.exe"}
+        << QStringList{"CrashTeamRumble.exe", "UnityCrashHandler64.exe", "ServerBrowser.exe"};
+    QTest::newRow("a game named like a side program")
+        << QByteArray("Server Simulator") << QByteArray("ServerSim")
+        << QStringList{"700000 ServerSim.exe", "900000 Launcher.exe"}
+        << QStringList{"ServerSim.exe", "Launcher.exe"};
     QTest::newRow("same name in two folders")
         << QByteArray("Game") << QByteArray("Game")
         << QStringList{"2000 Game.exe", "3000 bin/game.exe"}

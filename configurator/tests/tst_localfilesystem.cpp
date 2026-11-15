@@ -2,6 +2,7 @@
 // to end through the Steam library scan.
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -12,11 +13,11 @@ class LocalFileSystemTest : public QObject {
   Q_OBJECT
 
  private:
-  static void write(const QString& path, const QByteArray& contents) {
-    QVERIFY(QDir().mkpath(QFileInfo(path).path()));
+  // Writes a fixture file and its folders; false if it couldn't.
+  static bool write(const QString& path, const QByteArray& contents) {
     QFile file(path);
-    QVERIFY(file.open(QIODevice::WriteOnly));
-    file.write(contents);
+    return QDir().mkpath(QFileInfo(path).path()) && file.open(QIODevice::WriteOnly) &&
+           file.write(contents) == contents.size();
   }
 
  private slots:
@@ -27,15 +28,15 @@ class LocalFileSystemTest : public QObject {
     const QString library = dir.filePath("Second Library");
     QByteArray libraryPath = QDir::toNativeSeparators(library).toUtf8();
     libraryPath.replace("\\", "\\\\");
-    write(steam + "/steamapps/libraryfolders.vdf",
+    QVERIFY(write(steam + "/steamapps/libraryfolders.vdf",
           "\"libraryfolders\"\n{\n\t\"0\"\n\t{\n\t\t\"path\"\t\t\"" + libraryPath +
-              "\"\n\t}\n}\n");
-    write(library + "/steamapps/appmanifest_945360.acf",
+              "\"\n\t}\n}\n"));
+    QVERIFY(write(library + "/steamapps/appmanifest_945360.acf",
           "\"AppState\"\n{\n\t\"appid\"\t\t\"945360\"\n\t\"name\"\t\t\"Among Us\"\n"
-          "\t\"installdir\"\t\t\"Among Us\"\n}\n");
-    write(library + "/steamapps/common/Among Us/Among Us.exe", QByteArray(2000, 'x'));
-    write(library + "/steamapps/common/Among Us/UnityCrashHandler64.exe", "x");
-    write(library + "/steamapps/common/Among Us/Tools/Small.exe", QByteArray(10, 'x'));
+          "\t\"installdir\"\t\t\"Among Us\"\n}\n"));
+    QVERIFY(write(library + "/steamapps/common/Among Us/Among Us.exe", QByteArray(2000, 'x')));
+    QVERIFY(write(library + "/steamapps/common/Among Us/UnityCrashHandler64.exe", "x"));
+    QVERIFY(write(library + "/steamapps/common/Among Us/Tools/Small.exe", QByteArray(10, 'x')));
 
     const SteamScan scan = scanSteam(LocalFileSystem(), steam);
 
