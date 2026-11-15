@@ -4,6 +4,8 @@
 
 #include <QtQml/qqmlregistration.h>
 
+#include "BluetoothLink.h"
+#include "PedalConnection.h"
 #include "PedalSession.h"
 #include "UsbSerialLink.h"
 
@@ -18,5 +20,19 @@ struct UsbSerialLinkForeign {
   Q_GADGET
   QML_FOREIGN(UsbSerialLink)
   QML_NAMED_ELEMENT(UsbSerialLink)
+  QML_UNCREATABLE("Created by the app")
+};
+
+struct BluetoothLinkForeign {
+  Q_GADGET
+  QML_FOREIGN(BluetoothLink)
+  QML_NAMED_ELEMENT(BluetoothLink)
+  QML_UNCREATABLE("Created by the app")
+};
+
+struct PedalConnectionForeign {
+  Q_GADGET
+  QML_FOREIGN(PedalConnection)
+  QML_NAMED_ELEMENT(PedalConnection)
   QML_UNCREATABLE("Created by the app")
 };

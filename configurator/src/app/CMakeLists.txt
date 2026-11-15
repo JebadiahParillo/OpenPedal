@@ -3,6 +3,9 @@ qt_add_executable(MacroPedalConfigurator
     QmlTypes.h
     UsbSerialLink.h
     UsbSerialLink.cpp
+    BluetoothLink.h
+    BluetoothLink.cpp
+    PedalConnection.h
     LocalFileSystem.h
     LocalFileSystem.cpp
     GameLibrary.h
@@ -14,6 +17,7 @@ qt_add_qml_module(MacroPedalConfigurator
     QML_FILES
         Main.qml
         ConnectionBar.qml
+        StatusPanel.qml
         ProfileList.qml
         TapShortcutEditor.qml
         GameMatchEditor.qml
@@ -27,5 +31,6 @@ target_link_libraries(MacroPedalConfigurator PRIVATE
     Qt6::Quick
     Qt6::QuickControls2
     Qt6::SerialPort
+    Qt6::Bluetooth
     Qt6::Concurrent
 )

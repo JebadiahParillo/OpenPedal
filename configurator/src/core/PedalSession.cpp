@@ -41,11 +41,25 @@ QString errorMessage(const QByteArray& reply) {
 }  // namespace
 
 PedalSession::PedalSession(PedalLink& link, QObject* parent)
-    : QObject(parent), link_(link) {
+    : PedalSession(link, std::make_unique<QtSessionTimer>(), nullptr, parent) {}
+
+PedalSession::PedalSession(PedalLink& link, SessionTimer& timer, QObject* parent)
+    : PedalSession(link, nullptr, &timer, parent) {}
+
+PedalSession::PedalSession(PedalLink& link, std::unique_ptr<SessionTimer> ownTimer,
+                           SessionTimer* timer, QObject* parent)
+    : QObject(parent),
+      link_(link),
+      ownTimer_(std::move(ownTimer)),
+      timer_(timer ? *timer : *ownTimer_) {
   connect(&link_, &PedalLink::stateChanged, this, &PedalSession::onLinkStateChanged);
   connect(&link_, &PedalLink::lineReceived, this, &PedalSession::onLine);
   connect(&link_, &PedalLink::errorOccurred, this, &PedalSession::onLinkError);
+  connect(&link_, &PedalLink::writeProgress, this, &PedalSession::onWriteProgress);
+  connect(&timer_, &SessionTimer::expired, this, &PedalSession::onTimerExpired);
 }
+
+PedalSession::~PedalSession() = default;
 
 QStringList PedalSession::profileNames() const {
   QStringList names;
@@ -62,6 +76,7 @@ void PedalSession::connectToPedal() {
   if (state_ != State::Disconnected) return;
   setError({});
   setState(State::Connecting);
+  timer_.start(kOpenTimeoutMs);
   link_.open();
   // A link that could not even start opening stays closed.
   if (link_.state() == PedalLink::State::Closed) linkLost();
@@ -92,23 +107,43 @@ void PedalSession::save() {
 }
 
 void PedalSession::onStatusBeforeSave(const QByteArray& reply) {
-  bool ok = false;
-  const int active = field(reply, "active").toInt(&ok);
-  if (!reply.startsWith("OK STATUS ") || !ok || active < 0 ||
-      active >= static_cast<int>(config_.profiles.size())) {
+  if (!applyStatus(reply)) {
     setError(tr("Could not save: the Controller answered the status check "
                 "with: %1").arg(errorMessage(reply)));
     setState(State::Ready);
     return;
   }
-  if (active != config_.activeProfile) {
-    config_.activeProfile = static_cast<uint8_t>(active);
-    emit configChanged();
-  }
   const std::vector<uint8_t> bytes = encodeConfig(config_);
   send("PUT CONFIG " +
            QByteArray::fromStdString(base64Encode(bytes.data(), bytes.size())),
        [this](const QByteArray& reply) { onSaved(reply); });
+}
+
+void PedalSession::refreshStatus() {
+  if (state_ != State::Ready || awaitingReply_) return;
+  send("STATUS", [this](const QByteArray& reply) { onStatus(reply); });
+}
+
+void PedalSession::onStatus(const QByteArray& reply) { applyStatus(reply); }
+
+bool PedalSession::applyStatus(const QByteArray& reply) {
+  bool ok = false;
+  const int active = field(reply, "active").toInt(&ok);
+  if (!reply.startsWith("OK STATUS ") || !ok || active < 0 ||
+      active >= static_cast<int>(config_.profiles.size()))
+    return false;
+  // The Active Profile is the Controller's to choose (a Profile Cycle may
+  // have changed it); following it is not an edit.
+  if (active != config_.activeProfile) {
+    config_.activeProfile = static_cast<uint8_t>(active);
+    read_.activeProfile = config_.activeProfile;
+    emit configChanged();
+  }
+  const int battery = field(reply, "battery").toInt(&ok);
+  const QByteArray firmware = field(reply, "firmware");
+  setStatus(firmware.isEmpty() ? firmwareVersion_ : QString::fromUtf8(firmware),
+            ok && battery >= 0 && battery <= 100 ? battery : -1);
+  return true;
 }
 
 // --- Commands --------------------------------------------------------------
@@ -122,6 +157,7 @@ void PedalSession::send(const QByteArray& line, ReplyHandler onReply) {
 void PedalSession::sendNext() {
   if (awaitingReply_ || queue_.isEmpty()) return;
   awaitingReply_ = true;
+  timer_.start(kReplyTimeoutMs);
   link_.sendLine(queue_.head().line);
 }
 
@@ -130,6 +166,7 @@ void PedalSession::onLine(const QByteArray& line) {
   if (!awaitingReply_) return;       // nothing asked for it
   const Command command = queue_.dequeue();
   awaitingReply_ = false;
+  timer_.stop();
   command.onReply(line);
   sendNext();
 }
@@ -145,9 +182,30 @@ void PedalSession::onLinkStateChanged(PedalLink::State state) {
 
 void PedalSession::onLinkError(const QString& message) { linkError_ = message; }
 
+// A slow link is still getting the command across: the wait starts over.
+void PedalSession::onWriteProgress() {
+  if (awaitingReply_) timer_.start(kReplyTimeoutMs);
+}
+
+// The link took too long to open, or the Controller to answer. Either way
+// it is not coming back by itself; giving up keeps the app responsive.
+void PedalSession::onTimerExpired() {
+  if (state_ == State::Disconnected) return;
+  if (awaitingReply_) {
+    fail(tr("The Controller did not answer, so the Configurator disconnected. "
+            "On battery, it may have gone to sleep."));
+  } else {
+    fail(tr("Could not reach the Controller. On battery, it may be asleep: "
+            "press the Pedal to wake it, then connect again. It may also be "
+            "out of range."));
+  }
+}
+
 void PedalSession::linkLost() {
   queue_.clear();
   awaitingReply_ = false;
+  timer_.stop();
+  setStatus({}, -1);
   const State was = state_;
   setState(State::Disconnected);
   if (closing_ || was == State::Disconnected) return;
@@ -174,14 +232,20 @@ void PedalSession::onVersion(const QByteArray& reply) {
     return;
   }
   const QByteArray protocol = field(reply, "protocol");
+  const QString firmware = QString::fromUtf8(field(reply, "firmware"));
   if (protocol != QByteArray::number(macropedal::kProtocolVersion)) {
-    fail(tr("The Controller speaks protocol %1, but this Configurator speaks "
-            "protocol %2. Update the one that is older.")
-             .arg(QString::fromUtf8(protocol))
-             .arg(macropedal::kProtocolVersion));
+    const QString warning =
+        tr("The Controller (firmware %1) speaks protocol %2, but this "
+           "Configurator speaks protocol %3. Update the one that is older.")
+            .arg(firmware.isEmpty() ? tr("unknown") : firmware,
+                 QString::fromUtf8(protocol))
+            .arg(macropedal::kProtocolVersion);
+    setProtocolWarning(warning);
+    fail(warning);
     return;
   }
-  firmwareVersion_ = QString::fromUtf8(field(reply, "firmware"));
+  setProtocolWarning({});
+  setStatus(firmware, -1);
   setError({});
   readConfig();
 }
@@ -224,6 +288,13 @@ void PedalSession::onConfig(const QByteArray& reply) {
   read_ = config;
   loaded_ = true;
   emit configChanged();
+  // The battery level comes with the status; a Controller that can't give
+  // it can still be edited.
+  send("STATUS", [this](const QByteArray& reply) { onStatusAfterRead(reply); });
+}
+
+void PedalSession::onStatusAfterRead(const QByteArray& reply) {
+  applyStatus(reply);
   setState(State::Ready);
 }
 
@@ -335,6 +406,19 @@ void PedalSession::setState(State state) {
   if (state == state_) return;
   state_ = state;
   emit stateChanged();
+}
+
+void PedalSession::setStatus(const QString& firmwareVersion, int battery) {
+  if (firmwareVersion == firmwareVersion_ && battery == battery_) return;
+  firmwareVersion_ = firmwareVersion;
+  battery_ = battery;
+  emit statusChanged();
+}
+
+void PedalSession::setProtocolWarning(const QString& warning) {
+  if (warning == protocolWarning_) return;
+  protocolWarning_ = warning;
+  emit statusChanged();
 }
 
 void PedalSession::setError(const QString& error) {

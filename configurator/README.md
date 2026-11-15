@@ -1,19 +1,20 @@
 # Configurator
 
 The Qt 6 (C++ and QML) desktop app that edits the Profiles stored on the
-Controller. It connects over USB, lists the Profiles, and edits each
-Profile's Tap Shortcut (any of Ctrl, Shift, Alt and Win plus one key) and
-Game Match (picked from the installed Steam games, or browsed for).
-Bluetooth, the full Profile editor, the tray icon and automatic switching
-come in later tickets.
+Controller. It connects over Bluetooth (or USB as the fallback), shows the
+Pedal's status (connection, battery, Active Profile and firmware version),
+lists the Profiles, and edits each Profile's Tap Shortcut (any of Ctrl,
+Shift, Alt and Win plus one key) and Game Match (picked from the installed
+Steam games, or browsed for). The full Profile editor, the tray icon and
+automatic switching come in later tickets.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `src/core/` | The **Configurator core**: no QML and no OS calls. `PedalSession` connects, checks the protocol version, reads, edits and writes the configuration. `PedalLink` is the port it talks through. `KeyNames` names the Shortcut keys. `SteamLibrary` scans the Steam libraries for installed games and their executables, through the Filesystem root port, `FileSystem`. |
-| `../firmware/MacroPedal/src/core/Config.*`, `Base64.*` | The configuration document's codec and validator. They're compiled in from the firmware, so the Configurator encodes and validates exactly as the Controller does. |
-| `src/app/` | The app: `UsbSerialLink` (the Pedal link over USB serial), `LocalFileSystem` (the Filesystem root over the real disk), `GameLibrary` (runs the Steam scan off the UI thread) and the QML UI. |
+| `src/core/` | The **Configurator core**: no QML and no OS calls. `PedalSession` connects, checks the protocol version, reads, edits and writes the configuration, follows the status (battery, Active Profile) and gives up on a link that doesn't open or answer in time, on a `SessionTimer`. `PedalLink` is the port it talks through. `ChunkedPedalLink` is the BLE message framing (length-prefixed messages in MTU-sized chunks) for a GATT adapter to build on, and `SwitchablePedalLink` passes through to whichever link (Bluetooth or USB) is chosen. `KeyNames` names the Shortcut keys. `SteamLibrary` scans the Steam libraries for installed games and their executables, through the Filesystem root port, `FileSystem`. |
+| `../firmware/MacroPedal/src/core/Config.*`, `Base64.*`, `ChunkFramer.*` | The configuration document's codec and validator, and the BLE chunk framing. They're compiled in from the firmware, so the Configurator encodes, validates and frames exactly as the Controller does. |
+| `src/app/` | The app: `BluetoothLink` (the Pedal link over Bluetooth LE, on Qt Bluetooth), `UsbSerialLink` (the Pedal link over USB serial), `PedalConnection` (which of the two is used), `LocalFileSystem` (the Filesystem root over the real disk), `GameLibrary` (runs the Steam scan off the UI thread) and the QML UI. |
 | `tests/` | Qt Test suites at the Configurator core's seam (see below). |
 
 The protocol itself is described in
@@ -21,8 +22,14 @@ The protocol itself is described in
 
 ## Prerequisites (Windows)
 
-- Qt 6.8 or newer with Qt Quick, Qt Quick Controls and **Qt Serial Port**
-  (in the Qt Maintenance Tool, Qt Serial Port is under *Additional Libraries*)
+- Qt 6.8 or newer with Qt Quick, Qt Quick Controls, **Qt Serial Port** and
+  **Qt Bluetooth** (in the Qt Maintenance Tool, both are under *Additional
+  Libraries*)
+- **For Bluetooth, an MSVC kit.** Qt's Windows Bluetooth backend (WinRT)
+  is only in the MSVC builds of Qt. The MinGW and llvm-mingw builds of Qt
+  Bluetooth are stubs that find no devices: the Configurator still builds
+  and runs with them, but offers USB only and says why. Building with an
+  MSVC kit needs Visual Studio or its Build Tools (the C++ workload).
 - The compiler that kit was built with, plus CMake and Ninja; the Qt installer
   puts all three under `C:\Qt\Tools`. Kits and compilers must match:
 
@@ -65,9 +72,20 @@ ctest --test-dir configurator/build --output-on-failure
 
 The suites:
 
-- `tst_pedalsession` tests the core against a scripted fake Pedal link. It
-  covers what the core sends, `#` diagnostic lines, protocol version checks,
-  rejected and unsaved saves, and the link dropping mid-edit or mid-save.
+- `tst_pedalsession` tests the core against a scripted fake Pedal link and
+  a hand-run timer. It covers what the core sends, `#` diagnostic lines,
+  protocol version checks and the incompatibility warning, the status
+  (battery, firmware, Active Profile), rejected and unsaved saves, the link
+  dropping mid-edit or mid-save, and giving up on a link that never opens
+  or a Controller that stops answering.
+- `tst_chunkedlink` tests the BLE message framing against a fake GATT
+  channel: chunking at the MTU, one write in flight at a time, reassembly
+  across chunk boundaries, and dropping half a message when the link drops.
+- `tst_bleparity` tests the core against the real Controller core over
+  that framing at both ends (the Controller's own `ChunkFramer`), at MTU 23
+  and 247, with a configuration hundreds of chunks long, and with the link
+  cut part-way through a command or a reply.
+- `tst_switchablelink` covers choosing Bluetooth or USB.
 - `tst_controllerparity` tests the core against the **real Controller core**
   (`firmware/MacroPedal/src/core/*.cpp`), through an in-memory link framed
   like USB serial. It writes Tap Shortcuts with every modifier combination,
@@ -91,9 +109,19 @@ Each suite is also a standalone program; for example, run
 configurator/build/MacroPedalConfigurator.exe
 ```
 
-1. Plug the Controller in over USB.
-2. Pick its serial port (use **Refresh** if it isn't listed yet) and click
-   **Connect**. The Configurator remembers the port.
+1. Over Bluetooth: pair the Pedal in Windows' Bluetooth settings first (it
+   is a Bluetooth keyboard, named MacroPedal), and press it to wake it.
+   Choose **Bluetooth** and click **Connect**. The first connection searches
+   for the Pedal for up to 10 seconds; later ones go straight to it.
+
+   Over USB: plug the Controller in, choose **USB**, pick its serial port
+   (use **Refresh** if it isn't listed yet) and click **Connect**.
+
+   The Configurator remembers the choice and the port.
+2. The status panel shows the connection, the battery level (refreshed
+   every minute), the Active Profile and the firmware version. A Controller
+   that speaks another protocol version is not read; the panel says which
+   one to update.
 3. Pick a Profile, then choose the modifiers and key for its Tap.
 4. To tie the Profile to a game, click **Choose game…** and pick it from the
    installed Steam games (check **Runs as** if the game has several
@@ -155,9 +183,21 @@ picker, so one broken file never hides the other games.
 - The editor offers Ctrl, Shift, Alt and Win. A Shortcut read from the
   Controller with a right-hand modifier (such as Right Ctrl) shows it as the
   plain modifier and keeps it on the right while it stays ticked.
-- There is no reply timeout yet. If a port never answers (the wrong COM
-  port, say), click **Disconnect**. Ticket 11 adds the link and status
-  handling for that.
+
+## Connection handling
+
+- The app never waits on the Pedal. A link that hasn't opened within 30
+  seconds (a sleeping or distant Pedal, say), or a Controller that hasn't
+  answered a command within 5 seconds, is closed with a message saying
+  so. Over Bluetooth the 5 seconds start again whenever a chunk of a long
+  command is acknowledged, so a large save at the default MTU never times
+  out while it is still moving.
+- On battery the Controller can Sleep in the middle of a session (the Idle
+  Timeout counts Pedal presses, not configuration). The link drops, the
+  app shows it as disconnected and keeps any unsaved edits; press the Pedal
+  and click **Connect** again.
+- Over Bluetooth, each command chunk is written with response, so the
+  Controller's buffer can't overrun.
 
 Running the `.exe` outside that shell needs Qt's DLLs on `PATH`, or
 `windeployqt` (the installer ticket will bundle them).

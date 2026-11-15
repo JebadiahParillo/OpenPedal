@@ -6,19 +6,12 @@ ToolBar {
     id: bar
 
     required property PedalSession session
-    required property UsbSerialLink link
+    required property PedalConnection connection
+    required property BluetoothLink bluetoothLink
+    required property UsbSerialLink usbLink
 
     readonly property bool disconnected: session.state === PedalSession.Disconnected
-
-    function statusText() {
-        switch (session.state) {
-        case PedalSession.Connecting: return qsTr("Connecting…")
-        case PedalSession.Reading: return qsTr("Reading the configuration…")
-        case PedalSession.Ready: return qsTr("Connected · firmware %1").arg(session.firmwareVersion)
-        case PedalSession.Saving: return qsTr("Saving…")
-        }
-        return qsTr("Not connected")
-    }
+    readonly property bool overUsb: connection.transport === PedalConnection.Usb
 
     RowLayout {
         anchors.fill: parent
@@ -26,35 +19,59 @@ ToolBar {
         anchors.rightMargin: 8
 
         Label {
-            text: qsTr("USB port")
+            text: qsTr("Connect over")
+        }
+
+        ComboBox {
+            id: transport
+            enabled: bar.disconnected
+            textRole: "text"
+            valueRole: "value"
+            model: [
+                { text: qsTr("Bluetooth"), value: PedalConnection.Bluetooth },
+                { text: qsTr("USB"), value: PedalConnection.Usb }
+            ]
+            Component.onCompleted: currentIndex = indexOfValue(bar.connection.transport)
+            onActivated: bar.connection.transport = currentValue
+
+            Connections {
+                target: bar.connection
+                function onTransportChanged() {
+                    transport.currentIndex = transport.indexOfValue(bar.connection.transport)
+                }
+            }
         }
 
         ComboBox {
             id: ports
-            Layout.preferredWidth: 260
+            visible: bar.overUsb
+            Layout.preferredWidth: 240
             enabled: bar.disconnected
-            model: bar.link.availablePorts()
+            model: bar.usbLink.availablePorts()
             textRole: "label"
             valueRole: "portName"
-            Component.onCompleted: currentIndex = Math.max(0, indexOfValue(bar.link.portName))
-            onActivated: bar.link.portName = currentValue
+            Component.onCompleted: currentIndex = Math.max(0, indexOfValue(bar.usbLink.portName))
+            onActivated: bar.usbLink.portName = currentValue
         }
 
         ToolButton {
+            visible: bar.overUsb
             text: qsTr("Refresh")
             enabled: bar.disconnected
             onClicked: {
-                ports.model = bar.link.availablePorts()
-                ports.currentIndex = Math.max(0, ports.indexOfValue(bar.link.portName))
+                ports.model = bar.usbLink.availablePorts()
+                ports.currentIndex = Math.max(0, ports.indexOfValue(bar.usbLink.portName))
             }
         }
 
         Button {
             text: bar.disconnected ? qsTr("Connect") : qsTr("Disconnect")
-            enabled: bar.disconnected ? ports.count > 0 : true
+            enabled: !bar.disconnected
+                     || (bar.overUsb ? ports.count > 0 : bar.bluetoothLink.available)
             onClicked: {
                 if (bar.disconnected) {
-                    bar.link.portName = ports.currentValue
+                    if (bar.overUsb)
+                        bar.usbLink.portName = ports.currentValue
                     bar.session.connectToPedal()
                 } else {
                     bar.session.disconnectFromPedal()
@@ -62,10 +79,8 @@ ToolBar {
             }
         }
 
-        Label {
+        Item {
             Layout.fillWidth: true
-            text: bar.statusText()
-            elide: Text.ElideRight
         }
     }
 }

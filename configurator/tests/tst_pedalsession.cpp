@@ -6,6 +6,7 @@
 #include "Base64.h"
 #include "Config.h"
 #include "FakePedalLink.h"
+#include "FakeSessionTimer.h"
 #include "PedalSession.h"
 
 using namespace macropedal;
@@ -69,6 +70,9 @@ class PedalSessionTest : public QObject {
     link.receive("OK VERSION protocol=1 firmware=0.2.0");
     QCOMPARE(link.takeSent(), QByteArray("GET CONFIG"));
     link.receive("OK CONFIG " + base64(config));
+    QCOMPARE(link.takeSent(), QByteArray("STATUS"));
+    link.receive("OK STATUS active=" + QByteArray::number(config.activeProfile) +
+                 " profiles=2 battery=87 firmware=0.2.0");
     QCOMPARE(session.state(), PedalSession::State::Ready);
   }
 
@@ -353,8 +357,12 @@ class PedalSessionTest : public QObject {
     QCOMPARE(link.takeSent(), QByteArray("GET CONFIG"));
     link.receive("# MacroPedal ready");
     link.receive("OK CONFIG " + base64(twoProfiles()));
+    QCOMPARE(link.takeSent(), QByteArray("STATUS"));
+    link.receive("# Battery 3912 mV");
+    link.receive("OK STATUS active=1 profiles=2 battery=87 firmware=0.2.0");
 
     QCOMPARE(session.state(), PedalSession::State::Ready);
+    QCOMPARE(session.battery(), 87);
     QCOMPARE(session.profileNames().size(), 2);
   }
 
@@ -540,6 +548,215 @@ class PedalSessionTest : public QObject {
 
     QVERIFY(!session.hasUnsavedChanges());
     QCOMPARE(session.tapDescription(0), QString("Ctrl+Shift+M"));
+  }
+  // --- Status: battery, firmware, Active Profile ---------------------------
+
+  void connectingShowsTheBatteryAndFirmwareVersion() {
+    FakePedalLink link;
+    PedalSession session(link);
+    QCOMPARE(session.battery(), -1);  // unknown until connected
+
+    connectWith(link, session, twoProfiles());
+
+    QCOMPARE(session.battery(), 87);
+    QCOMPARE(session.firmwareVersion(), QString("0.2.0"));
+    QVERIFY(session.protocolWarning().isEmpty());
+  }
+
+  void aBatteryTheControllerHasNotMeasuredReadsAsUnknown() {
+    FakePedalLink link;
+    PedalSession session(link);
+    session.connectToPedal();
+    link.finishOpening();
+    link.takeSent();
+    link.receive("OK VERSION protocol=1 firmware=0.2.0");
+    link.takeSent();
+    link.receive("OK CONFIG " + base64(twoProfiles()));
+    QCOMPARE(link.takeSent(), QByteArray("STATUS"));
+
+    link.receive("OK STATUS active=1 profiles=2 battery=unknown firmware=0.2.0");
+
+    QCOMPARE(session.state(), PedalSession::State::Ready);
+    QCOMPARE(session.battery(), -1);
+  }
+
+  void aStatusTheControllerCannotGiveStillLetsTheProfilesBeEdited() {
+    FakePedalLink link;
+    PedalSession session(link);
+    session.connectToPedal();
+    link.finishOpening();
+    link.takeSent();
+    link.receive("OK VERSION protocol=1 firmware=0.2.0");
+    link.takeSent();
+    link.receive("OK CONFIG " + base64(twoProfiles()));
+    link.takeSent();
+
+    link.receive("ERR UNKNOWN_COMMAND STATUS");
+
+    QCOMPARE(session.state(), PedalSession::State::Ready);
+    QCOMPARE(session.battery(), -1);
+    QCOMPARE(session.activeProfile(), 1);
+  }
+
+  void refreshingTheStatusFollowsTheBatteryAndActiveProfile() {
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, twoProfiles());
+    QVERIFY(session.setTapShortcut(0, PedalSession::Win, kKeyK));
+
+    session.refreshStatus();
+    QCOMPARE(link.takeSent(), QByteArray("STATUS"));
+    // Since the read, the battery ran down and a Profile Cycle chose Profile 0.
+    link.receive("OK STATUS active=0 profiles=2 battery=41 firmware=0.2.0");
+
+    QCOMPARE(session.battery(), 41);
+    QCOMPARE(session.activeProfile(), 0);
+    QCOMPARE(session.state(), PedalSession::State::Ready);
+    QCOMPARE(session.tapDescription(0), QString("Win+K"));  // the edit stays
+    QVERIFY(session.hasUnsavedChanges());
+  }
+
+  void refreshingTheStatusWaitsForASaveToFinish() {
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, twoProfiles());
+    QVERIFY(session.setTapShortcut(0, PedalSession::Win, kKeyK));
+    session.save();
+    QCOMPARE(link.takeSent(), QByteArray("STATUS"));
+
+    session.refreshStatus();  // mid-save: nothing more is sent
+
+    QVERIFY(link.sent.isEmpty());
+    QCOMPARE(session.state(), PedalSession::State::Saving);
+  }
+
+  void refreshingTheStatusWhileDisconnectedSendsNothing() {
+    FakePedalLink link;
+    PedalSession session(link);
+
+    session.refreshStatus();
+
+    QVERIFY(link.sent.isEmpty());
+    QCOMPARE(session.state(), PedalSession::State::Disconnected);
+  }
+
+  void aDisconnectedPedalHasNoKnownBatteryOrFirmware() {
+    FakePedalLink link;
+    PedalSession session(link);
+    connectWith(link, session, twoProfiles());
+
+    link.drop();
+
+    QCOMPARE(session.battery(), -1);
+    QVERIFY(session.firmwareVersion().isEmpty());
+  }
+
+  void anIncompatibleControllerIsNamedInAWarningThatOutlastsTheConnection() {
+    FakePedalLink link;
+    PedalSession session(link);
+    session.connectToPedal();
+    link.finishOpening();
+    link.takeSent();
+
+    link.receive("OK VERSION protocol=2 firmware=1.0.0");
+
+    QCOMPARE(session.state(), PedalSession::State::Disconnected);
+    const QString warning = session.protocolWarning();
+    QVERIFY2(warning.contains("1.0.0"), qPrintable(warning));
+    QVERIFY2(warning.contains("protocol 2"), qPrintable(warning));
+    QVERIFY2(warning.contains("protocol 1"), qPrintable(warning));
+
+    // A compatible Controller clears it.
+    connectWith(link, session, twoProfiles());
+    QVERIFY(session.protocolWarning().isEmpty());
+  }
+
+  // --- Never hanging --------------------------------------------------------
+
+  void aControllerThatStopsAnsweringIsDisconnected() {
+    FakePedalLink link;
+    FakeSessionTimer timer;
+    PedalSession session(link, timer);
+    session.connectToPedal();
+    link.finishOpening();
+    QCOMPARE(link.takeSent(), QByteArray("VERSION"));
+    QCOMPARE(timer.interval, PedalSession::kReplyTimeoutMs);
+
+    QVERIFY(timer.expire());  // no reply in time
+
+    QCOMPARE(session.state(), PedalSession::State::Disconnected);
+    QCOMPARE(link.state(), PedalLink::State::Closed);
+    QVERIFY2(session.error().contains("did not answer"), qPrintable(session.error()));
+  }
+
+  void aSaveThatGetsNoAnswerLeavesTheEditUnsaved() {
+    FakePedalLink link;
+    FakeSessionTimer timer;
+    PedalSession session(link, timer);
+    connectWith(link, session, twoProfiles());
+    QVERIFY(session.setTapShortcut(0, PedalSession::Win, kKeyK));
+    saveWith(link, session, 1);
+
+    QVERIFY(timer.expire());
+
+    QCOMPARE(session.state(), PedalSession::State::Disconnected);
+    QVERIFY(session.hasUnsavedChanges());
+    QCOMPARE(session.tapDescription(0), QString("Win+K"));
+  }
+
+  void aLinkThatNeverOpensGivesUpAndSaysThePedalMayBeAsleep() {
+    FakePedalLink link;
+    FakeSessionTimer timer;
+    PedalSession session(link, timer);
+
+    session.connectToPedal();
+    QCOMPARE(timer.interval, PedalSession::kOpenTimeoutMs);
+    QVERIFY(timer.expire());
+
+    QCOMPARE(session.state(), PedalSession::State::Disconnected);
+    QCOMPARE(link.state(), PedalLink::State::Closed);
+    QVERIFY2(session.error().contains("asleep"), qPrintable(session.error()));
+  }
+
+  void aSlowWriteThatKeepsProgressingKeepsWaiting() {
+    FakePedalLink link;
+    FakeSessionTimer timer;
+    PedalSession session(link, timer);
+    connectWith(link, session, twoProfiles());
+    QVERIFY(session.setTapShortcut(0, PedalSession::Win, kKeyK));
+    saveWith(link, session, 1);  // PUT CONFIG on its way
+    const int starts = timer.starts;
+
+    link.progress();  // a chunk of it reached the Controller
+
+    QCOMPARE(timer.starts, starts + 1);  // the wait starts over
+    QVERIFY(timer.running);
+    QCOMPARE(session.state(), PedalSession::State::Saving);
+  }
+
+  void nothingTimesOutWhileTheUserIsEditing() {
+    FakePedalLink link;
+    FakeSessionTimer timer;
+    PedalSession session(link, timer);
+    connectWith(link, session, twoProfiles());
+
+    QVERIFY(!timer.running);
+    link.progress();  // stray progress with nothing in flight
+    QVERIFY(!timer.running);
+  }
+
+  void aLateReplyAfterGivingUpIsIgnored() {
+    FakePedalLink link;
+    FakeSessionTimer timer;
+    PedalSession session(link, timer);
+    connectWith(link, session, twoProfiles());
+    session.refreshStatus();
+    QVERIFY(timer.expire());
+
+    link.receive("OK STATUS active=0 profiles=2 battery=10 firmware=0.2.0");
+
+    QCOMPARE(session.state(), PedalSession::State::Disconnected);
+    QCOMPARE(session.battery(), -1);
   }
 };
 

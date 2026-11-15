@@ -1,5 +1,5 @@
-// The MacroPedal Configurator: wires the USB serial Pedal link, the
-// Configurator core and the Steam game library to the QML UI.
+// The MacroPedal Configurator: wires the Bluetooth and USB serial Pedal
+// links, the Configurator core and the Steam game library to the QML UI.
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
@@ -7,9 +7,12 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include "BluetoothLink.h"
 #include "GameLibrary.h"
 #include "KeyNames.h"
+#include "PedalConnection.h"
 #include "PedalSession.h"
+#include "SwitchablePedalLink.h"
 #include "UsbSerialLink.h"
 
 int main(int argc, char* argv[]) {
@@ -19,14 +22,30 @@ int main(int argc, char* argv[]) {
   // Fusion follows the system's light or dark palette consistently.
   QQuickStyle::setStyle(QStringLiteral("Fusion"));
 
-  UsbSerialLink link;
+  // Bluetooth, with USB serial as the fallback; the session talks through
+  // whichever is chosen.
+  BluetoothLink bluetoothLink;
+  UsbSerialLink usbLink;
+  SwitchablePedalLink link;
+  PedalConnection connection(link, bluetoothLink, usbLink);
   PedalSession session(link);
 
-  // Remember the Controller's serial port between runs.
+  // Remember how the Controller was reached, and its serial port, between
+  // runs. Without Bluetooth, USB it is.
   QSettings settings;
-  link.setPortName(settings.value(QStringLiteral("usb/port")).toString());
-  QObject::connect(&link, &UsbSerialLink::portNameChanged, &link, [&] {
-    settings.setValue(QStringLiteral("usb/port"), link.portName());
+  usbLink.setPortName(settings.value(QStringLiteral("usb/port")).toString());
+  QObject::connect(&usbLink, &UsbSerialLink::portNameChanged, &usbLink, [&] {
+    settings.setValue(QStringLiteral("usb/port"), usbLink.portName());
+  });
+  const bool usb = !bluetoothLink.available() ||
+                   settings.value(QStringLiteral("link/transport")).toString() ==
+                       QLatin1String("usb");
+  connection.setTransport(usb ? PedalConnection::Usb : PedalConnection::Bluetooth);
+  QObject::connect(&connection, &PedalConnection::transportChanged, &connection, [&] {
+    settings.setValue(QStringLiteral("link/transport"),
+                      connection.transport() == PedalConnection::Usb
+                          ? QStringLiteral("usb")
+                          : QStringLiteral("bluetooth"));
   });
 
   GameLibrary gameLibrary;
@@ -39,7 +58,9 @@ int main(int argc, char* argv[]) {
   QQmlApplicationEngine engine;
   engine.setInitialProperties({
       {QStringLiteral("session"), QVariant::fromValue(&session)},
-      {QStringLiteral("link"), QVariant::fromValue(&link)},
+      {QStringLiteral("connection"), QVariant::fromValue(&connection)},
+      {QStringLiteral("bluetoothLink"), QVariant::fromValue(&bluetoothLink)},
+      {QStringLiteral("usbLink"), QVariant::fromValue(&usbLink)},
       {QStringLiteral("keyChoices"), keyChoices},
       {QStringLiteral("gameLibrary"), QVariant::fromValue(&gameLibrary)},
   });

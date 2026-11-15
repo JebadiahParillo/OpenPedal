@@ -11,15 +11,19 @@
 #include <QStringList>
 
 #include <functional>
+#include <memory>
 
 #include "Config.h"
 #include "PedalLink.h"
+#include "SessionTimer.h"
 
 class PedalSession : public QObject {
   Q_OBJECT
   Q_PROPERTY(State state READ state NOTIFY stateChanged)
   Q_PROPERTY(QString error READ error NOTIFY errorChanged)
-  Q_PROPERTY(QString firmwareVersion READ firmwareVersion NOTIFY stateChanged)
+  Q_PROPERTY(QString firmwareVersion READ firmwareVersion NOTIFY statusChanged)
+  Q_PROPERTY(int battery READ battery NOTIFY statusChanged)
+  Q_PROPERTY(QString protocolWarning READ protocolWarning NOTIFY statusChanged)
   Q_PROPERTY(QStringList profileNames READ profileNames NOTIFY configChanged)
   Q_PROPERTY(int activeProfile READ activeProfile NOTIFY configChanged)
   Q_PROPERTY(bool hasUnsavedChanges READ hasUnsavedChanges NOTIFY configChanged)
@@ -43,12 +47,30 @@ class PedalSession : public QObject {
   };
   Q_ENUM(Modifier)
 
+  // How long a link may take to open (a BLE scan and connection included)
+  // before the session gives up: a sleeping or distant Pedal never answers.
+  static constexpr int kOpenTimeoutMs = 30000;
+  // How long to wait for a reply once the command, or the last part of it
+  // the link reported writing, has gone out.
+  static constexpr int kReplyTimeoutMs = 5000;
+
+  // Waits on a real timer.
   explicit PedalSession(PedalLink& link, QObject* parent = nullptr);
+  // Waits on the given timer (tests run time by hand).
+  PedalSession(PedalLink& link, SessionTimer& timer, QObject* parent = nullptr);
+  ~PedalSession() override;
 
   State state() const { return state_; }
   // The latest problem, in words for people; empty when there is none.
   QString error() const { return error_; }
+  // The connected Controller's firmware version; empty when disconnected.
   QString firmwareVersion() const { return firmwareVersion_; }
+  // The Controller's battery level in percent, or -1 when it is unknown
+  // (not measured yet, or disconnected).
+  int battery() const { return battery_; }
+  // Set when the last Controller tried speaks another protocol version;
+  // kept after it disconnects, until a compatible one connects.
+  QString protocolWarning() const { return protocolWarning_; }
   QStringList profileNames() const;
   int activeProfile() const;
   bool hasUnsavedChanges() const { return unsaved_; }
@@ -63,6 +85,9 @@ class PedalSession : public QObject {
   // Writes the edited configuration to the Controller, keeping whichever
   // Profile it has active.
   Q_INVOKABLE void save();
+  // Asks the Controller for its battery level and Active Profile. Does
+  // nothing unless the session is Ready (it never interrupts a save).
+  Q_INVOKABLE void refreshStatus();
 
   // The Tap Gesture of a Profile.
   Q_INVOKABLE bool tapIsShortcut(int profile) const;
@@ -89,10 +114,15 @@ class PedalSession : public QObject {
   void stateChanged();
   void errorChanged();
   void configChanged();
+  // The firmware version, battery or protocol warning changed.
+  void statusChanged();
   // A save finished and the Controller is using the new configuration.
   void saved();
 
  private:
+  PedalSession(PedalLink& link, std::unique_ptr<SessionTimer> ownTimer,
+               SessionTimer* timer, QObject* parent);
+
   using ReplyHandler = std::function<void(const QByteArray& reply)>;
   struct Command {
     QByteArray line;
@@ -107,6 +137,15 @@ class PedalSession : public QObject {
   void readConfig();
   void onConfig(const QByteArray& reply);
   void onStatusBeforeSave(const QByteArray& reply);
+  void onStatusAfterRead(const QByteArray& reply);
+  void onStatus(const QByteArray& reply);
+  // Takes the battery and Active Profile from an "OK STATUS" reply; false
+  // if the reply isn't one.
+  bool applyStatus(const QByteArray& reply);
+  void onWriteProgress();
+  void onTimerExpired();
+  void setStatus(const QString& firmwareVersion, int battery);
+  void setProtocolWarning(const QString& warning);
   void onSaved(const QByteArray& reply);
   void onLinkError(const QString& message);
   void linkLost();
@@ -121,9 +160,13 @@ class PedalSession : public QObject {
   bool applyEdit(const macropedal::Config& candidate);
 
   PedalLink& link_;
+  std::unique_ptr<SessionTimer> ownTimer_;  // when none was given
+  SessionTimer& timer_;
   State state_ = State::Disconnected;
   QString error_;
   QString firmwareVersion_;
+  int battery_ = -1;
+  QString protocolWarning_;
   macropedal::Config config_;  // as edited
   macropedal::Config read_;    // as the Controller last had it
   bool loaded_ = false;

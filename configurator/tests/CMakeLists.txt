@@ -4,7 +4,8 @@
 # through an in-memory Pedal link (protocol parity, end to end).
 file(GLOB CONTROLLER_SOURCES CONFIGURE_DEPENDS ${FIRMWARE_CORE_DIR}/*.cpp)
 list(REMOVE_ITEM CONTROLLER_SOURCES
-    ${FIRMWARE_CORE_DIR}/Config.cpp ${FIRMWARE_CORE_DIR}/Base64.cpp)  # in pedal_document
+    ${FIRMWARE_CORE_DIR}/Config.cpp ${FIRMWARE_CORE_DIR}/Base64.cpp
+    ${FIRMWARE_CORE_DIR}/ChunkFramer.cpp)  # in pedal_document
 add_library(controller_core STATIC ${CONTROLLER_SOURCES})
 target_link_libraries(controller_core PUBLIC pedal_document)
 
@@ -17,10 +18,17 @@ function(configurator_test name)
 endfunction()
 
 # Against a scripted fake Pedal link.
-configurator_test(tst_pedalsession FakePedalLink.h)
+configurator_test(tst_pedalsession FakePedalLink.h FakeSessionTimer.h)
 # Against the real Controller core behind an in-memory link.
-configurator_test(tst_controllerparity ControllerLink.h)
+configurator_test(tst_controllerparity ControllerLink.h VirtualController.h)
 target_link_libraries(tst_controllerparity PRIVATE controller_core)
+# The same, over the BLE chunk framing at both ends.
+configurator_test(tst_bleparity BleControllerLink.h VirtualController.h)
+target_link_libraries(tst_bleparity PRIVATE controller_core)
+# The BLE link's chunk framing, against a fake GATT channel.
+configurator_test(tst_chunkedlink FakeChunkLink.h)
+# Choosing Bluetooth or USB.
+configurator_test(tst_switchablelink FakePedalLink.h)
 configurator_test(tst_keynames)
 configurator_test(tst_steamlibrary FakeFileSystem.h)
 # The app's Filesystem root adapter, against a fixture tree on disk.

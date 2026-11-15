@@ -6,24 +6,36 @@ ApplicationWindow {
     id: window
 
     required property PedalSession session
-    required property UsbSerialLink link
+    required property PedalConnection connection
+    required property BluetoothLink bluetoothLink
+    required property UsbSerialLink usbLink
     required property var keyChoices
     required property GameLibrary gameLibrary
 
     width: 720
-    height: 480
+    height: 600
     visible: true
     title: qsTr("MacroPedal Configurator")
 
     header: ConnectionBar {
         session: window.session
-        link: window.link
+        connection: window.connection
+        bluetoothLink: window.bluetoothLink
+        usbLink: window.usbLink
     }
 
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 12
         spacing: 12
+
+        StatusPanel {
+            Layout.fillWidth: true
+            session: window.session
+            connection: window.connection
+            bluetoothLink: window.bluetoothLink
+            usbLink: window.usbLink
+        }
 
         Label {
             Layout.fillWidth: true

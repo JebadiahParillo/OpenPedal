@@ -1,5 +1,5 @@
 // The Pedal link port: a line-based channel to the Controller's configuration
-// protocol. Adapters implement it over USB serial (and later Bluetooth LE);
+// protocol. Adapters implement it over USB serial and Bluetooth LE;
 // tests implement it with fakes. The Configurator core depends only on this.
 #pragma once
 
@@ -30,6 +30,10 @@ class PedalLink : public QObject {
   // One whole line from the Controller, without its terminator. Replies and
   // diagnostics (lines starting with '#') both arrive here.
   void lineReceived(const QByteArray& line);
+  // Part of an outgoing command has reached the Controller. A slow link (BLE
+  // at the default MTU) reports each chunk, so the session can tell a long
+  // write from a Controller that stopped answering.
+  void writeProgress();
   // Something went wrong on the link, in words for people.
   void errorOccurred(const QString& message);
 

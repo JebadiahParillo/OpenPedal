@@ -31,6 +31,8 @@ class FakePedalLink : public PedalLink {
   }
   void drop() { setState(State::Closed); }
   void receive(const QByteArray& line) { emit lineReceived(line); }
+  // Part of a command reached the Controller (as a BLE link reports).
+  void progress() { emit writeProgress(); }
 
   // Removes and returns the oldest line the core sent ("" if none).
   QByteArray takeSent() { return sent.isEmpty() ? QByteArray() : sent.takeFirst(); }
