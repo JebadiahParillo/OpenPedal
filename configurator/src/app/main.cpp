@@ -58,6 +58,7 @@ int main(int argc, char* argv[]) {
   QApplication app(argc, argv);
   QApplication::setOrganizationName(QStringLiteral("MacroPedal"));
   QApplication::setApplicationName(QStringLiteral("Configurator"));
+  QApplication::setApplicationVersion(QStringLiteral(MACROPEDAL_VERSION));
   QApplication::setQuitOnLastWindowClosed(false);  // the tray keeps it running
   // Fusion follows the system's light or dark palette consistently.
   QQuickStyle::setStyle(QStringLiteral("Fusion"));

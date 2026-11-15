@@ -1,0 +1,129 @@
+# Builds every release asset and, for a version tag, drafts a GitHub release.
+#
+# - Run it by hand (Actions > Release > Run workflow) to build and test the
+#   assets without releasing: they are attached to the run as artifacts.
+# - Push a tag vX.Y.Z (matching kFirmwareVersion and the Configurator's CMake
+#   VERSION) to also create a DRAFT release; publish it from the Releases page.
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+env:
+  QT_VERSION: '6.12.0'
+  SEEED_NRF52_VERSION: '1.1.13'
+  SEEED_INDEX_URL: https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
+  FREECAD_VERSION: '1.1.1'
+
+jobs:
+  firmware:
+    name: Firmware (.uf2)
+    runs-on: windows-latest
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install the Seeed nRF52 core
+        run: |
+          arduino-cli core update-index --additional-urls $env:SEEED_INDEX_URL
+          arduino-cli core install "Seeeduino:nrf52@$env:SEEED_NRF52_VERSION" --additional-urls $env:SEEED_INDEX_URL
+      - name: Compile for the XIAO nRF52840
+        run: arduino-cli compile --fqbn Seeeduino:nrf52:xiaonRF52840 --output-dir build firmware/MacroPedal
+      - name: Convert to UF2
+        run: |
+          # The core ships Microsoft's uf2conv.py; 0xADA52840 is the nRF52840 family.
+          $core = (arduino-cli config get directories.data) + "/packages/Seeeduino/hardware/nrf52/$env:SEEED_NRF52_VERSION"
+          python "$core/tools/uf2conv/uf2conv.py" -f 0xADA52840 -c -o build/MacroPedal.uf2 build/MacroPedal.ino.hex
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          . ./release/release-lib.ps1
+          Assert-Uf2 -Path build/MacroPedal.uf2
+      - uses: actions/upload-artifact@v4
+        with: { name: firmware, path: build/MacroPedal.uf2, if-no-files-found: error }
+
+  hardware:
+    name: Hardware (STL/STEP)
+    runs-on: windows-latest
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install FreeCAD
+        run: |
+          $name = "FreeCAD_$env:FREECAD_VERSION-Windows-x86_64-py311"
+          $base = "https://github.com/FreeCAD/FreeCAD/releases/download/$env:FREECAD_VERSION"
+          Invoke-WebRequest "$base/$name.7z" -OutFile "$env:RUNNER_TEMP/freecad.7z"
+          Invoke-WebRequest "$base/$name.7z-SHA256.txt" -OutFile "$env:RUNNER_TEMP/freecad.sha256"
+          $expected = ((Get-Content -Raw "$env:RUNNER_TEMP/freecad.sha256") -split '\s+')[0]
+          $actual = (Get-FileHash "$env:RUNNER_TEMP/freecad.7z" -Algorithm SHA256).Hash
+          if ($actual -ne $expected) { throw "FreeCAD download checksum mismatch: $actual vs $expected" }
+          7z x -y "-o$env:RUNNER_TEMP/freecad" "$env:RUNNER_TEMP/freecad.7z" | Out-Null
+          $cmd = Get-ChildItem "$env:RUNNER_TEMP/freecad" -Recurse -Filter freecadcmd.exe | Select-Object -First 1
+          if (-not $cmd) { throw 'No freecadcmd.exe in the FreeCAD archive.' }
+          $cmd.DirectoryName | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - name: Generate the Holder and thread test piece
+        run: |
+          freecadcmd hardware/make_holder.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          freecadcmd hardware/make_thread_test_piece.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with: { name: hardware, path: hardware/out, if-no-files-found: error }
+
+  configurator:
+    name: Configurator installer and release assets
+    needs: [firmware, hardware]
+    runs-on: windows-latest
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release script tests
+        run: ./release/tests/test-release-lib.ps1
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          arch: win64_msvc2022_64
+          modules: qtserialport qtconnectivity
+          cache: true
+      - uses: ilammy/msvc-dev-cmd@v1
+        with: { arch: x64 }
+      - name: Install Ninja and Inno Setup
+        run: choco install ninja innosetup --no-progress -y
+      - name: Build the Configurator (MSVC) and run its tests
+        shell: cmd
+        run: call release\build-configurator.cmd "%QT_ROOT_DIR%"
+      - uses: actions/download-artifact@v4
+        with: { name: firmware, path: firmware-out }
+      - uses: actions/download-artifact@v4
+        with: { name: hardware, path: hardware/out }
+      - name: Package the release
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { '' }
+          ./release/build-release.ps1 -QtDir $env:QT_ROOT_DIR -Uf2 firmware-out/MacroPedal.uf2 -Tag $tag
+      - name: Installer smoke test (install, launch, uninstall)
+        run: ./release/test-installer.ps1 -Setup (Get-ChildItem dist/*-setup.exe).FullName
+      - uses: actions/upload-artifact@v4
+        with: { name: release, path: dist, if-no-files-found: error }
+
+  draft-release:
+    name: Draft GitHub release
+    if: github.ref_type == 'tag'
+    needs: configurator
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: release, path: dist }
+      - name: Create a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sed "s/@VERSION@/${TAG#v}/g" release/release-notes.md > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" dist/* --draft --verify-tag \
+            --title "MacroPedal ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"

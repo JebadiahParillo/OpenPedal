@@ -4,3 +4,6 @@
 # Host build output
 build/
 build-*/
+
+# Release assets (release/build-release.ps1)
+dist/

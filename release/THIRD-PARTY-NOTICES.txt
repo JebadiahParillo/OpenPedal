@@ -1,0 +1,31 @@
+MacroPedal Configurator: third-party notices
+============================================
+
+The MacroPedal Configurator itself is MIT licensed (LICENSE.txt). It ships
+with the following third-party components.
+
+Qt 6
+----
+The Qt libraries, plugins and QML modules in this folder (Qt6*.dll, the
+platforms, styles, imageformats and other plugin folders, and the qml folder)
+are part of the Qt framework, (C) The Qt Company Ltd. and other contributors,
+used under the GNU Lesser General Public License version 3 (LGPL-3.0-only.txt,
+which incorporates GPL-3.0-only.txt).
+
+The Configurator links to Qt dynamically. You may replace these Qt libraries
+with your own compatible build of the same Qt version. Qt's source code is
+available from https://download.qt.io/official_releases/qt/ and
+https://code.qt.io/. Qt itself includes third-party code under other
+licences; see https://doc.qt.io/qt-6/licenses-used-in-qt.html.
+
+Microsoft Visual C++ runtime
+----------------------------
+msvcp140*.dll, vcruntime140*.dll, concrt140.dll and vccorlib140.dll are the
+Microsoft Visual C++ Redistributable, (C) Microsoft Corporation, distributed
+under the Visual Studio redistribution terms.
+
+Firmware
+--------
+The MacroPedal firmware (.uf2) is built with the Seeed nRF52 Arduino core
+(a fork of the Adafruit nRF52 Arduino core) and Adafruit Bluefruit, which
+carry their own licences: https://github.com/Seeed-Studio/Adafruit_nRF52_Arduino.

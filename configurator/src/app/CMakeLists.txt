@@ -47,3 +47,13 @@ target_link_libraries(MacroPedalConfigurator PRIVATE
     Qt6::Network
     Qt6::Widgets
 )
+
+# The release version (the project's VERSION, which must match the firmware's
+# kFirmwareVersion; release/build-release.ps1 checks) as the app version and as
+# the exe's Windows version resource.
+target_compile_definitions(MacroPedalConfigurator PRIVATE
+    MACROPEDAL_VERSION="${PROJECT_VERSION}")
+if(WIN32)
+    configure_file(version.rc.in ${CMAKE_CURRENT_BINARY_DIR}/version.rc @ONLY)
+    target_sources(MacroPedalConfigurator PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/version.rc)
+endif()

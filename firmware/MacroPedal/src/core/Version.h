@@ -10,6 +10,6 @@ namespace macropedal {
 const uint8_t kProtocolVersion = 1;
 
 // Firmware release version (semantic versioning).
-const char* const kFirmwareVersion = "0.2.0";
+const char* const kFirmwareVersion = "1.0.0";
 
 }  // namespace macropedal
