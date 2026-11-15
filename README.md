@@ -36,3 +36,9 @@ cmake -S firmware/test -B firmware/build -G Ninja
 cmake --build firmware/build
 ctest --test-dir firmware/build --output-on-failure
 ```
+
+## Hardware
+
+`hardware/` holds the FreeCAD reference models and the headless scripts that
+generate printable parts, starting with the thread test piece that identifies
+the Pedal Housing's knockout thread. See [hardware/README.md](hardware/README.md).

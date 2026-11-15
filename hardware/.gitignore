@@ -1,0 +1,5 @@
+# Generated STL/STEP (built by the release, not committed)
+out/
+
+# Python bytecode (freecadcmd imports the scripts)
+__pycache__/
