@@ -19,14 +19,16 @@ const char Controller::kCommandTooLongReply[] =
     "ERR LIMIT command line is too long";
 
 Controller::Controller(ControllerOutput& output)
-    : Controller(output, fallbackRandom_) {}
+    : Controller(output, nullptr) {}
 
-// fallbackRandom_ is constructed before sequence_ (declaration order), so
-// the delegating constructor above may hand it over.
 Controller::Controller(ControllerOutput& output, RandomSource& random)
+    : Controller(output, &random) {}
+
+Controller::Controller(ControllerOutput& output, RandomSource* random)
     : output_(output),
       fallbackRandom_(0x4D50u),
-      sequence_(random, kShortcutHoldMs, kKeyGapMs),
+      random_(random != nullptr ? random : &fallbackRandom_),
+      sequence_(kShortcutHoldMs, kKeyGapMs),
       config_(defaultConfig()),
       rawDown_(false),
       down_(false),
@@ -241,14 +243,21 @@ void Controller::perform(Gesture gesture, uint32_t nowMs) {
       releasePending_ = true;
       releaseAtMs_ = nowMs + kShortcutHoldMs;
       break;
-    case Action::kSequence:
+    case Action::kSequence: {
+      // A Shortcut still down is released first, and the Sequence's first
+      // key waits kKeyGapMs so the release is seen.
+      uint32_t startMs = nowMs;
       if (releasePending_) {
         releasePending_ = false;
         sendRelease();
+        startMs = nowMs + kKeyGapMs;
       }
-      sequence_.start(action.steps, activeProfile_.pauseVariation, nowMs);
+      sequence_.start(action.steps,
+                      activeProfile_.pauseVariation ? random_ : nullptr,
+                      startMs);
       advanceSequence(nowMs);
       break;
+    }
     case Action::kNone:
     case Action::kHold:      // ticket 05
     case Action::kMediaKey:  // ticket 06
@@ -267,13 +276,9 @@ void Controller::stopSequence() {
 }
 
 void Controller::sendShortcutDown(const Shortcut& shortcut) {
-  KeyboardReport report = {shortcut.modifiers, {shortcut.key, 0, 0, 0, 0, 0}};
-  output_.sendKeyboardReport(report);
+  output_.sendKeyboardReport(keyDownReport(shortcut));
 }
 
-void Controller::sendRelease() {
-  KeyboardReport report = {0, {0, 0, 0, 0, 0, 0}};
-  output_.sendKeyboardReport(report);
-}
+void Controller::sendRelease() { output_.sendKeyboardReport(releaseReport()); }
 
 }  // namespace macropedal

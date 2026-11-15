@@ -4,7 +4,8 @@ namespace macropedal {
 
 namespace {
 
-const uint8_t S = 0x80;  // the character needs Shift
+const uint8_t kShifted = 0x80;  // the character is typed with Shift
+const uint8_t S = kShifted;     // short, to keep the table readable
 
 // HID usage for each printable ASCII character from ' ' (0x20) to '~'
 // (0x7E), with S set when it is typed with Shift on a US layout.
@@ -53,8 +54,8 @@ bool usLayoutKey(char c, Shortcut& out) {
   }
   if (u < 0x20 || u > 0x7E) return false;
   const uint8_t entry = kPrintable[u - 0x20];
-  out.key = static_cast<uint8_t>(entry & ~S);
-  if (entry & S) out.modifiers = kModLeftShift;
+  out.key = static_cast<uint8_t>(entry & ~kShifted);
+  if (entry & kShifted) out.modifiers = kModLeftShift;
   return true;
 }
 

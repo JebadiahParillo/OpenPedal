@@ -39,6 +39,7 @@ using macropedal::ControllerOutput;
 using macropedal::KeyboardReport;
 using macropedal::LineFramer;
 using macropedal::RandomSource;
+using macropedal::XorShiftRandom;
 
 // The Pedal switches D0 to GND; the internal pull-up holds it high otherwise.
 const int PEDAL_PIN = D0;
@@ -272,25 +273,23 @@ class BoardOutput : public ControllerOutput {
 
 // Random numbers for Pause variation, from the nRF52840's hardware RNG. The
 // SoftDevice owns the RNG peripheral, so the bytes come from its pool. When
-// the pool is empty, a xorshift generator, stirred with the pool's bytes
-// whenever it has some, fills in. The core only asks while a Sequence plays,
-// from loop(), so the SoftDevice is always enabled by then.
+// the pool is empty, a xorshift generator reseeded from the last hardware
+// value fills in. The core only asks while a Sequence plays, from loop(), so
+// the SoftDevice is always enabled by then.
 class HardwareRandom : public RandomSource {
  public:
   uint32_t next() override {
     uint32_t fresh = 0;
     if (sd_rand_application_vector_get(reinterpret_cast<uint8_t*>(&fresh),
-                                       sizeof(fresh)) == NRF_SUCCESS)
-      state_ ^= fresh;
-    if (state_ == 0) state_ = 0x4D50u;
-    state_ ^= state_ << 13;
-    state_ ^= state_ >> 17;
-    state_ ^= state_ << 5;
-    return state_;
+                                       sizeof(fresh)) == NRF_SUCCESS) {
+      fallback_ = XorShiftRandom(fresh);
+      return fresh;
+    }
+    return fallback_.next();
   }
 
  private:
-  uint32_t state_ = 0x4D50u;
+  XorShiftRandom fallback_{0x4D50u};
 };
 
 BoardOutput boardOutput;

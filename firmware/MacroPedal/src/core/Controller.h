@@ -67,7 +67,8 @@ class Controller {
   static const char kCommandTooLongReply[];
 
   // random drives Pause variation; the board backs it with its hardware
-  // RNG. Without one, a fixed-seed generator is used.
+  // RNG. Without one (in tests), a fixed-seed generator is used, so Pauses
+  // vary the same way on every run.
   explicit Controller(ControllerOutput& output);
   Controller(ControllerOutput& output, RandomSource& random);
 
@@ -104,6 +105,7 @@ class Controller {
   std::string execute(const std::string& command);
 
  private:
+  Controller(ControllerOutput& output, RandomSource* random);
   void settle(uint32_t nowMs);
   void startIdleClock(uint32_t nowMs);
   bool busy() const;
@@ -126,6 +128,7 @@ class Controller {
 
   ControllerOutput& output_;
   XorShiftRandom fallbackRandom_;
+  RandomSource* random_;  // fallbackRandom_ unless the board supplied one
   SequencePlayer sequence_;
 
   StoredConfig config_;

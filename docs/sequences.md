@@ -1,6 +1,6 @@
 # How Sequences play
 
-A Sequence Action plays its steps (Shortcuts, typed text and Pauses) in order. The Controller core plays them without blocking: each tick sends at most one HID report, and the Pedal is read and Gestures are recognised as usual throughout. The code is `firmware/MacroPedal/src/core/SequencePlayer.{h,cpp}` and the tests are in `firmware/test/sequence_test.cpp`.
+A Sequence Action plays its steps (Shortcuts, typed text and Pauses) in order. The Controller core plays them without blocking: each tick sends at most one of the Sequence's HID reports, and the Pedal is read and Gestures are recognised as usual throughout. The code is `firmware/MacroPedal/src/core/SequencePlayer.{h,cpp}` and the tests are in `firmware/test/sequence_test.cpp`.
 
 ## Timing
 
@@ -11,9 +11,11 @@ Each key a Sequence presses (a Shortcut step, or one character of a text step) i
 3. released (an empty report),
 4. followed by `Controller::kKeyGapMs` (40 ms) before the next step starts.
 
+If a Shortcut's key is still down when the Sequence starts, it is released first, and the Sequence's first key follows `kKeyGapMs` later.
+
 40 ms down and 40 ms up means a game that reads key state once per frame sees both the press and the release at 25 fps or more, and a repeated character (`ll`) arrives as two presses. Text is typed at about 12 characters per second, so a 128-character text step takes about 10 s.
 
-A Pause waits its number of milliseconds before the next step starts. Every interval is measured from the tick on which the previous report was actually sent, so if the board's loop runs late (for example while it sends a BLE reply), a key is held longer, never shorter.
+A Pause lasts its number of milliseconds and starts after the previous key's gap, so Enter, Pause 500, Enter puts 540 ms between the first Enter's release and the second Enter's press. Every interval is measured from the tick on which the previous report was actually sent, so if the board's loop runs late (for example while it sends a BLE reply), a key is held longer, never shorter.
 
 The Sequence ends when its last key is released. A trailing Pause is still waited out.
 

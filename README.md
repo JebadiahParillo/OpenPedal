@@ -25,6 +25,9 @@ and documentation are licensed under CERN-OHL-P v2
 - `firmware/MacroPedal/MacroPedal.ino` is the thin **board adapter** for the
   Seeed XIAO nRF52840 (Seeed nRF52 Arduino core, Adafruit Bluefruit).
   Open the `firmware/MacroPedal` folder in the Arduino IDE to build and flash.
+- Text typed by a Sequence assumes a **US keyboard layout**: on a computer
+  set to another layout, some characters come out differently. See
+  [docs/sequences.md](docs/sequences.md) for how Sequences play.
 
 ### Running the core tests on the host
 

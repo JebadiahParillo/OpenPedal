@@ -162,10 +162,37 @@ TEST("With Pause variation off, keys and Pauses follow exact timing") {
   CHECK(isRelease(reports[3].report));
 }
 
-TEST("Each Sequence key is held, and released, long enough for a game polling once per frame") {
+TEST("Each typed key stays down, and then up, for at least 40 ms, so a game polling once per frame sees both") {
+  RecordingOutput sink;
+  Controller controller(sink);
+  configure(controller, textSequence("/dd"), false);
+
+  const std::vector<TimedReport> reports = tapAndRun(controller, sink, 1000, 3000);
+
   // 40 ms covers one frame at 25 fps and above.
-  CHECK(kHoldMs >= 40u);
-  CHECK(kGapMs >= 40u);
+  CHECK_EQ(reports.size(), 6u);
+  for (size_t i = 1; i < reports.size(); ++i)
+    CHECK(reports[i].atMs - reports[i - 1].atMs >= 40u);
+}
+
+TEST("A Long Press during playback stops the Sequence without running its own Action") {
+  RecordingOutput sink;
+  Controller controller(sink);
+  Config config;
+  config.profiles.push_back(profileWithTap("Chat", enterPauseEnter(5000)));
+  config.profiles[0].pauseVariation = false;
+  config.profiles[0].actions[kLongPress] = shortcutAction(0, kKeyK);
+  CHECK_EQ(controller.execute(putCommand(config)), std::string("OK"));
+
+  // With Long Press bound, the Tap fires on its release at 1080. The Pedal
+  // is then held from 2000 to 2700, a Long Press at 2500, mid-Pause.
+  const PedalEdge edges[] = {
+      {true, 1000}, {false, 1080}, {true, 2000}, {false, 2700}};
+  const std::vector<Shortcut> downs =
+      keyDowns(playTimed(controller, sink, edges, 1000, 9000));
+
+  CHECK_EQ(downs.size(), 1u);  // only the first Enter
+  CHECK(!downs.empty() && downs[0].key == kKeyEnter);
 }
 
 TEST("Pauses vary within +-15% by default, and do vary") {

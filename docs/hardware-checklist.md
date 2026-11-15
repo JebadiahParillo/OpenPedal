@@ -46,6 +46,6 @@ Put a configuration whose Default Profile binds Tap to the Sequence Enter, text 
 - [ ] **Typed in a text field.** Focus a single-line chat box that opens on Enter (a game's chat, or a browser text field). A Tap types `/dance` and sends it: Enter, `/dance`, Enter, with no missing or doubled characters.
 - [ ] **Shifted characters and repeats.** Change the text to `Hello, World! 100%` and Tap in a text editor. It arrives exactly, including the double `l`, `0` and the shifted `H`, `W`, `!` and `%`.
 - [ ] **In a game.** In a game's chat, the whole Sequence arrives with no dropped keys (each key is held 40 ms and released for 40 ms).
-- [ ] **Pause variation.** Add a 2000 ms Pause before the last Enter. Over several Taps the delay before the message is sent varies by a few hundred ms. With the Profile's Pause variation off it is the same every time.
+- [ ] **Pause variation.** Add a 2000 ms Pause before the last Enter. Over several Taps the time from `/dance` appearing to the message being sent varies by a few hundred ms. With the Profile's Pause variation off it is the same every time.
 - [ ] **Stopping a Sequence.** With a long Pause (for example 10 s) in the Sequence, Tap again during the Pause. The rest of the Sequence is not sent, and the next Tap starts it from the beginning.
 - [ ] **Other layouts.** Switch Windows to another layout (for example UK) and Tap: some characters come out differently, as `docs/sequences.md` describes.

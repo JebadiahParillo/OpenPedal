@@ -7,27 +7,11 @@ namespace macropedal {
 
 const uint32_t SequencePlayer::kPauseVariationPercent;
 
-namespace {
-
-KeyboardReport keyDownReport(const Shortcut& key) {
-  KeyboardReport report = {key.modifiers, {key.key, 0, 0, 0, 0, 0}};
-  return report;
-}
-
-KeyboardReport releaseReport() {
-  KeyboardReport report = {0, {0, 0, 0, 0, 0, 0}};
-  return report;
-}
-
-}  // namespace
-
-SequencePlayer::SequencePlayer(RandomSource& random, uint32_t holdMs,
-                               uint32_t gapMs)
-    : random_(random),
-      holdMs_(holdMs),
+SequencePlayer::SequencePlayer(uint32_t holdMs, uint32_t gapMs)
+    : holdMs_(holdMs),
       gapMs_(gapMs),
       steps_(nullptr),
-      pauseVariation_(false),
+      variation_(nullptr),
       step_(0),
       char_(0),
       keyDown_(false),
@@ -35,14 +19,14 @@ SequencePlayer::SequencePlayer(RandomSource& random, uint32_t holdMs,
       nextAtMs_(0) {}
 
 void SequencePlayer::start(const std::vector<SequenceStep>& steps,
-                           bool pauseVariation, uint32_t nowMs) {
+                           RandomSource* pauseVariation, uint32_t startMs) {
   steps_ = &steps;
-  pauseVariation_ = pauseVariation;
+  variation_ = pauseVariation;
   step_ = 0;
   char_ = 0;
   keyDown_ = false;
   pausing_ = false;
-  nextAtMs_ = nowMs;
+  nextAtMs_ = startMs;
   finishIfDone();
 }
 
@@ -116,8 +100,8 @@ void SequencePlayer::finishIfDone() {
 
 uint32_t SequencePlayer::pauseDuration(uint16_t pauseMs) {
   const uint32_t spread = pauseMs * kPauseVariationPercent / 100;
-  if (!pauseVariation_ || spread == 0) return pauseMs;
-  return pauseMs - spread + random_.next() % (2 * spread + 1);
+  if (variation_ == nullptr || spread == 0) return pauseMs;
+  return pauseMs - spread + variation_->next() % (2 * spread + 1);
 }
 
 }  // namespace macropedal

@@ -36,6 +36,18 @@ struct Shortcut {
   uint8_t key;        // KeyUsage
 };
 
+// The report that presses a Shortcut's key and modifiers.
+inline KeyboardReport keyDownReport(const Shortcut& shortcut) {
+  KeyboardReport report = {shortcut.modifiers, {shortcut.key, 0, 0, 0, 0, 0}};
+  return report;
+}
+
+// The report that releases every key and modifier.
+inline KeyboardReport releaseReport() {
+  KeyboardReport report = {0, {0, 0, 0, 0, 0, 0}};
+  return report;
+}
+
 inline bool operator==(const Shortcut& a, const Shortcut& b) {
   return a.modifiers == b.modifiers && a.key == b.key;
 }

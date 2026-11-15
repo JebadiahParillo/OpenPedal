@@ -27,14 +27,15 @@ class SequencePlayer {
   // percentage either way.
   static const uint32_t kPauseVariationPercent = 15;
 
-  SequencePlayer(RandomSource& random, uint32_t holdMs, uint32_t gapMs);
+  SequencePlayer(uint32_t holdMs, uint32_t gapMs);
 
   // Starts playing steps, which must stay alive and unchanged until the
   // Sequence finishes or is stopped (they are not copied: a Sequence can
-  // hold 64 steps of 128 characters). Call advance() at once to send the
-  // first key.
-  void start(const std::vector<SequenceStep>& steps, bool pauseVariation,
-             uint32_t nowMs);
+  // hold 64 steps of 128 characters). The first step is due at startMs;
+  // call advance() then to send its key. pauseVariation varies each Pause,
+  // or is null for exact Pauses.
+  void start(const std::vector<SequenceStep>& steps,
+             RandomSource* pauseVariation, uint32_t startMs);
 
   // Advances to nowMs. Returns true with the report to send, if one is due.
   bool advance(uint32_t nowMs, KeyboardReport& report);
@@ -49,12 +50,11 @@ class SequencePlayer {
   uint32_t pauseDuration(uint16_t pauseMs);
   void finishIfDone();
 
-  RandomSource& random_;
   const uint32_t holdMs_;
   const uint32_t gapMs_;
 
   const std::vector<SequenceStep>* steps_;  // null when not playing
-  bool pauseVariation_;
+  RandomSource* variation_;  // null: Pauses are exact
   size_t step_;
   size_t char_;      // next character of a text step
   bool keyDown_;
