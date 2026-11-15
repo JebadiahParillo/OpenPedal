@@ -1,5 +1,5 @@
 // BLE configuration transport: the length-prefixed chunk framing, in both
-// directions, and FORGET. The GATT service itself is board code.
+// directions. The GATT service itself is board code.
 #include <string>
 #include <vector>
 
@@ -45,8 +45,8 @@ std::string joined(const std::vector<std::string>& chunks) {
   return all;
 }
 
-// The largest configuration the Controller accepts: as many Profiles as fit
-// with long text Sequences, under the document size limit.
+// Close to the largest configuration the Controller accepts: 32 Profiles,
+// each with a long text Sequence, just under the document size limit.
 Config largeConfig() {
   Config config;
   for (size_t i = 0; i < kMaxProfiles; ++i) {
@@ -59,6 +59,7 @@ Config largeConfig() {
     enter.shortcut = shortcut(0, kKeyEnter);
     sequence.steps.push_back(enter);
     sequence.steps.push_back(textStep(std::string(100, 'a' + i % 26)));
+    sequence.steps.push_back(textStep(std::string(98, 'A' + i % 26)));
     sequence.steps.push_back(enter);
     profile.actions[kTap] = sequence;
     config.profiles.push_back(profile);
@@ -201,54 +202,35 @@ TEST("reset() drops a partial message, as on a disconnect") {
     CHECK_EQ(receiver.messages[0], std::string("STATUS"));
 }
 
-TEST("The full configuration round-trips over BLE at the minimum MTU") {
+// PUTs the large configuration over BLE, then GETs it back, and checks it
+// arrived and returned byte for byte.
+void checkLargeRoundTrip(size_t chunkSize) {
   RecordingOutput output;
   Controller controller(output);
   const Config config = largeConfig();
-  const std::string put = putCommand(config);
-  CHECK(put.size() > 4000u);  // a genuinely large transfer
-
-  CHECK_EQ(overBle(controller, put, 20), std::string("OK"));
-  const std::string got = overBle(controller, "GET CONFIG", 20);
   const std::vector<uint8_t> blob = encodeConfig(config);
-  CHECK(got == "OK CONFIG " + base64Encode(blob.data(), blob.size()));
+  CHECK(blob.size() > kMaxConfigBytes / 2);  // a genuinely large document
+  CHECK(blob.size() <= kMaxConfigBytes);
+
+  CHECK_EQ(overBle(controller, putCommand(config), chunkSize),
+           std::string("OK"));
+  CHECK(output.saves.size() == 1 && output.saves[0] == blob);
+  CHECK(overBle(controller, "GET CONFIG", chunkSize) ==
+        "OK CONFIG " + base64Encode(blob.data(), blob.size()));
 }
 
-TEST("The full configuration round-trips over BLE at a negotiated MTU") {
-  RecordingOutput output;
-  Controller controller(output);
-  const std::string put = putCommand(largeConfig());
+TEST("A near-maximum configuration round-trips over BLE at the default MTU") {
+  checkLargeRoundTrip(20);
+}
 
-  CHECK_EQ(overBle(controller, put, 244), std::string("OK"));
-  CHECK_EQ(overBle(controller, "GET CONFIG", 244).compare(0, 10, "OK CONFIG "),
-           0);
+TEST("A near-maximum configuration round-trips over BLE at a negotiated MTU") {
+  checkLargeRoundTrip(244);
 }
 
 TEST("The longest command any transport accepts fits the length header") {
   CHECK(Controller::kMaxCommandLength <= 0xFFFFu);
   // So does the longest reply: GET CONFIG with the largest document.
   CHECK(sizeof("OK CONFIG ") - 1 + (kMaxConfigBytes + 2) / 3 * 4 <= 0xFFFFu);
-}
-
-TEST("FORGET asks the board to clear the Bluetooth pairing") {
-  RecordingOutput output;
-  Controller controller(output);
-
-  CHECK_EQ(controller.execute("FORGET"), std::string("OK"));
-  CHECK_EQ(output.forgetRequests, 1u);
-}
-
-TEST("FORGET leaves the configuration alone") {
-  RecordingOutput output;
-  Controller controller(output);
-  controller.execute(putCommand(twoProfileConfig()));
-  const std::string before = controller.execute("GET CONFIG");
-  const size_t saves = output.saves.size();
-
-  controller.execute("FORGET");
-
-  CHECK_EQ(controller.execute("GET CONFIG"), before);
-  CHECK_EQ(output.saves.size(), saves);
 }
 
 TEST("FORGET works over BLE too") {

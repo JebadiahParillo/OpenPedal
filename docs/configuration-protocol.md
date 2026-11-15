@@ -108,9 +108,15 @@ Rules:
   gets no reply within a few seconds can therefore just send the command
   again.
 - **Overrun.** Write Without Response has no flow control. If the client
-  gets about 22 KB ahead of the Controller, chunks are lost: the Controller
-  replies `ERR LIMIT command line is too long` and starts reading afresh
-  from the next chunk. Writes with response can't overrun.
+  gets about 22 KB ahead of the Controller, chunks are lost. Commands
+  complete before the loss still run; after it, the Controller discards
+  everything until the client has been quiet for 2 seconds, then replies
+  `ERR LIMIT command line is too long` once and reads afresh. Writes with
+  response can't overrun.
+- **Sleep.** On battery, the Idle Timeout still runs while configuring over
+  BLE (configuration commands are not Pedal activity; see
+  `docs/adr/0002-no-sleep-on-usb-power.md`), so a transfer can be cut off by
+  Sleep. A client should treat a dropped link as a failed command.
 - **Speed.** While commands are arriving, the Controller turns off its
   power-saving slave latency, and restores it 5 seconds after the last
   write. The first write after a quiet spell may wait up to about half a

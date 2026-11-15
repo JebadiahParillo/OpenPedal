@@ -112,8 +112,9 @@ const size_t BLE_INBOX_CAPACITY = 2 * (Controller::kMaxCommandLength + 2);
 // aren't held up for up to half a second each; it returns this long after
 // the last one.
 const uint32_t CONFIG_FAST_LINK_HOLD_MS = 5000;
-
-const char* COMMAND_TOO_LONG_REPLY = "ERR LIMIT command line is too long";
+// Before FORGET drops the link, time for its queued OK notification to go
+// out (many connection events at 7.5 to 15 ms).
+const uint32_t FORGET_REPLY_DRAIN_MS = 300;
 
 BLEDis bledis;
 BLEHidAdafruit blehid;
@@ -122,13 +123,64 @@ BLEService configService(CONFIG_SERVICE_UUID);
 BLECharacteristic configCommand(CONFIG_COMMAND_UUID);
 BLECharacteristic configReply(CONFIG_REPLY_UUID);
 
-// Shared between the Bluefruit callback task and loop(); guarded by
-// bleInboxMutex.
-SemaphoreHandle_t bleInboxMutex = nullptr;
-std::vector<uint8_t> bleInbox;
-uint16_t bleInboxConnHandle = BLE_CONN_HANDLE_INVALID;
-bool bleInboxOverflowed = false;
-bool bleLinkDropped = false;
+// Command chunk bytes written by the host, handed from the Bluefruit callback
+// task to loop() under a mutex.
+class BleInbox {
+ public:
+  struct Batch {
+    std::vector<uint8_t> bytes;  // intact, in order, up to any overrun
+    uint16_t connHandle;
+    bool overrun;      // chunks after `bytes` were lost
+    bool linkDropped;  // the link went down since the last batch
+  };
+
+  void begin() { mutex_ = xSemaphoreCreateMutex(); }
+
+  // Callback task. After an overrun, later chunks are dropped too until
+  // loop() has taken the batch, so the bytes it gets are never torn.
+  void chunkWritten(uint16_t connHandle, const uint8_t* data, uint16_t length) {
+    xSemaphoreTake(mutex_, portMAX_DELAY);
+    if (overrun_ || bytes_.size() + length > BLE_INBOX_CAPACITY) {
+      overrun_ = true;
+    } else {
+      bytes_.insert(bytes_.end(), data, data + length);
+    }
+    connHandle_ = connHandle;
+    xSemaphoreGive(mutex_);
+  }
+
+  // Callback task.
+  void linkDropped() {
+    xSemaphoreTake(mutex_, portMAX_DELAY);
+    bytes_.clear();
+    overrun_ = false;
+    linkDropped_ = true;
+    xSemaphoreGive(mutex_);
+  }
+
+  // loop().
+  Batch take() {
+    Batch batch;
+    xSemaphoreTake(mutex_, portMAX_DELAY);
+    batch.bytes.swap(bytes_);
+    batch.connHandle = connHandle_;
+    batch.overrun = overrun_;
+    batch.linkDropped = linkDropped_;
+    overrun_ = false;
+    linkDropped_ = false;
+    xSemaphoreGive(mutex_);
+    return batch;
+  }
+
+ private:
+  SemaphoreHandle_t mutex_ = nullptr;
+  std::vector<uint8_t> bytes_;
+  uint16_t connHandle_ = BLE_CONN_HANDLE_INVALID;
+  bool overrun_ = false;
+  bool linkDropped_ = false;
+};
+
+BleInbox bleInbox;
 
 // FORGET ran; the bonds are cleared once its reply has been sent.
 bool forgetPending = false;
@@ -220,11 +272,14 @@ BoardOutput boardOutput;
 Controller controller(boardOutput);
 LineFramer usbCommands(Controller::kMaxCommandLength);
 ChunkFramer bleCommands(Controller::kMaxCommandLength);
-// The connection configuration commands last arrived on, and whether its
-// slave latency is turned off for them.
-uint16_t configConnHandle = BLE_CONN_HANDLE_INVALID;
-bool configLinkFast = false;
-uint32_t lastConfigTrafficMs = 0;
+// loop()'s view of the BLE configuration link.
+struct ConfigLink {
+  uint16_t connHandle = BLE_CONN_HANDLE_INVALID;  // where commands last came
+  bool fast = false;           // slave latency turned off for them
+  uint32_t lastTrafficMs = 0;  // when the last command bytes arrived
+  bool resyncing = false;      // after an overrun: discarding until quiet
+};
+ConfigLink configLink;
 
 bool lastPedalDown = false;
 uint32_t lastBatterySampleMs = 0;
@@ -269,28 +324,17 @@ void onConnect(uint16_t connHandle) {
 void onDisconnect(uint16_t connHandle, uint8_t reason) {
   (void)connHandle;
   (void)reason;
-  xSemaphoreTake(bleInboxMutex, portMAX_DELAY);
-  bleInbox.clear();
-  bleLinkDropped = true;
-  xSemaphoreGive(bleInboxMutex);
+  bleInbox.linkDropped();
 }
 
-// Runs on the Bluefruit callback task: queue the chunk for loop().
 void onConfigCommandWrite(uint16_t connHandle, BLECharacteristic* characteristic,
                           uint8_t* data, uint16_t length) {
   (void)characteristic;
-  xSemaphoreTake(bleInboxMutex, portMAX_DELAY);
-  if (bleInbox.size() + length > BLE_INBOX_CAPACITY) {
-    bleInboxOverflowed = true;  // loop() starts the framing over
-  } else {
-    bleInbox.insert(bleInbox.end(), data, data + length);
-  }
-  bleInboxConnHandle = connHandle;
-  xSemaphoreGive(bleInboxMutex);
+  bleInbox.chunkWritten(connHandle, data, length);
 }
 
 void setupConfigService() {
-  bleInboxMutex = xSemaphoreCreateMutex();
+  bleInbox.begin();
 
   configService.begin();
 
@@ -324,8 +368,8 @@ void sendBleReply(uint16_t connHandle, const std::string& reply) {
 
 // Slave latency off while the Configurator is talking, back on afterwards.
 void setConfigLinkFast(bool fast) {
-  configLinkFast = fast;
-  BLEConnection* connection = Bluefruit.Connection(configConnHandle);
+  configLink.fast = fast;
+  BLEConnection* connection = Bluefruit.Connection(configLink.connHandle);
   if (connection == nullptr) return;
   connection->requestConnectionParameter(
       CONN_INTERVAL_MAX, fast ? 0 : CONN_SLAVE_LATENCY, CONN_SUPERVISION_TIMEOUT);
@@ -340,6 +384,7 @@ void clearBonds() {
   Bluefruit.Advertising.restartOnDisconnect(false);
   Bluefruit.Advertising.stop();
   if (Bluefruit.connected()) {
+    delay(FORGET_REPLY_DRAIN_MS);  // a FORGET over BLE still gets its OK
     Bluefruit.disconnect(Bluefruit.connHandle());
     for (int i = 0; i < 50 && Bluefruit.connected(); ++i) delay(10);
   }
@@ -349,47 +394,55 @@ void clearBonds() {
   Bluefruit.Advertising.start(0);
 }
 
-void handleBleCommands(uint32_t now) {
-  std::vector<uint8_t> received;
-  xSemaphoreTake(bleInboxMutex, portMAX_DELAY);
-  received.swap(bleInbox);
-  const bool overflowed = bleInboxOverflowed;
-  const bool dropped = bleLinkDropped;
-  const uint16_t connHandle = bleInboxConnHandle;
-  bleInboxOverflowed = false;
-  bleLinkDropped = false;
-  xSemaphoreGive(bleInboxMutex);
+// Runs one complete command from either transport, or answers an over-long
+// one, and returns the reply.
+std::string runCommand(bool overlong, const std::string& command) {
+  if (overlong) return Controller::kCommandTooLongReply;
+  return controller.execute(command);
+}
 
-  if (dropped) {
+void handleBleCommands(uint32_t now) {
+  BleInbox::Batch batch = bleInbox.take();
+
+  if (batch.linkDropped) {
     bleCommands.reset();
-    configLinkFast = false;  // a new connection starts with the defaults
+    configLink.fast = false;  // a new connection starts with the defaults
+    configLink.resyncing = false;
   }
-  if (!received.empty() || overflowed) {
-    configConnHandle = connHandle;
-    lastConfigTrafficMs = now;
-    if (!configLinkFast) setConfigLinkFast(true);
-  } else if (configLinkFast &&
-             now - lastConfigTrafficMs >= CONFIG_FAST_LINK_HOLD_MS) {
+  const bool traffic = !batch.bytes.empty() || batch.overrun;
+  if (traffic) {
+    configLink.connHandle = batch.connHandle;
+    configLink.lastTrafficMs = now;
+    if (!configLink.fast) setConfigLinkFast(true);
+  } else if (configLink.fast &&
+             now - configLink.lastTrafficMs >= CONFIG_FAST_LINK_HOLD_MS) {
     setConfigLinkFast(false);
   }
-  if (overflowed) {
-    // Chunks were lost, so the framing can't be trusted; start over.
+
+  if (configLink.resyncing) {
+    // Chunks were lost, so the framing can't be trusted. Throw everything
+    // away until the client goes quiet, then answer the broken command once.
+    if (traffic ||
+        now - configLink.lastTrafficMs <= ChunkFramer::kStallTimeoutMs)
+      return;
+    configLink.resyncing = false;
     bleCommands.reset();
-    sendBleReply(connHandle, COMMAND_TOO_LONG_REPLY);
+    sendBleReply(configLink.connHandle, Controller::kCommandTooLongReply);
     return;
   }
 
-  for (uint8_t byte : received) {
+  // The bytes up to an overrun are intact, so complete commands among them
+  // still run.
+  for (uint8_t byte : batch.bytes) {
     if (!bleCommands.push(byte, now)) continue;
-    const std::string reply = bleCommands.overflowed()
-                                  ? std::string(COMMAND_TOO_LONG_REPLY)
-                                  : controller.execute(bleCommands.message());
-    sendBleReply(connHandle, reply);
+    sendBleReply(batch.connHandle,
+                 runCommand(bleCommands.overflowed(), bleCommands.message()));
     if (forgetPending) {
       clearBonds();
-      return;  // the link is gone; anything else it sent goes with it
+      return;  // the link is gone, and anything else it sent with it
     }
   }
+  if (batch.overrun) configLink.resyncing = true;
 }
 
 bool readPedalDown() { return digitalRead(PEDAL_PIN) == LOW; }
@@ -434,11 +487,8 @@ void startAdvertising() {
 void handleUsbCommands() {
   while (Serial.available() > 0) {
     if (!usbCommands.push(static_cast<char>(Serial.read()))) continue;
-    if (usbCommands.overflowed()) {
-      Serial.println(COMMAND_TOO_LONG_REPLY);
-    } else {
-      Serial.println(controller.execute(usbCommands.line()).c_str());
-    }
+    Serial.println(
+        runCommand(usbCommands.overflowed(), usbCommands.line()).c_str());
     if (forgetPending) clearBonds();
   }
 }
@@ -494,6 +544,7 @@ void loop() {
   handleUsbCommands();
   handleBleCommands(millis());
 
+  // Read after the commands, which may block (flash writes, notifications).
   const uint32_t now = millis();
   const bool pedalDown = readPedalDown();
   if (pedalDown != lastPedalDown) {

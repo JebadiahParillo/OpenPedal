@@ -158,3 +158,24 @@ TEST("A Profile whose Tap is unbound sends nothing on a Tap") {
 
   CHECK(tapOnce(controller, output, 1000).empty());
 }
+
+TEST("FORGET asks the board to clear the Bluetooth pairing") {
+  RecordingOutput output;
+  Controller controller(output);
+
+  CHECK_EQ(controller.execute("FORGET"), std::string("OK"));
+  CHECK_EQ(output.forgetRequests, 1u);
+}
+
+TEST("FORGET leaves the configuration alone") {
+  RecordingOutput output;
+  Controller controller(output);
+  controller.execute(putCommand(twoProfileConfig()));
+  const std::string before = controller.execute("GET CONFIG");
+  const size_t saves = output.saves.size();
+
+  controller.execute("FORGET");
+
+  CHECK_EQ(controller.execute("GET CONFIG"), before);
+  CHECK_EQ(output.saves.size(), saves);
+}

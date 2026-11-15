@@ -56,6 +56,9 @@ class Controller {
   // largest configuration, base64-encoded.
   static const size_t kMaxCommandLength =
       sizeof("PUT CONFIG ") - 1 + (kMaxConfigBytes + 2) / 3 * 4;
+  // The reply a transport sends, without running anything, for a command
+  // longer than kMaxCommandLength (which it has read and thrown away).
+  static const char kCommandTooLongReply[];
 
   explicit Controller(ControllerOutput& output);
 

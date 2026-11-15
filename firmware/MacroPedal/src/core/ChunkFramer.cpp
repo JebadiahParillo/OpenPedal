@@ -56,7 +56,8 @@ bool ChunkFramer::push(uint8_t byte, uint32_t nowMs) {
 
 bool ChunkFramer::complete() {
   overflowed_ = length_ > maxLength_;
-  message_ = overflowed_ ? std::string() : buffer_;
+  message_.clear();
+  if (!overflowed_) message_.swap(buffer_);
   reset();
   return true;
 }

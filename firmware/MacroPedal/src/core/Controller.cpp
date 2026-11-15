@@ -14,6 +14,8 @@ const uint32_t Controller::kShortcutHoldMs;
 const uint32_t Controller::kLongPressMs;
 const uint32_t Controller::kDefaultMultiPressWindowMs;
 const size_t Controller::kMaxCommandLength;
+const char Controller::kCommandTooLongReply[] =
+    "ERR LIMIT command line is too long";
 
 Controller::Controller(ControllerOutput& output)
     : output_(output),
