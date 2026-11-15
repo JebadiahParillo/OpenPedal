@@ -13,6 +13,8 @@
 #include "Config.h"
 #include "GestureRecognizer.h"
 #include "Hid.h"
+#include "Random.h"
+#include "SequencePlayer.h"
 #include "Version.h"
 
 namespace macropedal {
@@ -47,6 +49,10 @@ class Controller {
   // How long a Shortcut's keys stay down before the release report, long
   // enough for games that poll key state once per frame to see the press.
   static const uint32_t kShortcutHoldMs = 40;
+  // In a Sequence, how long after a key's release the next step starts, so a
+  // game polling once per frame also sees the key go up (and a repeated
+  // character registers twice).
+  static const uint32_t kKeyGapMs = 40;
   // A press held this long is a Long Press (when the Profile binds one).
   static const uint32_t kLongPressMs = GestureRecognizer::kLongPressMs;
   // Multi-press Window used when the Active Profile does not override it.
@@ -60,7 +66,10 @@ class Controller {
   // longer than kMaxCommandLength (which it has read and thrown away).
   static const char kCommandTooLongReply[];
 
+  // random drives Pause variation; the board backs it with its hardware
+  // RNG. Without one, a fixed-seed generator is used.
   explicit Controller(ControllerOutput& output);
+  Controller(ControllerOutput& output, RandomSource& random);
 
   // At boot, after loading the configuration: the Pedal's level and the
   // time. A Pedal already down is the press that woke the Controller from
@@ -99,9 +108,11 @@ class Controller {
   void startIdleClock(uint32_t nowMs);
   bool busy() const;
   void sleepIfIdle(uint32_t nowMs);
-  // Runs an Action. Today only Shortcuts; Sequence, Hold and Media Key
+  // Runs the Action bound to a recognised Gesture. Hold and Media Key
   // executors plug in here.
-  void perform(const Action& action, uint32_t nowMs);
+  void perform(Gesture gesture, uint32_t nowMs);
+  void advanceSequence(uint32_t nowMs);
+  void stopSequence();
   void sendShortcutDown(const Shortcut& shortcut);
   void sendRelease();
 
@@ -114,6 +125,8 @@ class Controller {
   void loadActiveProfile();
 
   ControllerOutput& output_;
+  XorShiftRandom fallbackRandom_;
+  SequencePlayer sequence_;
 
   StoredConfig config_;
   Profile activeProfile_;

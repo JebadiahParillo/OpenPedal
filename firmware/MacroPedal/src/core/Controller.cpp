@@ -11,6 +11,7 @@ namespace macropedal {
 
 const uint32_t Controller::kDebounceMs;
 const uint32_t Controller::kShortcutHoldMs;
+const uint32_t Controller::kKeyGapMs;
 const uint32_t Controller::kLongPressMs;
 const uint32_t Controller::kDefaultMultiPressWindowMs;
 const size_t Controller::kMaxCommandLength;
@@ -18,7 +19,14 @@ const char Controller::kCommandTooLongReply[] =
     "ERR LIMIT command line is too long";
 
 Controller::Controller(ControllerOutput& output)
+    : Controller(output, fallbackRandom_) {}
+
+// fallbackRandom_ is constructed before sequence_ (declaration order), so
+// the delegating constructor above may hand it over.
+Controller::Controller(ControllerOutput& output, RandomSource& random)
     : output_(output),
+      fallbackRandom_(0x4D50u),
+      sequence_(random, kShortcutHoldMs, kKeyGapMs),
       config_(defaultConfig()),
       rawDown_(false),
       down_(false),
@@ -129,7 +137,10 @@ bool Controller::migrateLegacyConfig(const std::string& text) {
   return save();
 }
 
+// A Sequence in progress is stopped first: it plays from the Profile being
+// replaced.
 void Controller::loadActiveProfile() {
+  stopSequence();
   activeProfile_ = config_.decodeProfile(config_.activeProfile());
   gestures_.configure(activeProfile_);
 }
@@ -168,8 +179,8 @@ void Controller::pedalChanged(bool down, uint32_t nowMs) {
 void Controller::tick(uint32_t nowMs) {
   settle(nowMs);
   Gesture gesture;
-  if (gestures_.tick(nowMs, gesture))
-    perform(activeProfile_.actions[gesture], nowMs);
+  if (gestures_.tick(nowMs, gesture)) perform(gesture, nowMs);
+  advanceSequence(nowMs);
   if (releasePending_ && reached(nowMs, releaseAtMs_)) {
     releasePending_ = false;
     sendRelease();
@@ -178,9 +189,11 @@ void Controller::tick(uint32_t nowMs) {
 }
 
 // Something is still in progress: the Pedal is down, a Gesture is undecided,
-// or a Shortcut's release report is still to be sent.
+// a Shortcut's release report is still to be sent, or a Sequence is playing.
+// Sleep waits for all of them, so it never cuts a Sequence off.
 bool Controller::busy() const {
-  return rawDown_ || down_ || gestures_.waiting() || releasePending_;
+  return rawDown_ || down_ || gestures_.waiting() || releasePending_ ||
+         sequence_.playing();
 }
 
 void Controller::sleepIfIdle(uint32_t nowMs) {
@@ -209,10 +222,18 @@ void Controller::settle(uint32_t nowMs) {
   Gesture gesture;
   const bool recognised = down_ ? gestures_.press(nowMs, gesture)
                                 : gestures_.release(nowMs, gesture);
-  if (recognised) perform(activeProfile_.actions[gesture], nowMs);
+  if (recognised) perform(gesture, nowMs);
 }
 
-void Controller::perform(const Action& action, uint32_t nowMs) {
+void Controller::perform(Gesture gesture, uint32_t nowMs) {
+  // A Gesture while a Sequence plays stops the Sequence and does nothing
+  // else: a stomp is how to cut a long Sequence short, and its own Action
+  // would land in the middle of half-typed text.
+  if (sequence_.playing()) {
+    stopSequence();
+    return;
+  }
+  const Action& action = activeProfile_.actions[gesture];
   switch (action.type) {
     case Action::kShortcut:
       if (releasePending_) sendRelease();
@@ -220,12 +241,29 @@ void Controller::perform(const Action& action, uint32_t nowMs) {
       releasePending_ = true;
       releaseAtMs_ = nowMs + kShortcutHoldMs;
       break;
+    case Action::kSequence:
+      if (releasePending_) {
+        releasePending_ = false;
+        sendRelease();
+      }
+      sequence_.start(action.steps, activeProfile_.pauseVariation, nowMs);
+      advanceSequence(nowMs);
+      break;
     case Action::kNone:
-    case Action::kSequence:  // ticket 04
     case Action::kHold:      // ticket 05
     case Action::kMediaKey:  // ticket 06
       break;
   }
+}
+
+void Controller::advanceSequence(uint32_t nowMs) {
+  KeyboardReport report;
+  if (sequence_.advance(nowMs, report)) output_.sendKeyboardReport(report);
+}
+
+void Controller::stopSequence() {
+  KeyboardReport release;
+  if (sequence_.stop(release)) output_.sendKeyboardReport(release);
 }
 
 void Controller::sendShortcutDown(const Shortcut& shortcut) {
