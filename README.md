@@ -30,14 +30,13 @@ are in [docs/adr/](docs/adr/).
 
 ## Quick start
 
-1. Build the pedal with the [build guide](docs/build-guide.md).
-2. Flash the Controller: double-tap its reset button and copy the
+1. Flash the Controller: double-tap its reset button and copy the
    `MacroPedal-firmware-<version>.uf2` from the
    [Releases page](https://github.com/JebadiahParillo/MacroPedal/releases)
    onto the drive that appears.
+2. Build the pedal with the [build guide](docs/build-guide.md).
 3. Pair **MacroPedal** in Windows' **Settings → Bluetooth & devices**. Out of
-   the box it is a media remote: Tap = play/pause, Double Press = next track,
-   Long Press = mute.
+   the box it is a media remote (play/pause, next track, mute).
 4. Install the Configurator with `MacroPedal-Configurator-<version>-setup.exe`
    and set up your games (see the [user guide](docs/user-guide.md)).
 
@@ -51,11 +50,10 @@ administrator prompt.
 
 ### Things to know
 
-- **Re-pair after a firmware update that changes the HID descriptor.** Windows
-  caches a Bluetooth keyboard's HID descriptor when it pairs, and ignores
-  reports the cache doesn't describe. If Shortcuts work but Media Keys do
-  nothing, remove MacroPedal in **Settings → Bluetooth & devices** and pair it
-  again.
+- **Re-pair after a firmware update that changes the HID descriptor.** If
+  Shortcuts work but Media Keys do nothing, remove MacroPedal in Windows and
+  pair it again (see the
+  [build guide](docs/build-guide.md#remove-and-pair-again-after-a-firmware-update)).
 - **Typed text assumes a US keyboard layout.** On another layout some
   characters come out differently (see [docs/sequences.md](docs/sequences.md)).
 - **Competitive Profiles.** Some games' rules (CS2, FACEIT titles, Blizzard
@@ -70,8 +68,9 @@ Every v1 feature is in, and the firmware, Configurator and hardware scripts
 pass their automated tests. These have **not** been checked on real hardware
 yet:
 
-- The Pedal Housing's knockout thread is unconfirmed. The Holder assumes
-  M20×1.5 until the thread test piece settles it, and it has not been printed.
+- The reference Pedal Housing's knockout thread is ½" NPT (found with the
+  thread test piece), which is the Holder's default. A Holder with that thread
+  has not yet been checked in the housing.
 - The Configurator's Bluetooth link and the release workflow have not been
   run end to end.
 - Most of the [hardware checklist](docs/hardware-checklist.md) has not been

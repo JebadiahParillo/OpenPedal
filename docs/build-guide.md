@@ -4,35 +4,41 @@ This guide takes you from parts to a working MacroPedal: a footswitch whose
 Controller (a Seeed XIAO nRF52840) sits in a 3D-printed Holder screwed into
 the Pedal Housing's side knockout, and runs on a small LiPo.
 
-Words in **bold capitals** (Pedal, Controller, Holder, Profile and so on) have
+Capitalised words (Pedal, Controller, Holder, Profile and so on) have
 exact meanings, defined in [CONTEXT.md](../CONTEXT.md). Once the pedal is
 built, [the user guide](user-guide.md) explains how to set it up.
 
-> **Not yet checked on real hardware.** The Holder has not been printed, and
-> the knockout's thread is not yet known (the Holder assumes M20×1.5 until a
-> thread test piece settles it). If something doesn't fit, please comment on
-> [#18](https://github.com/JebadiahParillo/MacroPedal/issues/18).
+> **Not yet checked end to end.** The reference housing's knockout thread is
+> ½" NPT (found with the thread test piece), but a Holder with that thread has
+> not yet been checked in the housing. The Configurator's Bluetooth link and
+> the release workflow have not yet been run on real hardware either. If
+> something doesn't fit or work, please say so in the
+> [issues](https://github.com/JebadiahParillo/MacroPedal/issues).
 
 ## Bill of materials
 
 | Part | Notes |
 | --- | --- |
-| Seeed Studio **XIAO nRF52840** | The Controller. The plain board, or the Sense variant; the firmware uses neither the IMU nor the microphone. |
+| Seeed Studio **XIAO nRF52840** | The Controller. The standard XIAO, or the Sense variant; the firmware uses neither the IMU nor the microphone. |
 | Heavy-duty momentary **footswitch** in a metal box with a threaded side knockout | The Pedal. The prototype uses a Twidec momentary footswitch. The Holder fits the housing modelled in `hardware/pedal+model.FCStd` (97 × 106 × 48 mm, knockout about 19.5 mm across); another housing may need different Holder parameters. |
 | **Protected** 3.7 V LiPo, about 200 mAh, **402030** (4 × 20 × 30 mm) | It must have a protection circuit: the Controller charges it but doesn't protect it. Another size works if you change `--battery` when you generate the Holder. |
-| Hook-up wire | Thin stranded wire (about 26–28 AWG) for the Pedal, short enough to fit through the Holder's 5.5 mm wire bore. |
+| Hook-up wire | Thin stranded wire for the Pedal, thin enough for two to pass through the Holder's 5.5 mm wire bore. |
 | 1 mm double-sided foam tape | A small pad between the battery and the Controller. |
 | USB-C **data** cable | For flashing, configuring and charging. Some cables carry power only. |
-| 3D-printing filament | PLA or PETG. PETG copes better with heat. |
+| 3D-printing filament | PLA or PETG. PETG copes better with a car or a warm room. |
 
 Tools: a 3D printer, a soldering iron, flush cutters, a paperclip (to reach
 the reset button), and ideally a multimeter.
 
-## 1. Find the knockout's thread
+## 1. Check the knockout's thread
 
-The Holder screws into the Pedal Housing's knockout, so first find out which
-thread it has. Print the **thread test piece**, a plate of four stubs (½" NPT,
-M20×1.5, PG13.5, PG11), and try each stub in the knockout.
+The Holder screws into the Pedal Housing's knockout. On the reference housing
+the knockout is **½" NPT**, the Holder's default, so
+with that housing skip to step 2.
+
+If your housing differs, find its thread first. Print the **thread test
+piece**, a plate of four stubs (½" NPT, M20×1.5, PG13.5, PG11), and try each
+stub in the knockout.
 
 The 3MF and STL files are in the release's `MacroPedal-hardware-<version>.zip`
 (`thread-test-piece.*`), or you can generate them yourself (see
@@ -46,7 +52,7 @@ Note which stub fits, and whether you had to change `--clearance`.
 
 The Holder is three parts: `holder`, `holder-lid` and `holder-nut`.
 
-- **If the knockout is M20×1.5** and you use a 402030 battery, print the files
+- **If the knockout is ½" NPT** and you use a 402030 battery, print the files
   from the release's hardware zip, or from `hardware/out/` after running
   `make_holder.py`. Use the 3MF or the STL, whichever your slicer prefers. They
   hold the same mesh.
@@ -105,7 +111,8 @@ track, Long Press = mute (the out-of-box Default Profile).
 
 1. Pair it with Windows (see [Pair it with Windows](#6-pair-it-with-windows)).
 2. Play some music, then briefly touch a wire between the **D0** pin and a
-   **GND** pin. That's a Tap: the music pauses about 0.3 s later.
+   **GND** pin. That's a Tap: the music pauses about 0.3 s after you lift the
+   wire (when the Multi-press Window closes).
 
 ## 4. Wire it
 
@@ -198,8 +205,8 @@ them to match the game in front.
 1. Download `MacroPedal-Configurator-<version>-setup.exe` from the
    [Releases page](https://github.com/JebadiahParillo/MacroPedal/releases).
    Optionally, check it against `SHA256SUMS.txt`.
-2. Run it. The installer is **not code-signed**, so Windows SmartScreen may
-   say "Windows protected your PC". Click **More info**, then **Run anyway**.
+2. Run it. The installer is not code-signed, so Windows SmartScreen may warn
+   you: see [the SmartScreen warning](../README.md#the-smartscreen-warning).
 3. It installs for your user only, with no administrator prompt, into
    `%LOCALAPPDATA%\Programs\MacroPedal`. Leave **Start with Windows** ticked so
    automatic switching keeps running in the tray.

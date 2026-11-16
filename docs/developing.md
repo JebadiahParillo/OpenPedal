@@ -73,35 +73,16 @@ There are two ways to build it:
 ### MinGW (development)
 
 Install Qt 6.8 or newer (development used 6.12.0) with Qt Serial Port and Qt
-Bluetooth, plus the matching MinGW toolchain, CMake and Ninja. Then set up
-the shell, build and test as in
-[configurator/README.md → Prerequisites](../configurator/README.md#prerequisites-windows)
-and [Build](../configurator/README.md#build). In outline, with your own
-folders:
-
-```bash
-export QT_KIT=/c/Qt/6.12.0/llvm-mingw_64
-```
-
-```bash
-export PATH="/c/Qt/Tools/llvm-mingw2217_64/bin:/c/Qt/Tools/CMake_64/bin:/c/Qt/Tools/Ninja:$QT_KIT/bin:$PATH"
-```
-
-```bash
-cmake -S configurator -B configurator/build -G Ninja -DCMAKE_PREFIX_PATH="$QT_KIT"
-```
-
-```bash
-cmake --build configurator/build
-```
-
-```bash
-ctest --test-dir configurator/build --output-on-failure
-```
+Bluetooth, plus the matching MinGW or llvm-mingw toolchain, CMake and Ninja.
+Then set up the shell, build and run the tests as in
+[configurator/README.md → Prerequisites](../configurator/README.md#prerequisites-windows),
+[Build](../configurator/README.md#build) and
+[Run the tests](../configurator/README.md#run-the-tests).
 
 ### MSVC (Bluetooth and the release)
 
-Install Qt 6.12 `msvc2022_64` with Qt Serial Port and Qt Connectivity, and
+Install Qt 6.12 `msvc2022_64` with Qt Serial Port and Qt Bluetooth (the
+`qtconnectivity` module), and
 Visual Studio or Build Tools with the C++ x64 tools. Then:
 
 ```bat
