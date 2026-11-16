@@ -119,5 +119,5 @@ extra:
       # so its links need no entry)
       - { name: Winfox 402030 180 mAh protected LiPo (reference), amazon: B0GDQFLLNN }
       - { name: EEMB 502030 250 mAh protected LiPo, amazon: B08FD3V6TF }
-      - { name: EEMB 402535 300 mAh protected LiPo, amazon: B08215N9R8 }
       - { name: YTKavq 702030 380 mAh protected LiPo, amazon: B0GHYXQ8QF }
+      - { name: Qimoo 702030 380 mAh protected LiPo, amazon: B0FT3HTSDX }

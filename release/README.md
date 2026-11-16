@@ -31,6 +31,7 @@ Run these from the repository root:
 ```bat
 release\build-configurator.cmd
 "C:\Program Files\FreeCAD 1.1\bin\freecadcmd.exe" hardware\make_holder.py
+"C:\Program Files\FreeCAD 1.1\bin\freecadcmd.exe" hardware\make_holder.py -- --style round
 "C:\Program Files\FreeCAD 1.1\bin\freecadcmd.exe" hardware\make_thread_test_piece.py
 powershell -ExecutionPolicy Bypass -File release\build-release.ps1 -SkipFirmware
 powershell -ExecutionPolicy Bypass -File release\test-installer.ps1 -Setup dist\MacroPedal-Configurator-<version>-setup.exe

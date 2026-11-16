@@ -97,11 +97,11 @@ try {
     function All-Formats([string[]]$Parts) {
         foreach ($p in $Parts) { "$p.3mf"; "$p.stl"; "$p.step" }
     }
-    $required = 'holder', 'holder-lid', 'holder-nut', 'thread-test-piece'
+    $required = 'holder', 'holder-lid', 'holder-round', 'holder-round-cap', 'thread-test-piece'
     Test-Case 'hardware bundle takes every part in all three formats, new thread sizes included' {
         $out = New-HardwareOut ((All-Formats ($required + 'thread-test-m20x1.5' + 'thread-test-pg7')) + 'notes.txt')
         $names = @(Get-HardwareFiles -OutDir $out | ForEach-Object { Split-Path -Leaf $_ })
-        Assert-Equal 18 $names.Count
+        Assert-Equal 21 $names.Count
         if ($names -notcontains 'thread-test-pg7.3mf') { throw 'thread-test-pg7.3mf left out' }
         if ($names -contains 'notes.txt') { throw 'notes.txt let in' }
     }

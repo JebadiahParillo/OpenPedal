@@ -6,7 +6,7 @@ MacroPedal @VERSION@: a wireless one-button foot pedal with per-game Profiles.
 | --- | --- |
 | `MacroPedal-Configurator-@VERSION@-setup.exe` | Windows installer for the Configurator (Windows 10 1809 or later, x64) |
 | `MacroPedal-firmware-@VERSION@.uf2` | Controller firmware for the Seeed XIAO nRF52840 |
-| `MacroPedal-hardware-@VERSION@.zip` | Holder, lid, locking nut and thread test pieces (3MF or STL for printing, STEP for editing) |
+| `MacroPedal-hardware-@VERSION@.zip` | The Holder in both styles (box with lid, round with end cap) and the thread test pieces (3MF or STL for printing, STEP for editing) |
 | `SHA256SUMS.txt` | SHA-256 checksums of the files above |
 
 ## Installing the Configurator

@@ -15,7 +15,8 @@ Takes what the earlier steps built and writes, into -OutDir:
 Inputs it does not build itself:
   - the Configurator's MSVC Release build (release\build-configurator.cmd);
   - the firmware .uf2 (arduino-cli, see .github\workflows\release.yml);
-  - hardware\out (freecadcmd hardware\make_holder.py and
+  - hardware\out (freecadcmd hardware\make_holder.py, with and without
+    -- --style round, and
     make_thread_test_piece.py).
 
 The release version is the firmware's kFirmwareVersion, which must equal the

@@ -38,7 +38,7 @@ project's name is cleared.
 | --- | --- |
 | Seeed Studio **XIAO nRF52840** (the Controller) | [Seeed Studio](https://www.seeedstudio.com/Seeed-XIAO-BLE-nRF52840-p-5201.html), un-soldered. Any equivalent works. |
 | Momentary metal **footswitch** with a threaded knockout (the Pedal) | [Twidec foot switch](https://www.amazon.com/dp/B07VBLRK6V), the reference pedal, ½" NPT knockout. Any equivalent works. |
-| **Protected** 402030 LiPo (4 × 20 × 30 mm cell) | [Winfox 402030](https://www.amazon.com/dp/B0GDQFLLNN), 32 mm long with its protection board (see the build guide). Any equivalent works. |
+| **Protected** 402030 LiPo (4 × 20 × 30 mm cell) | [Winfox 402030](https://www.amazon.com/dp/B0GDQFLLNN): 4 × 20 × 32 mm with its protection board, the size the Holder is made for. Any equivalent works. |
 | Hook-up wire, 1 mm foam tape, a USB-C data cable, about 25 g of PETG | |
 
 Some part links are affiliate links (Amazon Associates and Seeed Studio), so the project may earn from qualifying purchases at no extra cost to you, and any equivalent part works.

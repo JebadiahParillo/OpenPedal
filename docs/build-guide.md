@@ -22,11 +22,11 @@ built, [the user guide](user-guide.md) explains how to set it up.
 | --- | --- | --- | --- |
 | 1 | Seeed Studio **XIAO nRF52840** (Controller) | [Seeed Studio](https://www.seeedstudio.com/Seeed-XIAO-BLE-nRF52840-p-5201.html) (SKU 102010448, about $10). Any equivalent works: the same XIAO from Seeed's distributors (DigiKey, Mouser) is identical. | Get it **un-soldered**: no pin headers, since the wires go straight to its pads. |
 | 1 | Heavy-duty momentary **footswitch** in a metal housing with a threaded side knockout (Pedal) | [Twidec LT-3 momentary foot switch on Amazon](https://www.amazon.com/dp/B07VBLRK6V) (the reference pedal, about $20). Any equivalent works: see [Footswitch](#footswitch). | Choose the **momentary** version, not latching. The Holder fits this housing: 97 × 106 × 48 mm, with a ½" NPT knockout. |
-| 1 | **Protected** 3.7 V LiPo, **402030** (4 × 20 × 30 mm cell, 180–200 mAh) | [Winfox 402030 180 mAh on Amazon](https://www.amazon.com/dp/B0GDQFLLNN) (about $8). Any equivalent works: see [Battery](#battery). | It must have a protection circuit: the Controller charges the battery but doesn't protect it. This one's cell is 4 × 20 × 30 mm, but with its protection board it measures 4 × 20 × 32 mm, so generate the Holder with `--battery 4 20 32` (it clears the floor); the released Holder files fit only 30 mm. Check the polarity of the leads before you solder. |
+| 1 | **Protected** 3.7 V LiPo, **402030** (4 × 20 × 30 mm cell, 180–200 mAh) | [Winfox 402030 180 mAh on Amazon](https://www.amazon.com/dp/B0GDQFLLNN) (about $8). Any equivalent works: see [Battery](#battery). | It must have a protection circuit: the Controller charges the battery but doesn't protect it. This one's cell is 4 × 20 × 30 mm; with its protection board it measures 4 × 20 × 32 mm, which is what the Holder is made for. Check the polarity of the leads before you solder. |
 | ~30 cm | Thin stranded hook-up wire (26–28 AWG) | Any electronics supplier | Two wires must fit together through the Holder's 5.5 mm wire bore. |
 | 1 | 1 mm double-sided foam tape | Any hardware store | A small pad between the battery and the Controller. |
 | 1 | USB-C **data** cable | | For flashing, configuring and charging. Some cables carry power only. |
-| ~25 g | 3D-printing filament | | PETG (recommended, copes with a car or a warm room) or PLA. The Holder, lid and nut together are small. |
+| ~25 g | 3D-printing filament | | PETG (recommended, copes with a car or a warm room) or PLA. The Holder and its lid or cap are small. |
 
 Some part links are affiliate links (Amazon Associates and Seeed Studio), so the project may earn from qualifying purchases at no extra cost to you, and any equivalent part works.
 
@@ -75,21 +75,23 @@ footswitch's cord in once it's wired to the Controller.
 
 Every one of these has a protection circuit. Pass its size with
 `--battery T W L` when you generate the Holder. A bigger battery lasts
-longer, but the cradle grows with it: much wider than about 26 mm and the
+longer, but the body grows with it: much wider than about 22 mm and the
 Holder hits the floor while it turns (the script warns). Lead colours and
 polarity aren't standardised, so check them with a multimeter before you
 solder.
 
-| Battery | Where to get it | Size (T × W × L) | `--battery` | Holder fit (½" NPT) |
+| Battery | Where to get it | Size (T × W × L) | `--battery` | Holder fit (½" NPT): box, round |
 | --- | --- | --- | --- | --- |
 | **Adafruit 150 mAh** | [Adafruit #1317](https://www.adafruit.com/product/1317) (about $6). Any equivalent works. | 3.8 × 19.75 × 26 mm | none | Fits the released Holder files unchanged. |
-| **EEMB 502030 250 mAh** | [Amazon](https://www.amazon.com/dp/B08FD3V6TF) (about $9). Any equivalent works. | 5.3 × 20.5 × 32 mm | `5.3 20.5 32` | Clears the floor (cradle reaches 15.0 mm from the knockout's centre). |
-| **EEMB 402535 300 mAh** | [Amazon](https://www.amazon.com/dp/B08215N9R8) (about $9). Any equivalent works. | 4.3 × 25.5 × 36 mm | `4.3 25.5 36` | Clears the floor, just (16.9 mm against a 17.25 mm limit). |
-| **Adafruit 350 mAh** | [Adafruit #2750](https://www.adafruit.com/product/2750) (about $7). Any equivalent works. | 5.2 × 19.6 × 36 mm | `5.2 19.6 36` | Clears the floor (14.6 mm). |
-| **YTKavq 702030 380 mAh** | [Amazon](https://www.amazon.com/dp/B0GHYXQ8QF) (about $11). Any equivalent works. | 7 × 20 × 30 mm | `7 20 30` | Clears the floor (15.3 mm). |
+| **EEMB 502030 250 mAh** | [Amazon](https://www.amazon.com/dp/B08FD3V6TF) (about $9). Any equivalent works. | 5.3 × 20.5 × 32 mm | `5.3 20.5 32` | Clears the floor: reaches 16.3 mm (box), 15.6 mm (round) from the knockout's centre. |
+| **Adafruit 350 mAh** | [Adafruit #2750](https://www.adafruit.com/product/2750) (about $7). Any equivalent works. | 5.2 × 19.6 × 36 mm | `5.2 19.6 36` | Clears the floor: 15.9 mm, 15.6 mm. |
+| **YTKavq 702030 380 mAh** | [Amazon](https://www.amazon.com/dp/B0GHYXQ8QF) (about $11). Any equivalent works. | 7 × 20 × 30 mm | `7 20 30` | Clears the floor: 16.6 mm, 15.7 mm. |
+| **Qimoo 702030 380 mAh** | [Amazon](https://www.amazon.com/dp/B0FT3HTSDX) (about $8). Any equivalent works. | 7 × 20 × 30 mm | `7 20 30` | Clears the floor: 16.6 mm, 15.7 mm. |
 
 The fit figures come from the Holder script's own check, with the default
-thread and the reference housing's knockout height.
+thread and the reference housing's knockout height (17.25 mm is the
+limit). The reference Winfox (4 × 20 × 32 mm) reaches 15.8 mm in the box
+style.
 
 #### Filament
 
@@ -118,10 +120,15 @@ Note which stub fits, and whether you had to change `--clearance`.
 
 ## 2. Print the Holder
 
-The Holder is three parts: `holder`, `holder-lid` and `holder-nut`.
+The Holder comes in two styles, each two parts: the **box** (`holder` and
+`holder-lid`, the default) and the **round** body centred on the thread
+(`holder-round` and `holder-round-cap`). Both are in the release. A
+locking nut is optional (`--nut`), for a knockout whose thread doesn't
+hold the Holder upright by itself. See
+[hardware/README.md → Holder](../hardware/README.md#holder).
 
 - **If the knockout is ½" NPT** and your battery is no bigger than
-  4 × 20 × 30 mm including its protection board, print the files
+  4 × 20 × 32 mm including its protection board, print the files
   from the release's hardware zip, or from `hardware/out/` after running
   `make_holder.py`. Use the 3MF or the STL, whichever your slicer prefers. They
   hold the same mesh.
@@ -137,7 +144,7 @@ The Holder is three parts: `holder`, `holder-lid` and `holder-nut`.
 
 Orientation, supports and settings are in
 [hardware/README.md → Print the Holder](../hardware/README.md#print-the-holder). In short:
-print the Holder standing on its USB-C end with a brim, the lid and nut flat,
+print the Holder standing on its outer end with a brim, the lid or cap flat,
 with three or more perimeters.
 
 ## 3. Flash the firmware
@@ -225,17 +232,17 @@ because they run through the Holder's shank.
 Follow [hardware/README.md → Assemble it](../hardware/README.md#assemble-it).
 In outline:
 
-1. Try the thread: the nut on the shank, the Holder into the knockout, the
-   cradle upright. Then take it apart again.
+1. Try the thread: screw the empty Holder into the knockout until it's
+   snug and upright. Then take it out again.
 2. Solder the battery to the Controller (step 4).
-3. Fit the Controller into the cradle, USB-C first, then flat under the top
-   wall behind the corner stops.
-4. Fit the battery under it with a 1 mm foam pad on top.
-5. Screw the Holder in, with the nut on but loose.
-6. Feed the Pedal's two wires through the shank's bore and solder them to
+3. Box: fit the Controller into the cradle, USB-C first, then flat under the
+   top wall with its end edge behind the two end stops, and the battery
+   under it with a 1 mm foam pad on top. Round: wait until the Pedal's wires
+   are soldered (step 5), then slide the Controller and battery in together.
+4. Screw the Holder in until it's snug and upright.
+5. Feed the Pedal's two wires through the shank's bore and solder them to
    **D0** and **GND**.
-7. Turn the Holder upright and tighten the nut against the hub.
-8. Snap the lid in.
+6. Snap the lid (or end cap) on.
 
 You can charge, flash and configure through the USB-C opening. Reach the reset
 button through its pinhole with a paperclip: double-tap it to get the UF2

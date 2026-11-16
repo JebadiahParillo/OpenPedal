@@ -64,9 +64,11 @@ jobs:
           $cmd = Get-ChildItem "$env:RUNNER_TEMP/freecad" -Recurse -Filter freecadcmd.exe | Select-Object -First 1
           if (-not $cmd) { throw 'No freecadcmd.exe in the FreeCAD archive.' }
           $cmd.DirectoryName | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
-      - name: Generate the Holder and thread test piece
+      - name: Generate the Holder (both styles) and thread test piece
         run: |
           freecadcmd hardware/make_holder.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          freecadcmd hardware/make_holder.py -- --style round
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           freecadcmd hardware/make_thread_test_piece.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

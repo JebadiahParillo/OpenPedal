@@ -25,7 +25,11 @@ from .shapes import stadium
 
 V = App.Vector
 
-# PCB (DXF): 20.955 x 17.78 mm, every corner chamfered 1.905 mm at 45 degrees.
+# PCB (DXF): 20.955 x 17.78 mm (Seeed's product page: 21 x 17.8 mm), every
+# corner chamfered 1.905 mm at 45 degrees. Real boards come with rounded
+# corners instead, so the Holder never relies on the corner shape: its end
+# stops touch only the straight end edge (see holder._end_stops), and the
+# smoke test seats boards with corner radii of 0.5 to 1.9 mm.
 PCB_LENGTH = 20.955  # along the USB-C axis
 PCB_WIDTH = 17.78
 PCB_CORNER_CHAMFER = 1.905

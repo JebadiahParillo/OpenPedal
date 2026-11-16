@@ -8,10 +8,10 @@
 # part found goes in, so a new thread size needs no change here; the Holder's
 # three parts and the combined thread test piece must be among them.
 $script:HardwareFormats = '3mf', 'stl', 'step'
-$script:RequiredHardwareParts = 'holder', 'holder-lid', 'holder-nut', 'thread-test-piece'
+$script:RequiredHardwareParts = 'holder', 'holder-lid', 'holder-round', 'holder-round-cap', 'thread-test-piece'
 function Get-HardwareFiles {
     param([Parameter(Mandatory)][string]$OutDir)
-    $hint = 'run freecadcmd hardware\make_holder.py and make_thread_test_piece.py'
+    $hint = 'run freecadcmd hardware\make_holder.py (and again with -- --style round) and make_thread_test_piece.py'
     if (-not (Test-Path $OutDir)) { throw "No $OutDir; $hint." }
     $parts = @(Get-ChildItem $OutDir -File | Where-Object { $script:HardwareFormats -contains $_.Extension.TrimStart('.') } |
         ForEach-Object { $_.BaseName } | Sort-Object -Unique)

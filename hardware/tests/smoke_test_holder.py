@@ -1,4 +1,5 @@
-"""Smoke test: generate the Holder headless for every thread and a few batteries.
+"""Smoke test: generate the Holder headless for every thread, both styles, the
+optional nut and a few batteries.
 
 Run:
     freecadcmd hardware/tests/smoke_test_holder.py
@@ -27,16 +28,18 @@ import Part  # noqa: E402
 
 from pedalcad import xiao  # noqa: E402
 from pedalcad.holder import (  # noqa: E402
-    PART_FILE_STEMS,
     TABLE_MARGIN,
     HolderParams,
     battery_envelope,
     build_assembled,
     clearance_warnings,
     controller_envelope,
+    controller_placement,
     controller_point,
     holder_to_housing,
     layout,
+    part_file_stems,
+    part_names,
 )
 from pedalcad.housing import (  # noqa: E402
     HOLE_DIAMETER,
@@ -56,18 +59,23 @@ VARIANTS = {"default": HolderParams()}
 for key in THREADS:
     if key != DEFAULT_THREAD_KEY:
         VARIANTS["thread " + key] = HolderParams(thread_key=key)
-for size in [(3.0, 12.0, 30.0), (5.0, 20.0, 30.0), (4.0, 25.0, 40.0)]:
+for size in [(3.0, 12.0, 30.0), (5.0, 20.0, 30.0), (4.0, 22.0, 40.0)]:
     t, w, length = size
     VARIANTS["battery %gx%gx%g" % size] = HolderParams(
         battery_thickness=t, battery_width=w, battery_length=length
     )
+VARIANTS["nut"] = HolderParams(nut=True)
+VARIANTS["round"] = HolderParams(style="round")
+VARIANTS["round, thread M20x1.5, battery 7x20x30"] = HolderParams(
+    style="round", thread_key="M20x1.5", battery_thickness=7.0, battery_length=30.0)
+VARIANTS["round with nut"] = HolderParams(style="round", nut=True)
 
 
 def script_args(p):
     return [
-        "--thread", p.thread_key,
+        "--thread", p.thread_key, "--style", p.style,
         "--battery", str(p.battery_thickness), str(p.battery_width), str(p.battery_length),
-    ]
+    ] + (["--nut"] if p.nut else [])
 
 
 def assert_closed_solid(case, shape, what):
@@ -117,10 +125,11 @@ class Holder(unittest.TestCase):
                 self.assertNotIn("WARNING", self.stdout[name])
 
     def test_step_stl_and_3mf_files_are_written_and_are_closed_solids(self):
-        for name, _ in VARIANTS.items():
+        for name, p in VARIANTS.items():
             with self.subTest(name):
                 out = self.out[name]
-                expected = {stem + ext for stem in PART_FILE_STEMS.values()
+                stems = part_file_stems(p)
+                expected = {stems[part] + ext for part in part_names(p)
                             for ext in (".step", ".stl", ".3mf")}
                 self.assertEqual(set(os.listdir(out)), expected)
                 for file in sorted(expected):
@@ -135,9 +144,9 @@ class Holder(unittest.TestCase):
                         self.assertFalse(mesh.hasNonManifolds(), f"{file}: non-manifold mesh")
 
     def test_parts_lie_on_the_print_bed(self):
-        for name, _ in VARIANTS.items():
+        for name, p in VARIANTS.items():
             with self.subTest(name):
-                for stem in PART_FILE_STEMS.values():
+                for stem in (part_file_stems(p)[part] for part in part_names(p)):
                     shape = Part.read(os.path.join(self.out[name], stem + ".step"))
                     self.assertAlmostEqual(shape.BoundBox.ZMin, 0.0, places=3, msg=stem)
 
@@ -155,6 +164,8 @@ class Holder(unittest.TestCase):
 
     def test_the_nut_clears_the_shank_root(self):
         for name, p in VARIANTS.items():
+            if not p.nut:
+                continue
             with self.subTest(name):
                 spec, lay = p.thread, layout(p)
                 root_r = (spec.minor_diameter - p.thread_clearance) / 2
@@ -170,10 +181,49 @@ class Holder(unittest.TestCase):
                 parts = self.assembled[name]
                 controller, battery = controller_envelope(p), battery_envelope(p)
                 for what, other in (("Controller", controller), ("battery", battery)):
-                    self.assertLess(overlap(parts["holder"], other), EPS, what + " vs Holder")
-                    self.assertLess(overlap(parts["lid"], other), EPS, what + " vs lid")
+                    for part, shape in parts.items():
+                        self.assertLess(overlap(shape, other), EPS, f"{what} vs {part}")
                 self.assertLess(overlap(controller, battery), EPS, "Controller vs battery")
-                self.assertLess(overlap(parts["holder"], parts["lid"]), EPS, "Holder vs lid")
+                for part, shape in parts.items():
+                    if part != "holder":
+                        self.assertLess(overlap(parts["holder"], shape), EPS, "Holder vs " + part)
+
+    def test_controller_with_rounded_corners_seats_against_the_stops(self):
+        # Real boards have rounded corners; the stops must bear on the straight
+        # end edge, not the corners, so a rounded board seats fully.
+        for name, p in VARIANTS.items():
+            with self.subTest(name):
+                for radius in (0.5, 1.0, 1.9):
+                    board = Part.makeBox(xiao.PCB_LENGTH, xiao.PCB_WIDTH,
+                                         xiao.PCB_THICKNESS + xiao.COMPONENT_HEIGHT,
+                                         V(0, -xiao.PCB_WIDTH / 2, 0))
+                    upright = [e for e in board.Edges
+                               if abs(e.Vertexes[0].Point.z - e.Vertexes[1].Point.z) > 1e-6]
+                    board = board.makeFillet(radius, upright)
+                    board.Placement = controller_placement(p)
+                    holder = self.assembled[name]["holder"]
+                    self.assertLess(overlap(holder, board), EPS, f"corner radius {radius}")
+                    board.translate(V(0, 0, p.fit * 2))
+                    self.assertGreater(overlap(holder, board), EPS,
+                                       f"corner radius {radius}: nothing stops it")
+
+    def test_lid_or_cap_hooks_sit_in_the_body_groove(self):
+        # Each clip's hook reaches inside the body's outer face (into its
+        # groove), so it snaps on, yet touches nothing.
+        for name, p in VARIANTS.items():
+            with self.subTest(name):
+                lay, parts = layout(p), self.assembled[name]
+                if p.round:
+                    r = lay.body_radius
+                    skin = Part.makeCylinder(r, 400, V(0, 0, -200)).cut(
+                        Part.makeCylinder(r - 0.3, 400, V(0, 0, -200)))
+                    closure = parts["cap"]
+                else:
+                    w2 = lay.cradle_width / 2
+                    skin = Part.makeBox(2 * w2, 200, 400, V(-w2, lay.y_body, -200)).cut(
+                        Part.makeBox(2 * w2 - 0.6, 200, 400, V(-w2 + 0.3, lay.y_body, -200)))
+                    closure = parts["lid"]
+                self.assertGreater(overlap(closure, skin), 0.05)
 
     def test_foam_pad_on_the_battery_holds_the_controller_up(self):
         # The gap between battery and Controller is the foam pad's thickness,
@@ -202,8 +252,8 @@ class Holder(unittest.TestCase):
                 self.assertLessEqual(face.z, 1e-6)
                 # ...so a cable's plug and overmould (12.5 x 7 mm) meet nothing.
                 plug = Part.makeBox(12.5, 7.0, 25.0, V(face.x - 6.25, face.y - 3.5, face.z - 25.0))
-                self.assertLess(overlap(parts["holder"], plug), EPS)
-                self.assertLess(overlap(parts["lid"], plug), EPS)
+                for part, shape in parts.items():
+                    self.assertLess(overlap(shape, plug), EPS, part)
 
     def test_leds_and_reset_button_are_visible_from_above(self):
         for name, p in VARIANTS.items():
@@ -257,9 +307,9 @@ class Holder(unittest.TestCase):
                 half_turn = p.thread.pitch / 2
                 tip_y = holder.optimalBoundingBox().YMax
                 self.assertLessEqual(tip_y + half_turn, inner_face_y + 1e-3)
-                # The crests bite into the modelled hub along nearly all its
-                # length (less the lead-in chamfer, and the turn given up to
-                # stand upright). The model's hole is a plain 19.5 mm hole, so
+                # The crests bite into the modelled hub along nearly all the
+                # thread that goes in (less the lead-in chamfer, and the turn
+                # given up to stand upright). The model's hole is a plain 19.5 mm hole, so
                 # a smaller thread (PG11) can't bite into it.
                 if p.thread.major_diameter - p.thread_clearance <= HOLE_DIAMETER:
                     continue
@@ -267,7 +317,8 @@ class Holder(unittest.TestCase):
                 self.assertGreater(bite.Volume, 1.0)
                 bb = bite.optimalBoundingBox()
                 self.assertAlmostEqual(bb.YMin, HUB_OUTER_FACE_Y, delta=0.05)
-                self.assertGreaterEqual(bb.YLength + half_turn, HUB_DEPTH - p.thread.pitch - 1.0)
+                engaged = min(HUB_DEPTH, p.thread_length)
+                self.assertGreaterEqual(bb.YLength + half_turn, engaged - p.thread.pitch - 1.0)
 
     def test_holder_turns_clear_of_the_table(self):
         reach = Part.makeCylinder(KNOCKOUT_HEIGHT - TABLE_MARGIN, 400, V(0, 0, -200))
@@ -291,7 +342,9 @@ class Holder(unittest.TestCase):
     def test_oversized_parts_are_flagged(self):
         big = HolderParams(battery_thickness=4, battery_width=30, battery_length=35)
         self.assertTrue(clearance_warnings(big))
-        self.assertTrue(clearance_warnings(HolderParams(nut_across_flats=32)))
+        self.assertTrue(clearance_warnings(HolderParams(nut=True, nut_across_flats=32)))
+        self.assertTrue(clearance_warnings(HolderParams(style="round", battery_width=30)))
+        self.assertEqual(clearance_warnings(HolderParams(nut_across_flats=32)), [])  # no nut
 
 
 def _main():
