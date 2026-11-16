@@ -2,6 +2,75 @@
 
 Behaviour the host tests can't cover (the BLE stack, GPIO, flash, Sleep and wake, the battery ADC) is checked by hand on a Controller after flashing. Record the date, firmware version and result next to each item when you run it.
 
+## First build
+
+Run these on every newly built pedal, in order. They are the acceptance test
+for the [build guide](build-guide.md); the sections after them go deeper into
+each feature.
+
+### UF2 flashing
+
+- [ ] **Bootloader drive.** With the Controller on USB, double-tap the reset
+  button (through the Holder's pinhole, with a paperclip). A USB drive named
+  `XIAO-SENSE` or similar appears.
+- [ ] **Flash.** Copy the release's `MacroPedal-firmware-<version>.uf2` onto it.
+  The drive disappears and the Controller restarts by itself.
+- [ ] **Version.** Connect the Configurator over USB. The status panel shows
+  the release's firmware version and no protocol warning. (Or send `VERSION`
+  over USB serial at 115200 baud.)
+
+### Pairing
+
+- [ ] **Pair.** Press the Pedal to wake it, then in Windows open **Settings →
+  Bluetooth & devices → Add device → Bluetooth** and choose **MacroPedal**. It
+  pairs and shows as connected.
+- [ ] **Out-of-box Profile.** With music playing, a Tap pauses it (about 0.3 s
+  after the foot lifts), a Double Press skips to the next track, and a Long
+  Press mutes.
+- [ ] **Re-pair.** Remove MacroPedal from Bluetooth & devices and pair it
+  again. Media Keys and Shortcuts both still work.
+- [ ] **Configurator over Bluetooth.** In the installed Configurator choose
+  **Bluetooth** and **Connect**. The status panel shows the connection, the
+  battery, the Active Profile and the firmware version.
+- [ ] **Reconnect after Sleep.** Unplug USB, let the Controller Sleep,
+  then press the Pedal. It reconnects to Windows within a few seconds without
+  pairing again.
+
+### Typing in a game
+
+- [ ] **Shortcut in a game.** Make a Profile whose Tap is a Shortcut the game
+  uses (for example a modifier combination such as Ctrl+Shift+M), set its Game
+  Match with **Choose game…**, and save. Start the game: the Configurator
+  activates that Profile, and a Tap triggers the bind in game, once.
+- [ ] **Switch back.** Alt-Tab to the desktop: the Default Profile becomes
+  active again within a second or so.
+- [ ] **Sequence in chat.** Bind a Sequence (Enter, `/dance`, Enter) on a
+  Gesture and trigger it in the game's chat. It arrives complete, with no
+  missing or doubled characters.
+- [ ] **Push-to-talk.** A Hold Profile keeps its key down exactly as long as
+  the Pedal is down (in Discord or the game's voice chat).
+
+### Sleep and wake
+
+On battery: unplug the USB cable (the Controller never Sleeps on USB power).
+
+- [ ] **Sleep.** Set the Idle Timeout to 1 minute in the Configurator's
+  **Settings** tab and save. Leave the Pedal alone: after about a minute the
+  Controller Sleeps, Windows shows it disconnected, and the Configurator shows
+  "Not connected" without freezing.
+- [ ] **Wake, press dropped.** With a text editor focused, press the Pedal.
+  The Controller wakes and reconnects within a few seconds, and nothing is
+  typed for that press. The next press works.
+- [ ] **Never.** Set the Idle Timeout to Never (0) and save: it stays awake.
+
+### Battery reading
+
+- [ ] **Windows.** **Settings → Bluetooth & devices** shows a battery
+  percentage for MacroPedal.
+- [ ] **Configurator.** The status panel and the tray tooltip show about the
+  same percentage. It updates within 5 minutes.
+- [ ] **Charging.** Plugged into USB, the reading rises towards 100%.
+
 ## Power and battery (ticket 07)
 
 Run these on battery, with the USB cable unplugged: the Controller stays awake while USB power is present (see `docs/adr/0002-no-sleep-on-usb-power.md`). For a quick run, first set a short Idle Timeout (for example 30 s) with `PUT CONFIG`.
@@ -25,7 +94,7 @@ Expect Sleep to be a few µA: the battery-sense divider alone draws about 3 µA,
 
 ## Profile Cycle (ticket 08)
 
-The Configurator has no Profile Cycle setting yet, so turn it on over USB serial. First use the Configurator to make three Profiles (Profile 1 the out-of-box media Profile, the others tapping something easy to see, such as a letter), then send `GET CONFIG`, copy the base64 after `OK CONFIG `, and set bit 0 of byte 7 (the settings flags):
+First use the Configurator to make three Profiles (Profile 1 the out-of-box media Profile, the others tapping something easy to see, such as a letter). Then turn Profile Cycle on in the Configurator's **Settings** tab and save. Or, over USB serial, send `GET CONFIG`, copy the base64 after `OK CONFIG `, and set bit 0 of byte 7 (the settings flags):
 
 ```
 python -c "import base64,sys; b=bytearray(base64.b64decode(sys.argv[1])); b[7]|=1; print('PUT CONFIG '+base64.b64encode(b).decode())" <base64>
@@ -69,7 +138,7 @@ Set up a Profile whose only Action is a Hold (for example Ctrl+M on Tap) with `P
 
 ## BLE configuration and Forget pairing (ticket 09)
 
-The Configurator's BLE link (ticket 11) doesn't exist yet, so test the service with a generic BLE tool such as nRF Connect (phone or desktop), or a script using Python `bleak`. The Controller takes one connection at a time, so first disconnect it from the computer (turn the computer's Bluetooth off for a moment). Commands are written as hex: the 2-byte little-endian length, then the ASCII text (see `docs/configuration-protocol.md`).
+These test the service below the Configurator, with a generic BLE tool such as nRF Connect (phone or desktop), or a script using Python `bleak`. The Controller takes one connection at a time, so first disconnect it from the computer (turn the computer's Bluetooth off for a moment). Commands are written as hex: the 2-byte little-endian length, then the ASCII text (see `docs/configuration-protocol.md`).
 
 - [ ] **Advertised service.** A scan shows MacroPedal with service `979b09a5-916e-47ea-98fe-139533006b52` in its scan response.
 - [ ] **Pairing required.** Connect and enable notifications on the Reply characteristic (`6ac8bfea-…`). The tool asks to pair (bond); accept.
@@ -85,7 +154,7 @@ The Configurator's BLE link (ticket 11) doesn't exist yet, so test the service w
 
 ## Sequences (ticket 04)
 
-Put a configuration whose Default Profile binds Tap to the Sequence Enter, text `/dance`, Enter (for example with `PUT CONFIG`, or the Configurator once its Sequence editor exists). Set Windows to a US keyboard layout: typed text assumes one (see `docs/sequences.md`).
+Put a configuration whose Default Profile binds Tap to the Sequence Enter, text `/dance`, Enter (with the Configurator, or `PUT CONFIG`). Set Windows to a US keyboard layout: typed text assumes one (see `docs/sequences.md`).
 
 - [ ] **Typed in a text field.** Focus a single-line chat box that opens on Enter (a game's chat, or a browser text field). A Tap types `/dance` and sends it: Enter, `/dance`, Enter, with no missing or doubled characters.
 - [ ] **Shifted characters and repeats.** Change the text to `Hello, World! 100%` and Tap in a text editor. It arrives exactly, including the double `l`, `0` and the shifted `H`, `W`, `!` and `%`.

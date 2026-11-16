@@ -258,4 +258,5 @@ picker, so one broken file never hides the other games.
   Controller's buffer can't overrun.
 
 Running the `.exe` outside that shell needs Qt's DLLs on `PATH`, or
-`windeployqt` (the installer ticket will bundle them).
+`windeployqt`. The installer bundles them; see
+[`release/README.md`](../release/README.md).
