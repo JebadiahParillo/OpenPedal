@@ -41,7 +41,7 @@ one per candidate:
 Each stub is a 27 mm hex flange with 9 mm of male thread on top. The thread's
 name is engraved in its tip.
 
-### Generate the files
+### Generate the test piece
 
 ```bash
 freecadcmd hardware/make_thread_test_piece.py
@@ -68,7 +68,7 @@ thread (default 0.3).
 The generated files are not committed. The release build ([#19](https://github.com/JebadiahParillo/MacroPedal/issues/19)) runs the
 script and attaches the 3MF, STL and STEP files to the GitHub release.
 
-### Print it
+### Print the test piece
 
 - Print flange-down, with no supports. 0.2 mm layers or finer.
 - Three or more perimeters, so the threads are solid.
@@ -131,7 +131,7 @@ antenna isn't shielded. It is three printed parts:
             lid (snaps in from below)
 ```
 
-### Generate the files
+### Generate the Holder
 
 ```bash
 freecadcmd hardware/make_holder.py
@@ -196,7 +196,7 @@ These come from `pedal+model.FCStd`, the reference housing:
 If your knockout turns out to be a plain hole in a thin wall, this design
 doesn't hold: comment on [#18](https://github.com/JebadiahParillo/MacroPedal/issues/18).
 
-### Print it
+### Print the Holder
 
 - **Holder:** stands on the USB-C end with the thread pointing up, as
   exported. No supports needed: the collar rises at 45°, and the corner

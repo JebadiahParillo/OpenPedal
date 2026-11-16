@@ -1,0 +1,119 @@
+# The documentation site (ADR 0004). The Markdown in docs/ and the READMEs is
+# the only copy of the docs; website/hooks/ adapts it at build time.
+# Build: python -m mkdocs build --strict   Preview: python -m mkdocs serve
+site_name: MacroPedal
+site_description: A wireless foot pedal that sends per-game Shortcuts, Sequences, Holds and Media Keys as a Bluetooth keyboard.
+site_url: https://jebadiahparillo.github.io/MacroPedal/
+repo_url: https://github.com/JebadiahParillo/MacroPedal
+repo_name: JebadiahParillo/MacroPedal
+edit_uri: ""
+copyright: >
+  Hardware designs and documentation are licensed under
+  <a href="https://github.com/JebadiahParillo/MacroPedal/blob/main/docs/LICENSE">CERN-OHL-P v2</a>;
+  code under the
+  <a href="https://github.com/JebadiahParillo/MacroPedal/blob/main/LICENSE">MIT licence</a>.
+  Affiliate links don't change these licences.
+
+docs_dir: docs
+exclude_docs: |
+  adr/
+  agents/
+  LICENSE
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: { icon: material/weather-night, name: Switch to dark mode }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: { icon: material/weather-sunny, name: Switch to light mode }
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+
+plugins:
+  - search
+
+hooks:
+  - website/hooks/repo_pages.py
+  - website/hooks/parts_links.py
+
+validation:
+  links:
+    anchors: warn
+    unrecognized_links: warn
+
+nav:
+  - Home: index.md
+  - Build guide: build-guide.md
+  - User guide: user-guide.md
+  - Sequences: sequences.md
+  - Download: download.md
+  - Hardware:
+      - Holder and thread test piece: hardware/holder.md
+      - Hardware checklist: hardware-checklist.md
+  - Developing:
+      - Building from source: developing.md
+      - Configuration protocol: configuration-protocol.md
+      - Configurator: developing/configurator.md
+      - Release pipeline: developing/release.md
+  - Glossary: glossary.md
+
+extra:
+  repo_pages:
+    root: .
+    branch: main
+    pages:
+      README.md: index.md
+      CONTEXT.md: glossary.md
+      hardware/README.md: hardware/holder.md
+      configurator/README.md: developing/configurator.md
+      release/README.md: developing/release.md
+
+  # The affiliate parts-link policy (ADR 0005), enforced by
+  # website/hooks/parts_links.py. Only these products may be linked on a
+  # program's hosts. Links carry no query string until a program approves;
+  # then every link of that program gets the same tag in one commit.
+  parts_links:
+    disclosure: >
+      Some part links are affiliate links (Amazon Associates and Seeed Studio):
+      if you buy through them, the project may earn a commission at no extra
+      cost to you. Any equivalent part works.
+    programs:
+      amazon:
+        hosts: [amazon.com, www.amazon.com, amzn.to]
+        product: '/(?:dp|gp/product)/([A-Z0-9]{10})'
+      seeed:
+        hosts: [seeedstudio.com, www.seeedstudio.com]
+        product: '-p-(\d+)\.html'
+    # Each entry was checked against its live listing (November 2026); see
+    # the build guide's bill of materials for what each one is.
+    parts:
+      # Pedal and its alternatives
+      - { name: Twidec LT-3 momentary footswitch (reference Pedal), amazon: B07VBLRK6V }
+      - { name: TEMCo CN0003 cast aluminium footswitch, amazon: B00EF9D2DY }
+      - { name: G&W cast aluminium footswitch with guard, amazon: B00IYODEJS }
+      - { name: DaierTek IP65 cast aluminium footswitch, amazon: B0GXDV88CJ }
+      # Controller and its alternatives
+      - { name: Seeed XIAO nRF52840 (reference Controller), seeed: "5201" }
+      - { name: Seeed XIAO nRF52840 Sense, seeed: "5253" }
+      - { name: Seeed XIAO nRF52840 Plus, seeed: "6359" }
+      - { name: Seeed XIAO nRF52840 Sense Plus, seeed: "6360" }
+      # Battery and its alternatives (Adafruit isn't an affiliate program,
+      # so its links need no entry)
+      - { name: Winfox 402030 180 mAh protected LiPo (reference), amazon: B0GDQFLLNN }
+      - { name: EEMB 502030 250 mAh protected LiPo, amazon: B08FD3V6TF }
+      - { name: EEMB 402535 300 mAh protected LiPo, amazon: B08215N9R8 }
+      - { name: YTKavq 702030 380 mAh protected LiPo, amazon: B0GHYXQ8QF }

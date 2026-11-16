@@ -1,0 +1,86 @@
+# Builds and tests the documentation site (ADR 0004), and publishes it to
+# GitHub Pages only when run by hand with "deploy" ticked (ADR 0006: the site
+# goes public only after the project name is cleared).
+#
+# - Every pull request or push to main that touches the docs runs the site
+#   tests, including a strict build (broken links and parts-link rules fail).
+# - Actions > Docs > Run workflow builds and tests; tick "deploy" to publish.
+#   Needs Settings > Pages > Source: GitHub Actions.
+name: Docs
+
+on:
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'README.md'
+      - 'CONTEXT.md'
+      - 'hardware/README.md'
+      - 'configurator/README.md'
+      - 'release/README.md'
+      - 'mkdocs.yml'
+      - 'website/**'
+      - '.github/workflows/docs.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'README.md'
+      - 'CONTEXT.md'
+      - 'hardware/README.md'
+      - 'configurator/README.md'
+      - 'release/README.md'
+      - 'mkdocs.yml'
+      - 'website/**'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Publish the site to GitHub Pages
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  NO_MKDOCS_2_WARNING: '1'
+
+jobs:
+  build:
+    name: Test and build the site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: website/requirements.txt
+      - name: Install the pinned docs tools
+        run: python -m pip install -r website/requirements.txt
+      - name: Site tests (strict build and parts-link fixtures)
+        run: python -m unittest discover -s website/tests -v
+      - name: Strict build
+        run: python -m mkdocs build --strict --site-dir site
+      - if: github.event_name == 'workflow_dispatch' && inputs.deploy
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    name: Publish to GitHub Pages
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

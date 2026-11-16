@@ -8,6 +8,7 @@ Capitalised words (Pedal, Controller, Holder, Profile and so on) have
 exact meanings, defined in [CONTEXT.md](../CONTEXT.md). Once the pedal is
 built, [the user guide](user-guide.md) explains how to set it up.
 
+> [!WARNING]
 > **Not yet checked end to end.** The reference housing's knockout thread is
 > ½" NPT (found with the thread test piece), but a Holder with that thread has
 > not yet been checked in the housing. The Configurator's Bluetooth link and
@@ -19,27 +20,76 @@ built, [the user guide](user-guide.md) explains how to set it up.
 
 | Qty | Part | Where to get it | Notes |
 | --- | --- | --- | --- |
-| 1 | Seeed Studio **XIAO nRF52840** (Controller) | [Seeed Studio](https://www.seeedstudio.com/Seeed-XIAO-BLE-nRF52840-p-5201.html) (SKU 102010448, about $11), or Seeed's distributors (DigiKey, Mouser, Amazon) | Get it **un-soldered**: no pin headers, since the wires go straight to its pads. |
-| 1 | Heavy-duty momentary **footswitch** in a metal housing with a threaded side knockout (Pedal) | [Twidec momentary foot switch on Amazon](https://www.amazon.com/dp/B07VBLRK6V) (the reference pedal) | Choose the **momentary** version, not latching. The Holder fits this housing: 97 × 106 × 48 mm, with a ½" NPT knockout. |
-| 1 | **Protected** 3.7 V LiPo, **402030** (4 × 20 × 30 mm, about 200 mAh) | Any electronics supplier; search "402030 LiPo protected" | It must have a protection circuit: the Controller charges the battery but doesn't protect it. Check the polarity of the leads before you solder. |
+| 1 | Seeed Studio **XIAO nRF52840** (Controller) | [Seeed Studio](https://www.seeedstudio.com/Seeed-XIAO-BLE-nRF52840-p-5201.html) (SKU 102010448, about $10). Any equivalent works: the same board from Seeed's distributors (DigiKey, Mouser) is identical. | Get it **un-soldered**: no pin headers, since the wires go straight to its pads. |
+| 1 | Heavy-duty momentary **footswitch** in a metal housing with a threaded side knockout (Pedal) | [Twidec LT-3 momentary foot switch on Amazon](https://www.amazon.com/dp/B07VBLRK6V) (the reference pedal, about $20). Any equivalent works: see [Footswitch](#footswitch). | Choose the **momentary** version, not latching. The Holder fits this housing: 97 × 106 × 48 mm, with a ½" NPT knockout. |
+| 1 | **Protected** 3.7 V LiPo, **402030** (about 4 × 20 × 30 mm, 180–200 mAh) | [Winfox 402030 180 mAh on Amazon](https://www.amazon.com/dp/B0GDQFLLNN) (about $8). Any equivalent works: see [Battery](#battery). | It must have a protection circuit: the Controller charges the battery but doesn't protect it. This one measures 4 × 20 × 32 mm with its protection board, so generate the Holder with `--battery 4 20 32`. Check the polarity of the leads before you solder. |
 | ~30 cm | Thin stranded hook-up wire (26–28 AWG) | Any electronics supplier | Two wires must fit together through the Holder's 5.5 mm wire bore. |
 | 1 | 1 mm double-sided foam tape | Any hardware store | A small pad between the battery and the Controller. |
 | 1 | USB-C **data** cable | | For flashing, configuring and charging. Some cables carry power only. |
 | ~25 g | 3D-printing filament | | PETG (recommended, copes with a car or a warm room) or PLA. The Holder, lid and nut together are small. |
 
+Some part links are affiliate links (Amazon Associates and Seeed Studio):
+if you buy through them, the project may earn a commission at no extra
+cost to you. Any equivalent part works.
+
+Prices and listings change; these were checked in November 2026. None of
+the alternatives below has been built into a MacroPedal yet: they were
+checked against their listings and the Holder script, not on real hardware.
+
 ### Alternatives
 
-| Instead of | You can use | What changes |
-| --- | --- | --- |
-| XIAO nRF52840 | **XIAO nRF52840 Sense** (same Seeed page, Sense option) | Nothing in the firmware; it ignores the IMU and microphone. The Holder is modelled on the standard board, so check that the Sense's extra parts clear the Holder's top wall. |
-| XIAO nRF52840 | XIAO nRF52840 **Plus** | Untested. The Plus has extra pads on its underside, so the Holder may need a bigger `--under-controller-gap`. |
-| Twidec footswitch | Any **momentary** footswitch with a metal housing and a threaded cable-entry knockout (often sold as "heavy duty foot switch, momentary, metal") | Find the knockout's thread with the [thread test piece](#1-check-the-knockouts-thread) and generate the Holder with `--thread`. A housing much smaller than 97 × 106 × 48 mm, or a knockout much lower than 17.75 mm above the floor, may hit the floor as you screw the Holder in; the Holder script warns about this. A plastic housing or a plain-hole knockout needs a different mount. |
-| Footswitch with a cord | The same footswitch, with its mains cord removed | Only the switch contacts are used: nothing in MacroPedal touches mains voltage. **Never** plug the footswitch's cord in once it's wired to the Controller. |
-| 402030 battery | Another protected single-cell LiPo | Pass its size with `--battery T W L` when you generate the Holder. A bigger battery lasts longer, but the script warns if the Holder would then hit the floor while it turns. |
-| PETG | PLA | Fine indoors. PLA can soften in a hot car. |
+#### Controller
 
-Prices and listings change. The reference build used the parts linked above,
-and none of the links are affiliate links.
+The firmware runs unchanged on every nRF52840 XIAO.
+
+| Board | Where to get it | What changes |
+| --- | --- | --- |
+| **XIAO nRF52840 Sense** | [Seeed Studio](https://www.seeedstudio.com/Seeed-XIAO-BLE-Sense-nRF52840-p-5253.html) (about $16) | Nothing in the firmware; it ignores the IMU and microphone. The Holder is modelled on the standard board, so check that the Sense's extra parts clear the Holder's top wall. |
+| **XIAO nRF52840 Plus** | [Seeed Studio](https://www.seeedstudio.com/Seeed-Studio-XIAO-nRF52840-Plus-p-6359.html) (about $11) | The Plus has extra pads on its underside, so the Holder may need a bigger `--under-controller-gap`. The battery and edge pads are where the standard board has them. |
+| **XIAO nRF52840 Sense Plus** | [Seeed Studio](https://www.seeedstudio.com/Seeed-Studio-XIAO-nRF52840-Sense-Plus-p-6360.html) (about $18) | Both of the above: check the top wall, and allow for the underside pads with `--under-controller-gap`. |
+
+#### Footswitch
+
+Any **momentary** footswitch with a metal housing and a threaded cable-entry
+knockout works. None of these listings states the knockout's thread, so find
+it with the [thread test piece](#1-check-the-knockouts-thread) and generate
+the Holder with `--thread`.
+
+| Footswitch | Where to get it | What changes |
+| --- | --- | --- |
+| **TEMCo CN0003** cast aluminium, hardwired | [Amazon](https://www.amazon.com/dp/B00EF9D2DY) (about $32) | The same style and size as the Twidec (201 × 101.5 × 75 mm overall), with no cord to remove. |
+| **G&W** cast aluminium with foot guard | [Amazon](https://www.amazon.com/dp/B00IYODEJS) (about $36) | Screw terminals, no cord. The guard makes it taller (about 4 in); check that the knockout is clear of it. |
+| **DaierTek** IP65 cast aluminium | [Amazon](https://www.amazon.com/dp/B0GXDV88CJ) (about $44) | Comes with a 6 ft mains cord and plug through a cable gland: remove both, then use the knockout the gland screwed into. |
+
+A housing much smaller than 97 × 106 × 48 mm, or a knockout much lower than
+17.75 mm above the floor, may hit the floor as you screw the Holder in; the
+Holder script warns about this. A plastic housing or a plain-hole knockout
+needs a different mount.
+
+Only the switch contacts are used: nothing in MacroPedal touches mains
+voltage. If your footswitch has a cord, remove it, and **never** plug a
+footswitch's cord in once it's wired to the Controller.
+
+#### Battery
+
+Every one of these has a protection circuit. Pass its size with
+`--battery T W L` when you generate the Holder; all of them pass the Holder
+script's fit check with the ½" NPT thread. A bigger battery lasts longer. A
+battery wider than about 25 mm makes the Holder hit the floor while it turns,
+and the script warns. Lead colours and polarity aren't standardised, so check
+them with a multimeter before you solder.
+
+| Battery | Where to get it | Size (T × W × L) | `--battery` |
+| --- | --- | --- | --- |
+| **Adafruit 150 mAh** | [Adafruit #1317](https://www.adafruit.com/product/1317) (about $6) | 3.8 × 19.75 × 26 mm | none: fits the default Holder |
+| **EEMB 502030 250 mAh** | [Amazon](https://www.amazon.com/dp/B08FD3V6TF) (about $9) | 5.3 × 20.5 × 32 mm | `5.3 20.5 32` |
+| **EEMB 402535 300 mAh** | [Amazon](https://www.amazon.com/dp/B08215N9R8) (about $9) | 4.3 × 25.5 × 36 mm | `4.3 25.5 36` (close to the widest that fits) |
+| **Adafruit 350 mAh** | [Adafruit #2750](https://www.adafruit.com/product/2750) (about $7) | 5.2 × 19.6 × 36 mm | `5.2 19.6 36` |
+| **YTKavq 702030 380 mAh** | [Amazon](https://www.amazon.com/dp/B0GHYXQ8QF) (about $11) | 7 × 20 × 30 mm | `7 20 30` |
+
+#### Filament
+
+PLA instead of PETG is fine indoors, but PLA can soften in a hot car.
 
 Tools: a 3D printer, a soldering iron, flush cutters, a paperclip (to reach
 the reset button), and ideally a multimeter.
@@ -66,7 +116,8 @@ Note which stub fits, and whether you had to change `--clearance`.
 
 The Holder is three parts: `holder`, `holder-lid` and `holder-nut`.
 
-- **If the knockout is ½" NPT** and you use a 402030 battery, print the files
+- **If the knockout is ½" NPT** and your battery is no bigger than
+  4 × 20 × 30 mm including its protection board, print the files
   from the release's hardware zip, or from `hardware/out/` after running
   `make_holder.py`. Use the 3MF or the STL, whichever your slicer prefers. They
   hold the same mesh.
@@ -81,7 +132,7 @@ The Holder is three parts: `holder`, `holder-lid` and `holder-nut`.
   [hardware/README.md → Parameters](../hardware/README.md#parameters).
 
 Orientation, supports and settings are in
-[hardware/README.md → Print it](../hardware/README.md#print-it-1). In short:
+[hardware/README.md → Print the Holder](../hardware/README.md#print-the-holder). In short:
 print the Holder standing on its USB-C end with a brim, the lid and nut flat,
 with three or more perimeters.
 

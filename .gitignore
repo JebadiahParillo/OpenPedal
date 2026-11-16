@@ -7,3 +7,7 @@ build-*/
 
 # Release assets (release/build-release.ps1)
 dist/
+
+# Documentation site (mkdocs build) and its virtual environment
+site/
+.venv-docs/

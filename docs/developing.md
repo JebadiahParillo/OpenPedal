@@ -133,6 +133,76 @@ freecadcmd hardware/tests/smoke_test_thread_test_piece.py
 Parameters and what the tests check are in
 [hardware/README.md](../hardware/README.md).
 
+## Documentation site
+
+The website is generated from the Markdown in `docs/`, the README,
+CONTEXT.md and the hardware, Configurator and release READMEs, with
+[MkDocs Material](https://squidfunk.github.io/mkdocs-material/) (see
+[ADR 0004](adr/0004-mkdocs-site-from-docs-on-github-pages.md)). Those files
+are the only copy: edit them, never the site. The site config is
+`mkdocs.yml`; `website/hooks/` adapts the Markdown at build time (repository
+files become pages, links that leave `docs/` go to the right page or to
+GitHub, and GitHub alerts such as `> [!WARNING]` become admonitions).
+
+Install the pinned tools once, in a virtual environment:
+
+```bash
+python -m venv .venv-docs
+```
+
+```bash
+.venv-docs/Scripts/python -m pip install -r website/requirements.txt
+```
+
+Preview with live reload at <http://127.0.0.1:8000/MacroPedal/>:
+
+```bash
+.venv-docs/Scripts/python -m mkdocs serve
+```
+
+Build it as CI does. `--strict` turns every warning (a broken link or
+anchor, or a parts-link rule broken) into a failure:
+
+```bash
+.venv-docs/Scripts/python -m mkdocs build --strict
+```
+
+Run the site's tests (a strict build of the real site, plus small fixture
+sites that each break one rule):
+
+```bash
+.venv-docs/Scripts/python -m unittest discover -s website/tests -v
+```
+
+The `Docs` workflow runs those tests on every pull request that touches the
+docs. Publishing is by hand only (Actions → Docs → Run workflow, with
+**deploy** ticked), because the site goes public only once the project's
+name is cleared ([ADR 0006](adr/0006-name-cleared-before-public-site.md)) and
+the repository's Pages is enabled with **GitHub Actions** as its source.
+
+### Parts links
+
+Affiliate links follow
+[ADR 0005](adr/0005-affiliate-links-for-exact-parts-only.md), and the strict
+build enforces it from `extra.parts_links` in `mkdocs.yml`:
+
+- A link to an affiliate retailer (Amazon, Seeed Studio's store) must be a
+  product on the `parts` allowlist: a core part or one of its vetted
+  alternatives, as an exact listing. To add one, check the listing, add it to
+  the build guide's alternatives with what it changes, and add its ASIN or
+  Seeed product number to `parts`. Links to other shops (Adafruit, DigiKey)
+  aren't affiliate links and need no entry. Filament, wire, tape and cables
+  stay unlinked.
+- A page with any retailer link must carry the disclosure sentence from
+  `extra.parts_links.disclosure`, word for word (line breaks don't matter).
+- All of one program's links carry the same query string: none until the
+  program approves the application, then the same tag on every link.
+
+When a program approves, add its code to every one of that program's links
+in one commit: `?tag=<your-tag>` for Amazon Associates, and for Seeed the
+referral parameter its affiliate dashboard gives you. The build fails if
+any link was missed. Keep links free of other query parameters.
+
 ## Cut a release
 
 A release is four files: the Configurator installer, the firmware `.uf2`, a
