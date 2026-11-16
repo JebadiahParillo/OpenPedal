@@ -17,15 +17,29 @@ built, [the user guide](user-guide.md) explains how to set it up.
 
 ## Bill of materials
 
-| Part | Notes |
-| --- | --- |
-| Seeed Studio **XIAO nRF52840** | The Controller. The standard XIAO, or the Sense variant; the firmware uses neither the IMU nor the microphone. |
-| Heavy-duty momentary **footswitch** in a metal box with a threaded side knockout | The Pedal. The prototype uses a Twidec momentary footswitch. The Holder fits the housing modelled in `hardware/pedal+model.FCStd` (97 × 106 × 48 mm, knockout about 19.5 mm across); another housing may need different Holder parameters. |
-| **Protected** 3.7 V LiPo, about 200 mAh, **402030** (4 × 20 × 30 mm) | It must have a protection circuit: the Controller charges it but doesn't protect it. Another size works if you change `--battery` when you generate the Holder. |
-| Hook-up wire | Thin stranded wire for the Pedal, thin enough for two to pass through the Holder's 5.5 mm wire bore. |
-| 1 mm double-sided foam tape | A small pad between the battery and the Controller. |
-| USB-C **data** cable | For flashing, configuring and charging. Some cables carry power only. |
-| 3D-printing filament | PLA or PETG. PETG copes better with a car or a warm room. |
+| Qty | Part | Where to get it | Notes |
+| --- | --- | --- | --- |
+| 1 | Seeed Studio **XIAO nRF52840** (Controller) | [Seeed Studio](https://www.seeedstudio.com/Seeed-XIAO-BLE-nRF52840-p-5201.html) (SKU 102010448, about $11), or Seeed's distributors (DigiKey, Mouser, Amazon) | Get it **un-soldered**: no pin headers, since the wires go straight to its pads. |
+| 1 | Heavy-duty momentary **footswitch** in a metal housing with a threaded side knockout (Pedal) | [Twidec momentary foot switch on Amazon](https://www.amazon.com/dp/B07VBLRK6V) (the reference pedal) | Choose the **momentary** version, not latching. The Holder fits this housing: 97 × 106 × 48 mm, with a ½" NPT knockout. |
+| 1 | **Protected** 3.7 V LiPo, **402030** (4 × 20 × 30 mm, about 200 mAh) | Any electronics supplier; search "402030 LiPo protected" | It must have a protection circuit: the Controller charges the battery but doesn't protect it. Check the polarity of the leads before you solder. |
+| ~30 cm | Thin stranded hook-up wire (26–28 AWG) | Any electronics supplier | Two wires must fit together through the Holder's 5.5 mm wire bore. |
+| 1 | 1 mm double-sided foam tape | Any hardware store | A small pad between the battery and the Controller. |
+| 1 | USB-C **data** cable | | For flashing, configuring and charging. Some cables carry power only. |
+| ~25 g | 3D-printing filament | | PETG (recommended, copes with a car or a warm room) or PLA. The Holder, lid and nut together are small. |
+
+### Alternatives
+
+| Instead of | You can use | What changes |
+| --- | --- | --- |
+| XIAO nRF52840 | **XIAO nRF52840 Sense** (same Seeed page, Sense option) | Nothing in the firmware; it ignores the IMU and microphone. The Holder is modelled on the standard board, so check that the Sense's extra parts clear the Holder's top wall. |
+| XIAO nRF52840 | XIAO nRF52840 **Plus** | Untested. The Plus has extra pads on its underside, so the Holder may need a bigger `--under-controller-gap`. |
+| Twidec footswitch | Any **momentary** footswitch with a metal housing and a threaded cable-entry knockout (often sold as "heavy duty foot switch, momentary, metal") | Find the knockout's thread with the [thread test piece](#1-check-the-knockouts-thread) and generate the Holder with `--thread`. A housing much smaller than 97 × 106 × 48 mm, or a knockout much lower than 17.75 mm above the floor, may hit the floor as you screw the Holder in; the Holder script warns about this. A plastic housing or a plain-hole knockout needs a different mount. |
+| Footswitch with a cord | The same footswitch, with its mains cord removed | Only the switch contacts are used: nothing in MacroPedal touches mains voltage. **Never** plug the footswitch's cord in once it's wired to the Controller. |
+| 402030 battery | Another protected single-cell LiPo | Pass its size with `--battery T W L` when you generate the Holder. A bigger battery lasts longer, but the script warns if the Holder would then hit the floor while it turns. |
+| PETG | PLA | Fine indoors. PLA can soften in a hot car. |
+
+Prices and listings change. The reference build used the parts linked above,
+and none of the links are affiliate links.
 
 Tools: a 3D printer, a soldering iron, flush cutters, a paperclip (to reach
 the reset button), and ideally a multimeter.

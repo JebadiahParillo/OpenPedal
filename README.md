@@ -28,6 +28,19 @@ are in [docs/adr/](docs/adr/).
 | [docs/sequences.md](docs/sequences.md) | How Sequences play |
 | [release/README.md](release/README.md) | The release pipeline |
 
+## What you need
+
+| Part | Get it |
+| --- | --- |
+| Seeed Studio **XIAO nRF52840** (the Controller) | [Seeed Studio](https://www.seeedstudio.com/Seeed-XIAO-BLE-nRF52840-p-5201.html), un-soldered |
+| Momentary metal **footswitch** with a threaded knockout (the Pedal) | [Twidec foot switch](https://www.amazon.com/dp/B07VBLRK6V), the reference pedal, ½" NPT knockout |
+| **Protected** 402030 LiPo (4 × 20 × 30 mm) | Any electronics supplier |
+| Hook-up wire, 1 mm foam tape, a USB-C data cable, about 25 g of PETG | |
+
+The [build guide's bill of materials](docs/build-guide.md#bill-of-materials)
+has quantities, alternatives (XIAO Sense, other footswitches and batteries),
+and what each one changes.
+
 ## Quick start
 
 1. Flash the Controller: double-tap its reset button and copy the
