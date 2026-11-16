@@ -48,8 +48,9 @@ _NPT_PITCH = 25.4 / 14  # 14 TPI
 _NPT_HEIGHT = 0.8 * _NPT_PITCH  # truncated thread height
 _NPT_E0 = 0.75843 * 25.4  # E0: pitch diameter at the small end (ASME B1.20.1)
 
-# The Holder's thread until the test piece settles the knockout's thread.
-DEFAULT_THREAD_KEY = "M20x1.5"
+# The Holder's thread: the reference Pedal Housing's knockout is 1/2" NPT,
+# found with the thread test piece.
+DEFAULT_THREAD_KEY = "1/2NPT"
 
 THREADS = {
     spec.key: spec

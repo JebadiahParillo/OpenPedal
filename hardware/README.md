@@ -25,14 +25,16 @@ reads everything before that itself, and rejects options it doesn't know.
 
 ## Thread test piece
 
-The Pedal Housing's side knockout is threaded, but the thread isn't known. It
-measures about 19.5 mm across, which fits several common conduit and gland
-threads. The test piece is four stubs, one per candidate:
+The Pedal Housing's side knockout is threaded. It measures about 19.5 mm
+across, which fits several common conduit and gland threads. On the reference
+housing it turned out to be **½" NPT**, which is now the Holder's default. If
+your housing differs, print the test piece to find its thread. It is four stubs,
+one per candidate:
 
 | Stub label  | Thread                           | Pitch    | Notes                         |
 | ----------- | -------------------------------- | -------- | ----------------------------- |
-| `1/2 NPT`   | ½" NPT, 60°, tapered 1:16        | 1.814 mm | US conduit / pipe             |
-| `M20 x1.5`  | M20×1.5 ISO metric fine, 60°     | 1.5 mm   | Holder default until decided  |
+| `1/2 NPT`   | ½" NPT, 60°, tapered 1:16        | 1.814 mm | US conduit / pipe; Holder default |
+| `M20 x1.5`  | M20×1.5 ISO metric fine, 60°     | 1.5 mm   |                               |
 | `PG 13.5`   | PG13.5 (DIN 40430), 80°          | 1.41 mm  | European cable glands         |
 | `PG11`      | PG11 (DIN 40430), 80°            | 1.41 mm  | European cable glands         |
 
@@ -156,7 +158,7 @@ with dashes (`--nut-across-flats 24`). The exceptions are `--thread`, and
 
 | Parameter | Default | What it does |
 | --- | --- | --- |
-| `thread_key` (`--thread`) | `M20x1.5` | Knockout thread: `M20x1.5`, `PG13.5`, `PG11` or `1/2NPT`. Set it from the thread test piece. |
+| `thread_key` (`--thread`) | `1/2NPT` | Knockout thread: `M20x1.5`, `PG13.5`, `PG11` or `1/2NPT`. Set it from the thread test piece. |
 | `battery_thickness`, `battery_width`, `battery_length` (`--battery T W L`) | 4, 20, 30 | LiPo size (a 402030 is 4.0 × 20 × 30). Include the protection board and leave room for its leads. |
 | `wall` | 2.0 | Cradle walls, top wall and lid plate. |
 | `thread_clearance` | 0.3 | Taken off the shank thread's diameter, as on the test piece. Use whatever fitted there. |
