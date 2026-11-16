@@ -186,7 +186,8 @@ Affiliate links follow
 [ADR 0005](adr/0005-affiliate-links-for-exact-parts-only.md), and the strict
 build enforces it from `extra.parts_links` in `mkdocs.yml`:
 
-- A link to an affiliate retailer (Amazon, Seeed Studio's store) must be a
+- A link to an affiliate retailer (Amazon, including `amzn.to` and `a.co`
+  short links, and Seeed Studio's store) must be a
   product on the `parts` allowlist: a core part or one of its vetted
   alternatives, as an exact listing. To add one, check the listing, add it to
   the build guide's alternatives with what it changes, and add its ASIN or
@@ -199,9 +200,12 @@ build enforces it from `extra.parts_links` in `mkdocs.yml`:
   program approves the application, then the same tag on every link.
 
 When a program approves, add its code to every one of that program's links
-in one commit: `?tag=<your-tag>` for Amazon Associates, and for Seeed the
-referral parameter its affiliate dashboard gives you. The build fails if
-any link was missed. Keep links free of other query parameters.
+in one commit: `?tag=<your-tag>` for Amazon Associates (its
+`tag_parameter` is `tag`), and for Seeed the referral parameter its
+affiliate dashboard gives you, recording that parameter's name as Seeed's
+`tag_parameter` in `mkdocs.yml` in the same commit. The build fails if any
+link was missed. Until a program has a `tag_parameter`, its whole query
+string counts as the tag, so keep those links free of other parameters.
 
 ## Cut a release
 

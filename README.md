@@ -14,8 +14,9 @@ Sequences, push-to-talk Holds and Media Keys as a genuine Bluetooth keyboard.
 Domain vocabulary is defined in [CONTEXT.md](CONTEXT.md); design decisions
 are in [docs/adr/](docs/adr/).
 
-The documentation is also published as a website at
-<https://jebadiahparillo.github.io/MacroPedal/>.
+The same documentation will also be published as a website (see
+[docs/developing.md](docs/developing.md#documentation-site)) once the
+project's name is cleared.
 
 ## Documentation
 
@@ -35,14 +36,12 @@ The documentation is also published as a website at
 
 | Part | Get it |
 | --- | --- |
-| Seeed Studio **XIAO nRF52840** (the Controller) | [Seeed Studio](https://www.seeedstudio.com/Seeed-XIAO-BLE-nRF52840-p-5201.html), un-soldered |
-| Momentary metal **footswitch** with a threaded knockout (the Pedal) | [Twidec foot switch](https://www.amazon.com/dp/B07VBLRK6V), the reference pedal, ½" NPT knockout |
-| **Protected** 402030 LiPo (about 4 × 20 × 30 mm) | [Winfox 402030](https://www.amazon.com/dp/B0GDQFLLNN) |
+| Seeed Studio **XIAO nRF52840** (the Controller) | [Seeed Studio](https://www.seeedstudio.com/Seeed-XIAO-BLE-nRF52840-p-5201.html), un-soldered. Any equivalent works. |
+| Momentary metal **footswitch** with a threaded knockout (the Pedal) | [Twidec foot switch](https://www.amazon.com/dp/B07VBLRK6V), the reference pedal, ½" NPT knockout. Any equivalent works. |
+| **Protected** 402030 LiPo (4 × 20 × 30 mm cell) | [Winfox 402030](https://www.amazon.com/dp/B0GDQFLLNN), 32 mm long with its protection board (see the build guide). Any equivalent works. |
 | Hook-up wire, 1 mm foam tape, a USB-C data cable, about 25 g of PETG | |
 
-Some part links are affiliate links (Amazon Associates and Seeed Studio):
-if you buy through them, the project may earn a commission at no extra
-cost to you. Any equivalent part works.
+Some part links are affiliate links (Amazon Associates and Seeed Studio), so the project may earn from qualifying purchases at no extra cost to you, and any equivalent part works.
 
 The [build guide's bill of materials](docs/build-guide.md#bill-of-materials)
 has quantities and vetted alternatives (three Controllers, three

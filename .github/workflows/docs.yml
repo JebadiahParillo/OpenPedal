@@ -60,7 +60,9 @@ jobs:
         run: python -m pip install -r website/requirements.txt
       - name: Site tests (strict build and parts-link fixtures)
         run: python -m unittest discover -s website/tests -v
-      - name: Strict build
+      # The tests already ran a strict build; this one is only for publishing.
+      - name: Strict build for Pages
+        if: github.event_name == 'workflow_dispatch' && inputs.deploy
         run: python -m mkdocs build --strict --site-dir site
       - if: github.event_name == 'workflow_dispatch' && inputs.deploy
         uses: actions/upload-pages-artifact@v3

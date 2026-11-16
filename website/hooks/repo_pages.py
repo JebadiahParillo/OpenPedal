@@ -5,10 +5,12 @@ keep rendering on GitHub, so this hook adapts it at build time instead:
 
 - Repository files outside `docs/` (the README, CONTEXT.md, other READMEs)
   are added as site pages, from `extra.repo_pages.pages` ({repo path: site path}).
-- Relative links are resolved against the file's place in the repository.
-  A link to a file that is a site page becomes a link to that page; a link to
-  any other existing file or folder (source, licences, ADRs left out of the
-  site) becomes its GitHub URL; a link out of `docs/` to a missing file is a
+- Relative links (inline, with or without a title, and reference-style
+  definitions; not images, and not inside code) are resolved against the
+  file's place in the repository. A link to a file that is a site page
+  becomes a link to that page; a link to any other existing file or folder
+  (source, licences, ADRs left out of the site) becomes its GitHub URL; a
+  link out of `docs/` to a missing file, or out of the repository, is a
   warning, so a strict build fails.
 - GitHub alerts (`> [!WARNING]` ...) become Material admonitions.
 
@@ -32,8 +34,16 @@ from mkdocs.structure.files import File
 
 log = logging.getLogger("mkdocs.hooks.repo_pages")
 
-LINK = re.compile(r"(?<!\!)(\]\()([^)\s]+)(\))")
-FENCE = re.compile(r"^\s*(```|~~~)")
+# [text](target "title"), with one level of brackets allowed in the text.
+INLINE_LINK = re.compile(
+    r"(?P<bang>!?)(?P<text>\[(?:[^\[\]]|\[[^\[\]]*\])*\]\(\s*)"
+    r"(?P<target>[^)\s]+)(?P<rest>(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\))"
+)
+# [label]: target "title"
+REFERENCE = re.compile(r"^(?P<lead> {0,3}\[[^\]]+\]:\s*<?)(?P<target>[^\s>]+)(?P<rest>.*)$")
+CODE_SPAN = re.compile(r"(`+)(?:.*?)\1")
+FENCE = re.compile(r"^\s*(?P<marker>`{3,}|~{3,})")
+SCHEME = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
 ALERT = re.compile(r"^>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$", re.IGNORECASE)
 ADMONITION = {"note": "note", "tip": "tip", "important": "info",
               "warning": "warning", "caution": "danger"}
@@ -45,15 +55,15 @@ def on_config(config):
     settings = config["extra"].get("repo_pages") or {}
     config_dir = Path(config.config_file_path).resolve().parent
     root = (config_dir / settings.get("root", ".")).resolve()
-    docs_dir = Path(config.docs_dir).resolve()
+    extra_pages = dict(settings.get("pages") or {})
     _state.update(
         root=root,
-        docs_prefix=docs_dir.relative_to(root).as_posix(),
+        docs_prefix=Path(config.docs_dir).resolve().relative_to(root).as_posix(),
         branch=settings.get("branch", "main"),
         repo_url=(config.repo_url or "").rstrip("/"),
-        extra_pages=dict(settings.get("pages") or {}),
+        extra_pages=extra_pages,
+        repo_for_site={site: repo for repo, site in extra_pages.items()},
         site_for_repo={},
-        repo_for_site={},
     )
     return config
 
@@ -62,36 +72,57 @@ def on_files(files, config):
     for repo_path, site_path in _state["extra_pages"].items():
         files.append(File.generated(config, site_path,
                                     abs_src_path=str(_state["root"] / repo_path)))
-    site_for_repo, repo_for_site = _state["site_for_repo"], _state["repo_for_site"]
+    repo_for_site = _state["repo_for_site"]
     for file in files.documentation_pages():
-        repo_path = next((r for r, s in _state["extra_pages"].items() if s == file.src_uri),
-                         f"{_state['docs_prefix']}/{file.src_uri}")
-        site_for_repo[repo_path] = file.src_uri
-        repo_for_site[file.src_uri] = repo_path
+        repo_path = repo_for_site.setdefault(file.src_uri, f"{_state['docs_prefix']}/{file.src_uri}")
+        _state["site_for_repo"][repo_path] = file.src_uri
     return files
 
 
-def _rewrite_link(target, page_repo, page_site, where):
-    if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", target) or target.startswith(("#", "/")):
+def _rewrite(target, page_repo, page_site):
+    """The site's version of a link `target` written in the file `page_repo`."""
+    if SCHEME.match(target) or target.startswith(("#", "/")):
         return target
-    path, hash_, anchor = target.partition("#")
+    before, hash_, anchor = target.partition("#")
+    path, qmark, query = before.partition("?")
     if not path:
         return target
-    folder = path.endswith("/")
+    suffix = qmark + query + hash_ + anchor
     repo_path = posixpath.normpath(posixpath.join(posixpath.dirname(page_repo), path))
+    if repo_path == ".." or repo_path.startswith("../"):
+        log.warning(f"{page_site}: link to '{target}' points outside the repository")
+        return target
     if repo_path in _state["site_for_repo"]:
         site_target = _state["site_for_repo"][repo_path]
-        rel = posixpath.relpath(site_target, posixpath.dirname(page_site) or ".")
-        return rel + hash_ + anchor
+        return posixpath.relpath(site_target, posixpath.dirname(page_site) or ".") + suffix
     on_disk = _state["root"] / repo_path
-    inside_docs = repo_path == _state["docs_prefix"] or repo_path.startswith(_state["docs_prefix"] + "/")
-    if on_disk.exists() and not repo_path.startswith(".."):
+    if on_disk.exists():
         kind = "tree" if on_disk.is_dir() else "blob"
         url = f"{_state['repo_url']}/{kind}/{_state['branch']}/{repo_path}"
-        return url + ("/" if folder else "") + hash_ + anchor
-    if not inside_docs:
-        log.warning(f"{where}: link to '{target}' points to a missing file ({repo_path})")
+        return url + ("/" if path.endswith("/") else "") + suffix
+    docs = _state["docs_prefix"]
+    if repo_path != docs and not repo_path.startswith(docs + "/"):
+        log.warning(f"{page_site}: link to '{target}' points to a missing file ({repo_path})")
+    # A missing file inside docs/ is left for MkDocs' own link check.
     return target
+
+
+def _rewrite_line(line, page_repo, page_site):
+    reference = REFERENCE.match(line)
+    if reference:
+        return (reference["lead"] + _rewrite(reference["target"], page_repo, page_site)
+                + reference["rest"])
+
+    code = [span.span() for span in CODE_SPAN.finditer(line)]
+
+    def inline(match):
+        # Leave images to MkDocs, and leave links written inside inline code
+        # (a link whose text contains code still counts).
+        if match["bang"] or any(start <= match.start() < end for start, end in code):
+            return match[0]
+        return match["text"] + _rewrite(match["target"], page_repo, page_site) + match["rest"]
+
+    return INLINE_LINK.sub(inline, line)
 
 
 def _convert_alerts(lines):
@@ -115,12 +146,16 @@ def _convert_alerts(lines):
 def on_page_markdown(markdown, page, config, files):
     page_site = page.file.src_uri
     page_repo = _state["repo_for_site"].get(page_site, f"{_state['docs_prefix']}/{page_site}")
-    lines, in_fence = [], False
+    lines, fence = [], None  # fence: the marker of the open code block, if any
     for line in markdown.split("\n"):
-        if FENCE.match(line):
-            in_fence = not in_fence
-        elif not in_fence:
-            line = LINK.sub(lambda m: m.group(1) + _rewrite_link(m.group(2), page_repo, page_site,
-                                                                 page_site) + m.group(3), line)
+        opener = FENCE.match(line)
+        if fence:
+            if opener and opener["marker"][0] == fence[0] and len(opener["marker"]) >= len(fence) \
+                    and not line.strip().strip(fence[0]):
+                fence = None
+        elif opener:
+            fence = opener["marker"]
+        else:
+            line = _rewrite_line(line, page_repo, page_site)
         lines.append(line)
     return "\n".join(_convert_alerts(lines))

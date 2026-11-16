@@ -29,12 +29,14 @@ FIXTURE_PARTS = {
     "disclosure": DISCLOSURE,
     "programs": {
         "amazon": {
-            "hosts": ["amazon.com", "www.amazon.com", "amzn.to"],
+            "hosts": ["amazon.com", "www.amazon.com", "smile.amazon.com", "amzn.to", "a.co"],
             "product": r"/(?:dp|gp/product)/([A-Z0-9]{10})",
+            "tag_parameter": "tag",
         },
         "seeed": {
             "hosts": ["seeedstudio.com", "www.seeedstudio.com"],
             "product": r"-p-(\d+)\.html",
+            # No tag_parameter: the whole query string is compared.
         },
     },
     "parts": [
@@ -166,6 +168,17 @@ class PartsLinkPolicy(SiteTestCase):
                            "other.md": page(BOARD + "?ref=bbb")})
         self.assertFailsWith(site, "seeed", "same tag")
 
+    def test_short_and_alternate_amazon_hosts_are_checked(self):
+        for url in ("https://a.co/d/abc123", "https://smile.amazon.com/dp/B0FILAMENT"):
+            with self.subTest(url=url):
+                site = self.build({"index.md": page(url)})
+                self.assertFailsWith(site, "not on the parts allowlist")
+
+    def test_only_the_configured_tag_parameter_counts(self):
+        # Amazon's variant selector (?th=1) isn't a tag.
+        site = self.build({"index.md": page(PEDAL + "?th=1&tag=one-20", BATTERY + "?tag=one-20")})
+        self.assertBuilds(site)
+
     def test_amazon_tagged_while_seeed_is_plain_builds(self):
         site = self.build({"index.md": page(PEDAL + "?tag=one-20", BATTERY + "?tag=one-20", BOARD)})
         self.assertBuilds(site)
@@ -225,6 +238,40 @@ class RepoPages(SiteTestCase):
         self.assertBuilds(site)
         self.assertIn('href="https://github.com/example/fixture/blob/main/docs/adr/0001-x.md"',
                       site.html())
+
+    def test_image_links_are_left_alone(self):
+        site = self.build({"index.md": "# Hi\n\n![photo](img/pedal.png)\n",
+                           "img/pedal.png": "not really a png"})
+        self.assertBuilds(site)
+        self.assertIn('src="img/pedal.png"', site.html())
+
+    def test_links_with_titles_queries_and_references_are_rewritten(self):
+        site = self.build({"index.md": "# Hi\n\n"
+                           '[a](../ci/build.yml "The build") and [b](../ci/build.yml?plain=1) '
+                           "and [c][ref].\n\n[ref]: ../ci/build.yml\n"},
+                          repo_files={"ci/build.yml": "on: push\n"})
+        self.assertBuilds(site)
+        html = site.html()
+        url = "https://github.com/example/fixture/blob/main/ci/build.yml"
+        self.assertIn(f'href="{url}" title="The build"', html)
+        self.assertIn(f'href="{url}?plain=1"', html)
+        self.assertEqual(html.count(f'href="{url}'), 3)
+
+    def test_link_whose_text_is_code_is_rewritten(self):
+        site = self.build({"index.md": "# Hi\n\nSee [`build.yml`](../ci/build.yml).\n"},
+                          repo_files={"ci/build.yml": "on: push\n"})
+        self.assertBuilds(site)
+        self.assertIn('href="https://github.com/example/fixture/blob/main/ci/build.yml"',
+                      site.html())
+
+    def test_links_in_code_are_left_alone(self):
+        site = self.build({"index.md": "# Hi\n\nWrite `[x](../missing.md)` like this.\n\n"
+                           "~~~markdown\n```\n[y](../missing.md)\n```\n~~~\n"})
+        self.assertBuilds(site)
+
+    def test_link_out_of_the_repository_fails(self):
+        site = self.build({"index.md": "# Hi\n\n[x](../../outside.md)\n"})
+        self.assertFailsWith(site, "../../outside.md", "outside the repository")
 
     def test_github_alert_renders_as_an_admonition(self):
         site = self.build({"index.md": "# Hi\n\n> [!WARNING]\n> **Not yet checked.** Careful.\n"})

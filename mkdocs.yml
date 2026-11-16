@@ -60,7 +60,6 @@ nav:
   - Build guide: build-guide.md
   - User guide: user-guide.md
   - Sequences: sequences.md
-  - Download: download.md
   - Hardware:
       - Holder and thread test piece: hardware/holder.md
       - Hardware checklist: hardware-checklist.md
@@ -70,6 +69,7 @@ nav:
       - Configurator: developing/configurator.md
       - Release pipeline: developing/release.md
   - Glossary: glossary.md
+  - Download: download.md
 
 extra:
   repo_pages:
@@ -88,16 +88,20 @@ extra:
   # then every link of that program gets the same tag in one commit.
   parts_links:
     disclosure: >
-      Some part links are affiliate links (Amazon Associates and Seeed Studio):
-      if you buy through them, the project may earn a commission at no extra
-      cost to you. Any equivalent part works.
+      Some part links are affiliate links (Amazon Associates and Seeed Studio),
+      so the project may earn from qualifying purchases at no extra cost to you,
+      and any equivalent part works.
     programs:
       amazon:
-        hosts: [amazon.com, www.amazon.com, amzn.to]
+        hosts: [amazon.com, www.amazon.com, smile.amazon.com, amzn.to, a.co]
         product: '/(?:dp|gp/product)/([A-Z0-9]{10})'
+        tag_parameter: tag
       seeed:
         hosts: [seeedstudio.com, www.seeedstudio.com]
         product: '-p-(\d+)\.html'
+        # tag_parameter: the referral parameter Seeed's affiliate dashboard
+        # gives on approval. Until it's set, the whole query string is
+        # compared, and Seeed links carry none.
     # Each entry was checked against its live listing (November 2026); see
     # the build guide's bill of materials for what each one is.
     parts:
