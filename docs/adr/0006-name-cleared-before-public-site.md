@@ -1,0 +1,3 @@
+# The project name is cleared before the site goes public: OpenPedal if it clears, otherwise MacroPedal
+
+Preliminary searches found no OpenPedal foot-pedal project and no USPTO record for the mark, but that is not clearance, and "PEDAL" is a crowded term in trademark registers. We will run a formal clearance (USPTO search and, ideally, a trademark attorney) on OpenPedal first, and rename to it before public release only if it clears; otherwise MacroPedal stays, and it must be cleared before the site goes public. Open-source licences (CERN-OHL-P, MIT) grant no trademark rights, so the name needs its own clearance either way.

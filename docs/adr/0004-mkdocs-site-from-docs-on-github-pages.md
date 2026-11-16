@@ -1,0 +1,3 @@
+# The website is a MkDocs Material site generated from `docs/` and hosted on GitHub Pages
+
+The `docs/` Markdown and README are the only copy of the documentation; the site is generated from them with MkDocs Material and published on GitHub Pages at the `github.io` address, with no custom domain until sales justify one. The site links to GitHub Releases for the `.uf2`, the installer and the hardware zip, and hosts no binaries, so each file stays with its `SHA256SUMS.txt` and release notes. We chose MkDocs over Astro Starlight or Docusaurus because it reads plain Markdown with little change and needs no Node toolchain.

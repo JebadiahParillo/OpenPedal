@@ -1,0 +1,3 @@
+# Affiliate links cover only the pedal, battery and Controller, and wait for Associates approval
+
+The parts list links through Amazon Associates only for the Pedal, the protected LiPo and the XIAO nRF52840, and only where Amazon sells an exact match; every link carries "any equivalent works", and filament and cables stay unlinked. The user applies to Amazon Associates after the site is live, and until approval the links are plain. One disclosure sentence sits beside each parts list and in the README. The licences (CERN-OHL-P for hardware and docs, MIT for code) are unaffected: a link is not a licence term, and the designs remain free to use and sell.
