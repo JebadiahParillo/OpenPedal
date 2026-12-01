@@ -1,6 +1,6 @@
 #include "LineFramer.h"
 
-namespace macropedal {
+namespace openpedal {
 
 LineFramer::LineFramer(size_t maxLength)
     : maxLength_(maxLength), discarding_(false), overflowed_(false) {}
@@ -24,4 +24,4 @@ bool LineFramer::push(char c) {
   return false;
 }
 
-}  // namespace macropedal
+}  // namespace openpedal

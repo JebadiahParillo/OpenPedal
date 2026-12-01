@@ -12,7 +12,7 @@
 
 #include "PedalLink.h"
 
-namespace macropedal {
+namespace openpedal {
 class ChunkFramer;
 }
 
@@ -43,7 +43,7 @@ class ChunkedPedalLink : public PedalLink {
   void onStateChanged(PedalLink::State state);
   void writeNext();
 
-  std::unique_ptr<macropedal::ChunkFramer> framer_;
+  std::unique_ptr<openpedal::ChunkFramer> framer_;
   QQueue<QByteArray> outgoing_;
   bool writing_ = false;  // a chunk is in flight, awaiting its acknowledgement
 };

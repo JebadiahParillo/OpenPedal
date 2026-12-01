@@ -1,6 +1,6 @@
 # Build guide
 
-This guide takes you from parts to a working MacroPedal: a footswitch whose
+This guide takes you from parts to a working OpenPedal: a footswitch whose
 Controller (a Seeed XIAO nRF52840) sits in a 3D-printed Holder screwed into
 the Pedal Housing's side knockout, and runs on a small LiPo.
 
@@ -14,7 +14,7 @@ built, [the user guide](user-guide.md) explains how to set it up.
 > not yet been checked in the housing. The Configurator's Bluetooth link and
 > the release workflow have not yet been run on real hardware either. If
 > something doesn't fit or work, please say so in the
-> [issues](https://github.com/JebadiahParillo/MacroPedal/issues).
+> [issues](https://github.com/JebadiahParillo/OpenPedal/issues).
 
 ## Bill of materials
 
@@ -31,7 +31,7 @@ built, [the user guide](user-guide.md) explains how to set it up.
 Some part links are affiliate links (Amazon Associates and Seeed Studio), so the project may earn from qualifying purchases at no extra cost to you, and any equivalent part works.
 
 Prices and listings change; these were checked in November 2026. None of
-the alternatives below has been built into a MacroPedal yet: they were
+the alternatives below has been built into an OpenPedal yet: they were
 checked against their listings and the Holder script, not on real hardware.
 
 ### Alternatives
@@ -67,7 +67,7 @@ A plastic housing or a plain-hole knockout needs a different mount.
 | **G&W** cast aluminium with foot guard | [Amazon](https://www.amazon.com/dp/B00IYODEJS) (about $36). Any equivalent works. | Not listed: measure it. The whole pedal is about 8 × 4 × 4 in with the guard. | Untested. Screw terminals, no cord. Check that the knockout is clear of the guard. |
 | **DaierTek** IP65 cast aluminium | [Amazon](https://www.amazon.com/dp/B0GXDV88CJ) (about $44). Any equivalent works. | Not listed: measure it. The same LT-3 style as the Twidec. | Untested. Comes with a 6 ft mains cord and plug through a cable gland: remove both, then use the knockout the gland screwed into. |
 
-Only the switch contacts are used: nothing in MacroPedal touches mains
+Only the switch contacts are used: nothing in OpenPedal touches mains
 voltage. If your footswitch has a cord, remove it, and **never** plug a
 footswitch's cord in once it's wired to the Controller.
 
@@ -110,7 +110,7 @@ If your housing differs, find its thread first. Print the **thread test
 piece**, a plate of four stubs (½" NPT, M20×1.5, PG13.5, PG11), and try each
 stub in the knockout.
 
-The 3MF and STL files are in the release's `MacroPedal-hardware-<version>.zip`
+The 3MF and STL files are in the release's `OpenPedal-hardware-<version>.zip`
 (`thread-test-piece.*`), or you can generate them yourself (see
 [Building from source](developing.md#hardware)).
 
@@ -154,8 +154,8 @@ works.
 
 ### From the release `.uf2` (no toolchain)
 
-1. Download `MacroPedal-firmware-<version>.uf2` from the
-   [Releases page](https://github.com/JebadiahParillo/MacroPedal/releases).
+1. Download `OpenPedal-firmware-<version>.uf2` from the
+   [Releases page](https://github.com/JebadiahParillo/OpenPedal/releases).
    If no release has been published yet, build the firmware with the Arduino
    IDE instead (below).
 2. Connect the Controller to your computer with the USB-C cable.
@@ -171,7 +171,7 @@ works.
 2. In the Boards Manager, install **Seeed nRF52 Boards** (the release builds
    with version 1.1.13). Not "Seeed nRF52 mbed-enabled Boards": the firmware
    needs the Adafruit Bluefruit library that only the non-mbed core includes.
-3. Open the `firmware/MacroPedal` folder (its `MacroPedal.ino`).
+3. Open the `firmware/OpenPedal` folder (its `OpenPedal.ino`).
 4. Choose **Tools → Board → Seeed nRF52 Boards → Seeed XIAO nRF52840**, and the
    Controller's port under **Tools → Port**.
 5. Click **Upload**. If the port doesn't appear, double-tap reset and try
@@ -253,7 +253,7 @@ drive.
 1. Press the Pedal to wake the Controller. It sleeps after the Idle Timeout
    (10 minutes by default) when it runs on battery.
 2. In Windows, open **Settings → Bluetooth & devices → Add device →
-   Bluetooth**, and choose **MacroPedal**.
+   Bluetooth**, and choose **OpenPedal**.
 3. It is now a Bluetooth keyboard. Windows should also show its battery
    level under **Bluetooth & devices**.
 
@@ -267,7 +267,7 @@ another, see
 Windows caches a Bluetooth keyboard's HID descriptor when it pairs, and
 ignores reports the cached descriptor doesn't describe. **After flashing
 firmware whose HID descriptor differs from what was paired** (for example,
-over the original prototype firmware), remove **MacroPedal** in **Settings →
+over the original prototype firmware), remove **OpenPedal** in **Settings →
 Bluetooth & devices** and pair it again.
 
 The symptom of a stale pairing is that Shortcuts work but Media Keys do
@@ -278,13 +278,13 @@ nothing. If in doubt, remove and pair again: it does no harm.
 The Configurator is the Windows tray app that edits Profiles and switches
 them to match the game in front.
 
-1. Download `MacroPedal-Configurator-<version>-setup.exe` from the
-   [Releases page](https://github.com/JebadiahParillo/MacroPedal/releases).
+1. Download `OpenPedal-Configurator-<version>-setup.exe` from the
+   [Releases page](https://github.com/JebadiahParillo/OpenPedal/releases).
    Optionally, check it against `SHA256SUMS.txt`.
 2. Run it. The installer is not code-signed, so Windows SmartScreen may warn
    you: see [the SmartScreen warning](../README.md#the-smartscreen-warning).
 3. It installs for your user only, with no administrator prompt, into
-   `%LOCALAPPDATA%\Programs\MacroPedal`. Leave **Start with Windows** ticked so
+   `%LOCALAPPDATA%\Programs\OpenPedal`. Leave **Start with Windows** ticked so
    automatic switching keeps running in the tray.
 
 It needs 64-bit Windows 10 (version 1809 or later) or Windows 11. Uninstall it

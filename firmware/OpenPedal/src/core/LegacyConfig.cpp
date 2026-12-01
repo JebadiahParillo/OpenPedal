@@ -1,6 +1,6 @@
 #include "LegacyConfig.h"
 
-namespace macropedal {
+namespace openpedal {
 
 namespace {
 
@@ -67,4 +67,4 @@ bool parseLegacyShortcut(const std::string& text, Shortcut& out) {
   return true;
 }
 
-}  // namespace macropedal
+}  // namespace openpedal

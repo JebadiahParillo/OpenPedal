@@ -8,4 +8,4 @@
 // The first Profile whose Game Match is this executable name, ignoring
 // letter case (Windows file names ignore it too); otherwise the Default
 // Profile. An empty name or Game Match matches nothing.
-int resolveProfile(const macropedal::Config& config, const QString& executable);
+int resolveProfile(const openpedal::Config& config, const QString& executable);

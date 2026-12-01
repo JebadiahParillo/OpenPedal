@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace macropedal {
+namespace openpedal {
 
 // Splits a message into chunks of at most chunkSize bytes (at least 2), the
 // first starting with the length header. The message must be under 64 KB.
@@ -51,4 +51,4 @@ class ChunkFramer {
   uint32_t lastByteMs_;
 };
 
-}  // namespace macropedal
+}  // namespace openpedal

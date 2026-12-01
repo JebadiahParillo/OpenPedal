@@ -1,10 +1,10 @@
-# MacroPedal
+# OpenPedal
 
 ## Agent skills
 
 ### Issue tracker
 
-Issues and specs are tracked as GitHub Issues on JebadiahParillo/MacroPedal, created with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues and specs are tracked as GitHub Issues on JebadiahParillo/OpenPedal, created with the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

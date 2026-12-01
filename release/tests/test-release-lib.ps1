@@ -25,7 +25,7 @@ function Assert-Equal($Expected, $Actual) {
     if ($Expected -ne $Actual) { throw "Expected '$Expected', got '$Actual'." }
 }
 
-$tmp = Join-Path ([IO.Path]::GetTempPath()) ("macropedal-release-test-" + [guid]::NewGuid())
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ("openpedal-release-test-" + [guid]::NewGuid())
 New-Item -ItemType Directory $tmp | Out-Null
 
 # A UF2 of $Blocks blocks, as uf2conv.py writes for the nRF52840, with one
@@ -117,12 +117,12 @@ try {
     # A fixture tree holding just the two files that carry the version.
     function New-VersionTree([string]$Firmware, [string]$Configurator) {
         $root = Join-Path $tmp ([guid]::NewGuid())
-        New-Item -ItemType Directory (Join-Path $root 'firmware\MacroPedal\src\core') | Out-Null
+        New-Item -ItemType Directory (Join-Path $root 'firmware\OpenPedal\src\core') | Out-Null
         New-Item -ItemType Directory (Join-Path $root 'configurator') | Out-Null
-        Set-Content (Join-Path $root 'firmware\MacroPedal\src\core\Version.h') `
+        Set-Content (Join-Path $root 'firmware\OpenPedal\src\core\Version.h') `
             "const char* const kFirmwareVersion = `"$Firmware`";"
         Set-Content (Join-Path $root 'configurator\CMakeLists.txt') `
-            "project(MacroPedalConfigurator VERSION $Configurator LANGUAGES CXX)"
+            "project(OpenPedalConfigurator VERSION $Configurator LANGUAGES CXX)"
         $root
     }
     Test-Case 'release version is the firmware and Configurator version when they agree' {

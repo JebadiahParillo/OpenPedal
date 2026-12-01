@@ -11,16 +11,16 @@
 #include "Config.h"
 
 struct EditedProfiles {
-  macropedal::Config config;
+  openpedal::Config config;
   // origin[i]: the Controller's index for Profile i, or -1 for one added
   // since the configuration was read.
   std::vector<int> origin;
 
   // Edits nothing yet: each Profile is where the Controller has it.
-  static EditedProfiles asRead(const macropedal::Config& config);
+  static EditedProfiles asRead(const openpedal::Config& config);
 
   // Inserts profile at index (0 to the Profile count).
-  void insert(int index, const macropedal::Profile& profile);
+  void insert(int index, const openpedal::Profile& profile);
   // Removes a Profile. If it was the Default Profile, the first remaining
   // one becomes the default; if it was the Active Profile, the Default
   // Profile becomes active.

@@ -12,7 +12,7 @@
 
 #include "Hid.h"
 
-namespace macropedal {
+namespace openpedal {
 
 // Limits the Controller enforces on every put.
 const size_t kMaxProfiles = 32;
@@ -161,4 +161,4 @@ class StoredConfig {
   std::vector<uint8_t> bytes_;
 };
 
-}  // namespace macropedal
+}  // namespace openpedal

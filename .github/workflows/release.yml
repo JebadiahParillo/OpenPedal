@@ -33,17 +33,17 @@ jobs:
           arduino-cli core update-index --additional-urls $env:SEEED_INDEX_URL
           arduino-cli core install "Seeeduino:nrf52@$env:SEEED_NRF52_VERSION" --additional-urls $env:SEEED_INDEX_URL
       - name: Compile for the XIAO nRF52840
-        run: arduino-cli compile --fqbn Seeeduino:nrf52:xiaonRF52840 --output-dir build firmware/MacroPedal
+        run: arduino-cli compile --fqbn Seeeduino:nrf52:xiaonRF52840 --output-dir build firmware/OpenPedal
       - name: Convert to UF2
         run: |
           # The core ships Microsoft's uf2conv.py; 0xADA52840 is the nRF52840 family.
           $core = (arduino-cli config get directories.data) + "/packages/Seeeduino/hardware/nrf52/$env:SEEED_NRF52_VERSION"
-          python "$core/tools/uf2conv/uf2conv.py" -f 0xADA52840 -c -o build/MacroPedal.uf2 build/MacroPedal.ino.hex
+          python "$core/tools/uf2conv/uf2conv.py" -f 0xADA52840 -c -o build/OpenPedal.uf2 build/OpenPedal.ino.hex
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           . ./release/release-lib.ps1
-          Assert-Uf2 -Path build/MacroPedal.uf2
+          Assert-Uf2 -Path build/OpenPedal.uf2
       - uses: actions/upload-artifact@v4
-        with: { name: firmware, path: build/MacroPedal.uf2, if-no-files-found: error }
+        with: { name: firmware, path: build/OpenPedal.uf2, if-no-files-found: error }
 
   hardware:
     name: Hardware (3MF/STL/STEP)
@@ -110,7 +110,7 @@ jobs:
       - name: Package the release
         run: |
           $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { '' }
-          ./release/build-release.ps1 -QtDir $env:QT_ROOT_DIR -Uf2 firmware-out/MacroPedal.uf2 -Tag $tag
+          ./release/build-release.ps1 -QtDir $env:QT_ROOT_DIR -Uf2 firmware-out/OpenPedal.uf2 -Tag $tag
       - name: Installer smoke test (install, launch, uninstall)
         run: ./release/test-installer.ps1 -Setup (Get-ChildItem dist/*-setup.exe).FullName
       - uses: actions/upload-artifact@v4
@@ -134,4 +134,4 @@ jobs:
         run: |
           sed "s/@VERSION@/${TAG#v}/g" release/release-notes.md > "$RUNNER_TEMP/notes.md"
           gh release create "$TAG" dist/* --draft --verify-tag \
-            --title "MacroPedal ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"
+            --title "OpenPedal ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"

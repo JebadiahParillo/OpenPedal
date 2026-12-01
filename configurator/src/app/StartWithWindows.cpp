@@ -6,7 +6,7 @@
 
 const QString StartWithWindows::kRunKey = QStringLiteral(
     "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run");
-const QString StartWithWindows::kValueName = QStringLiteral("MacroPedal Configurator");
+const QString StartWithWindows::kValueName = QStringLiteral("OpenPedal Configurator");
 const QString StartWithWindows::kTrayArgument = QStringLiteral("--tray");
 
 StartWithWindows::StartWithWindows(QObject* parent)

@@ -2,7 +2,7 @@
 
 #include "Version.h"
 
-namespace macropedal {
+namespace openpedal {
 
 // Serialized layout (all integers little-endian, strings are a length byte
 // followed by that many bytes):
@@ -304,7 +304,7 @@ bool checkHeader(const uint8_t* data, size_t length, ConfigError* error) {
   for (size_t i = 0; i < sizeof(kMagic); ++i)
     if (data[i] != kMagic[i])
       return fail(error, ConfigError::kFormat,
-                  "not a MacroPedal configuration");
+                  "not an OpenPedal configuration");
   if (data[kVersionOffset] != kProtocolVersion)
     return fail(error, ConfigError::kVersion,
                 "configuration is version " +
@@ -521,4 +521,4 @@ Profile StoredConfig::decodeProfile(uint8_t index) const {
   return profile;
 }
 
-}  // namespace macropedal
+}  // namespace openpedal

@@ -1,7 +1,7 @@
-MacroPedal Configurator: third-party notices
+OpenPedal Configurator: third-party notices
 ============================================
 
-The MacroPedal Configurator itself is MIT licensed (LICENSE.txt). It ships
+The OpenPedal Configurator itself is MIT licensed (LICENSE.txt). It ships
 with the following third-party components.
 
 Qt 6
@@ -26,6 +26,6 @@ under the Visual Studio redistribution terms.
 
 Firmware
 --------
-The MacroPedal firmware (.uf2) is built with the Seeed nRF52 Arduino core
+The OpenPedal firmware (.uf2) is built with the Seeed nRF52 Arduino core
 (a fork of the Adafruit nRF52 Arduino core) and Adafruit Bluefruit, which
 carry their own licences: https://github.com/Seeed-Studio/Adafruit_nRF52_Arduino.

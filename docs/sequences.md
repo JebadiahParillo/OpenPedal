@@ -1,6 +1,6 @@
 # How Sequences play
 
-A Sequence Action plays its steps (Shortcuts, typed text and Pauses) in order. The Controller core plays them without blocking: each tick sends at most one of the Sequence's HID reports, and the Pedal is read and Gestures are recognised as usual throughout. The code is `firmware/MacroPedal/src/core/SequencePlayer.{h,cpp}` and the tests are in `firmware/test/sequence_test.cpp`.
+A Sequence Action plays its steps (Shortcuts, typed text and Pauses) in order. The Controller core plays them without blocking: each tick sends at most one of the Sequence's HID reports, and the Pedal is read and Gestures are recognised as usual throughout. The code is `firmware/OpenPedal/src/core/SequencePlayer.{h,cpp}` and the tests are in `firmware/test/sequence_test.cpp`.
 
 ## Timing
 

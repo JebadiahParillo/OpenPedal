@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace macropedal {
+namespace openpedal {
 
 class LineFramer {
  public:
@@ -27,4 +27,4 @@ class LineFramer {
   bool overflowed_;
 };
 
-}  // namespace macropedal
+}  // namespace openpedal

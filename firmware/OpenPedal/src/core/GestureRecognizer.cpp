@@ -2,7 +2,7 @@
 
 #include "Time.h"
 
-namespace macropedal {
+namespace openpedal {
 
 const uint32_t GestureRecognizer::kLongPressMs;
 const uint32_t GestureRecognizer::kDefaultMultiPressWindowMs;
@@ -112,4 +112,4 @@ bool GestureRecognizer::decideAs(Gesture candidate, Gesture& gesture) {
   return true;
 }
 
-}  // namespace macropedal
+}  // namespace openpedal

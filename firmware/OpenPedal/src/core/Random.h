@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-namespace macropedal {
+namespace openpedal {
 
 class RandomSource {
  public:
@@ -33,4 +33,4 @@ class XorShiftRandom : public RandomSource {
   uint32_t state_;
 };
 
-}  // namespace macropedal
+}  // namespace openpedal

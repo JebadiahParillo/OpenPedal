@@ -31,7 +31,7 @@ class BluetoothLink : public ChunkedPedalLink {
   // Whether this computer and this build can use Bluetooth LE at all.
   bool available() const { return unavailableReason_.isEmpty(); }
   QString unavailableReason() const { return unavailableReason_; }
-  // The Controller last found, as "MacroPedal (address)"; empty before that.
+  // The Controller last found, as "OpenPedal (address)"; empty before that.
   QString controllerName() const;
 
   void open() override;

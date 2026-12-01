@@ -1,3 +1,5 @@
 # The project name is cleared before the site goes public: OpenPedal if it clears, otherwise MacroPedal
 
 Preliminary searches found no OpenPedal foot-pedal project and no USPTO record for the mark, but that is not clearance, and "PEDAL" is a crowded term in trademark registers. We will run a formal clearance (USPTO search and, ideally, a trademark attorney) on OpenPedal first, and rename to it before public release only if it clears; otherwise MacroPedal stays, and it must be cleared before the site goes public. Open-source licences (CERN-OHL-P, MIT) grant no trademark rights, so the name needs its own clearance either way.
+
+**Update 2026-12-01:** A USPTO trademark search for the wordmark OpenPedal (class 9 with coordinated classes) found no live or dead marks, and a USPTO patent search found no records. The project is renamed to OpenPedal; the Bluetooth name, firmware folder, Configurator, installer and release assets follow. The installer's AppId is unchanged. A pedal flashed before the rename must be removed from Windows Bluetooth and paired again as OpenPedal.

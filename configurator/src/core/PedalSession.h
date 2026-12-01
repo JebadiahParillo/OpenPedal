@@ -54,36 +54,36 @@ class PedalSession : public QObject {
 
   // Modifier bits, as the Shortcut stores them (left-hand HID modifiers).
   enum Modifier {
-    Ctrl = macropedal::kModLeftCtrl,
-    Shift = macropedal::kModLeftShift,
-    Alt = macropedal::kModLeftAlt,
-    Win = macropedal::kModLeftGui,
+    Ctrl = openpedal::kModLeftCtrl,
+    Shift = openpedal::kModLeftShift,
+    Alt = openpedal::kModLeftAlt,
+    Win = openpedal::kModLeftGui,
   };
   Q_ENUM(Modifier)
 
   enum Gesture {
-    Tap = macropedal::kTap,
-    LongPress = macropedal::kLongPress,
-    DoublePress = macropedal::kDoublePress,
-    TriplePress = macropedal::kTriplePress,
+    Tap = openpedal::kTap,
+    LongPress = openpedal::kLongPress,
+    DoublePress = openpedal::kDoublePress,
+    TriplePress = openpedal::kTriplePress,
   };
   Q_ENUM(Gesture)
 
   // An Action map's type (see ActionMaps.h).
   enum ActionType {
-    NoAction = macropedal::Action::kNone,
-    ShortcutAction = macropedal::Action::kShortcut,
-    SequenceAction = macropedal::Action::kSequence,
-    HoldAction = macropedal::Action::kHold,
-    MediaKeyAction = macropedal::Action::kMediaKey,
+    NoAction = openpedal::Action::kNone,
+    ShortcutAction = openpedal::Action::kShortcut,
+    SequenceAction = openpedal::Action::kSequence,
+    HoldAction = openpedal::Action::kHold,
+    MediaKeyAction = openpedal::Action::kMediaKey,
   };
   Q_ENUM(ActionType)
 
   // A Sequence step map's type.
   enum StepType {
-    ShortcutStep = macropedal::SequenceStep::kShortcut,
-    TextStep = macropedal::SequenceStep::kText,
-    PauseStep = macropedal::SequenceStep::kPause,
+    ShortcutStep = openpedal::SequenceStep::kShortcut,
+    TextStep = openpedal::SequenceStep::kText,
+    PauseStep = openpedal::SequenceStep::kPause,
   };
   Q_ENUM(StepType)
 
@@ -120,9 +120,9 @@ class PedalSession : public QObject {
   int defaultProfile() const;
   bool hasUnsavedChanges() const { return unsaved_; }
   // The configuration as last read or edited.
-  const macropedal::Config& config() const { return edits_.config; }
+  const openpedal::Config& config() const { return edits_.config; }
   // The configuration as the Controller holds it (without unsaved edits).
-  const macropedal::Config& controllerConfig() const { return read_; }
+  const openpedal::Config& controllerConfig() const { return read_; }
 
   // Opens the link, checks the protocol version and reads the configuration.
   Q_INVOKABLE void connectToPedal();
@@ -217,9 +217,9 @@ class PedalSession : public QObject {
   // The Multi-press Window the Controller uses when a Profile sets none.
   static int defaultMultiPressWindow();
   // The Controller's limits.
-  static int maxProfiles() { return int(macropedal::kMaxProfiles); }
-  static int maxSequenceSteps() { return int(macropedal::kMaxSequenceSteps); }
-  static int maxTextStepChars() { return int(macropedal::kMaxTextStepChars); }
+  static int maxProfiles() { return int(openpedal::kMaxProfiles); }
+  static int maxSequenceSteps() { return int(openpedal::kMaxSequenceSteps); }
+  static int maxTextStepChars() { return int(openpedal::kMaxTextStepChars); }
   // The longest Idle Timeout the document holds (it stores milliseconds).
   static int maxIdleTimeoutSeconds() { return int(UINT32_MAX / 1000u); }
 
@@ -271,16 +271,16 @@ class PedalSession : public QObject {
 
   void setState(State state);
   void setError(const QString& error);
-  const macropedal::Profile* profileAt(int profile) const;
+  const openpedal::Profile* profileAt(int profile) const;
   // The Action bound to a Profile's Gesture, or null if there is none such.
-  const macropedal::Action* actionAt(int profile, int gesture) const;
+  const openpedal::Action* actionAt(int profile, int gesture) const;
   // Makes an edited configuration current if the Controller would accept it;
   // otherwise shows why and keeps the current one.
   bool applyEdit(const EditedProfiles& candidate);
   // Edits one Profile of a copy of the configuration, then applies it.
-  bool editProfile(int profile, const std::function<void(macropedal::Profile&)>& edit);
+  bool editProfile(int profile, const std::function<void(openpedal::Profile&)>& edit);
   // Edits the settings of a copy of the configuration, then applies it.
-  bool editSettings(const std::function<void(macropedal::Settings&)>& edit);
+  bool editSettings(const std::function<void(openpedal::Settings&)>& edit);
   // Moves the edited Active Profile to wherever the Profile the Controller
   // has active (by its own index) now sits.
   void followControllerActiveProfile(int active);
@@ -294,7 +294,7 @@ class PedalSession : public QObject {
   int battery_ = -1;
   QString protocolWarning_;
   EditedProfiles edits_;     // as edited
-  macropedal::Config read_;  // as the Controller last had it
+  openpedal::Config read_;  // as the Controller last had it
   bool loaded_ = false;
   bool unsaved_ = false;
   bool closing_ = false;     // we are closing the link on purpose

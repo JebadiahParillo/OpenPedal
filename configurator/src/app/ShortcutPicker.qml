@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import MacroPedal
+import OpenPedal
 
 // Ctrl, Shift, Alt and Win plus one key. Shows `shortcut` (any map with
 // modifiers and key) and reports each change; the owner applies it.

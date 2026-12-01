@@ -1,4 +1,4 @@
-; Inno Setup script for the MacroPedal Configurator.
+; Inno Setup script for the OpenPedal Configurator.
 ;
 ; Compiled by release\build-release.ps1, which stages the windeployqt'd MSVC
 ; build and passes:
@@ -8,7 +8,7 @@
 ;
 ; The installer is unsigned (release-notes.md explains the SmartScreen
 ; warning to users). It
-; installs per user, without UAC, into %LOCALAPPDATA%\Programs\MacroPedal,
+; installs per user, without UAC, into %LOCALAPPDATA%\Programs\OpenPedal,
 ; because Start with Windows is a per-user Run entry anyway.
 
 #ifndef AppVersion
@@ -21,12 +21,12 @@
   #define OutputDir "."
 #endif
 
-#define AppName "MacroPedal Configurator"
-#define AppExe "MacroPedalConfigurator.exe"
+#define AppName "OpenPedal Configurator"
+#define AppExe "OpenPedalConfigurator.exe"
 ; Must match StartWithWindows::kValueName and its command line in
 ; configurator\src\app\StartWithWindows.cpp, so the Configurator's own Start with
 ; Windows switch sees and edits the entry the installer writes.
-#define RunValueName "MacroPedal Configurator"
+#define RunValueName "OpenPedal Configurator"
 #define RunKey "Software\Microsoft\Windows\CurrentVersion\Run"
 
 [Setup]
@@ -35,13 +35,13 @@ AppId={{6C1B7E52-3F0A-4D8E-9B1C-5A2E7F4D9C31}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
-AppPublisher=MacroPedal contributors
-AppPublisherURL=https://github.com/JebadiahParillo/MacroPedal
-AppSupportURL=https://github.com/JebadiahParillo/MacroPedal/issues
+AppPublisher=OpenPedal contributors
+AppPublisherURL=https://github.com/JebadiahParillo/OpenPedal
+AppSupportURL=https://github.com/JebadiahParillo/OpenPedal/issues
 VersionInfoVersion={#AppVersion}
 VersionInfoProductName={#AppName}
-DefaultDirName={autopf}\MacroPedal
-DefaultGroupName=MacroPedal
+DefaultDirName={autopf}\OpenPedal
+DefaultGroupName=OpenPedal
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -49,7 +49,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ; Qt 6 needs Windows 10 1809 or later.
 MinVersion=10.0.17763
 OutputDir={#OutputDir}
-OutputBaseFilename=MacroPedal-Configurator-{#AppVersion}-setup
+OutputBaseFilename=OpenPedal-Configurator-{#AppVersion}-setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -74,7 +74,7 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 ; The same entry the Configurator writes from Settings > Start with Windows.
 Root: HKCU; Subkey: "{#RunKey}"; ValueType: string; ValueName: "{#RunValueName}"; ValueData: """{app}\{#AppExe}"" --tray"; Tasks: startwithwindows
 ; Remove the Configurator's settings on uninstall (Profiles live on the Controller).
-Root: HKCU; Subkey: "Software\MacroPedal"; Flags: dontcreatekey uninsdeletekey
+Root: HKCU; Subkey: "Software\OpenPedal"; Flags: dontcreatekey uninsdeletekey
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent

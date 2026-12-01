@@ -1,4 +1,4 @@
-// MacroPedal board adapter for the Seeed XIAO nRF52840.
+// OpenPedal board adapter for the Seeed XIAO nRF52840.
 //
 // This sketch is deliberately thin. It reads the Pedal and feeds timestamped
 // edges and ticks into the portable Controller core (src/core). It sends the
@@ -34,13 +34,13 @@
 #include "src/core/Time.h"
 
 using namespace Adafruit_LittleFS_Namespace;
-using macropedal::ChunkFramer;
-using macropedal::Controller;
-using macropedal::ControllerOutput;
-using macropedal::KeyboardReport;
-using macropedal::LineFramer;
-using macropedal::RandomSource;
-using macropedal::XorShiftRandom;
+using openpedal::ChunkFramer;
+using openpedal::Controller;
+using openpedal::ControllerOutput;
+using openpedal::KeyboardReport;
+using openpedal::LineFramer;
+using openpedal::RandomSource;
+using openpedal::XorShiftRandom;
 
 // The Pedal switches D0 to GND; the internal pull-up holds it high otherwise.
 const int PEDAL_PIN = D0;
@@ -90,7 +90,7 @@ const uint16_t CONN_INTERVAL_MAX = 12;
 const uint16_t CONN_SLAVE_LATENCY = 30;
 const uint16_t CONN_SUPERVISION_TIMEOUT = 400;
 
-// Configuration service UUIDs (random, MacroPedal's own), in the little-endian
+// Configuration service UUIDs (random, OpenPedal's own), in the little-endian
 // byte order Bluefruit takes. Keep in step with docs/configuration-protocol.md.
 // Service 979b09a5-916e-47ea-98fe-139533006b52
 const uint8_t CONFIG_SERVICE_UUID[16] = {
@@ -226,7 +226,7 @@ class ProfileBlinker {
 
   void update(uint32_t now) {
     if (!lit_ && remaining_ == 0) return;
-    if (!macropedal::reached(now, nextMs_)) return;
+    if (!openpedal::reached(now, nextMs_)) return;
     if (lit_) {
       lit_ = false;
       digitalWrite(LED_GREEN, LED_OFF_LEVEL);
@@ -449,7 +449,7 @@ void sendBleReply(uint16_t connHandle, const std::string& reply) {
   if (connection == nullptr || !configReply.notifyEnabled(connHandle)) return;
   const size_t chunkSize = connection->getMtu() - 3;
   for (const std::string& chunk :
-       macropedal::frameIntoChunks(reply, chunkSize)) {
+       openpedal::frameIntoChunks(reply, chunkSize)) {
     // Blocks briefly while the SoftDevice's notification queue is full.
     if (!configReply.notify(connHandle, chunk.data(), chunk.size())) return;
   }
@@ -607,15 +607,15 @@ void setup() {
   Bluefruit.configPrphBandwidth(BANDWIDTH_MAX);
   Bluefruit.begin();
   Bluefruit.setTxPower(4);
-  // Advertise honestly as MacroPedal, without impersonating another vendor.
-  Bluefruit.setName("MacroPedal");
+  // Advertise honestly as OpenPedal, without impersonating another vendor.
+  Bluefruit.setName("OpenPedal");
   Bluefruit.Periph.setConnInterval(CONN_INTERVAL_MIN, CONN_INTERVAL_MAX);
   Bluefruit.Periph.setConnSupervisionTimeout(CONN_SUPERVISION_TIMEOUT);
   Bluefruit.Periph.setConnectCallback(onConnect);
   Bluefruit.Periph.setDisconnectCallback(onDisconnect);
 
-  bledis.setManufacturer("MacroPedal project");
-  bledis.setModel("MacroPedal");
+  bledis.setManufacturer("OpenPedal project");
+  bledis.setModel("OpenPedal");
   bledis.begin();
 
   blehid.begin();
@@ -630,7 +630,7 @@ void setup() {
   controller.start(pedalDownAtBoot, now);
   sampleBattery(now);
   if (wokeFromSleep) Serial.println("# Woke from Sleep; waking press dropped");
-  Serial.println("# MacroPedal ready");
+  Serial.println("# OpenPedal ready");
 }
 
 void loop() {

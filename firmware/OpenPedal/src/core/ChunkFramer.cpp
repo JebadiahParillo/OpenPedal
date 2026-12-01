@@ -2,7 +2,7 @@
 
 #include "Time.h"
 
-namespace macropedal {
+namespace openpedal {
 
 const uint32_t ChunkFramer::kStallTimeoutMs;
 
@@ -62,4 +62,4 @@ bool ChunkFramer::complete() {
   return true;
 }
 
-}  // namespace macropedal
+}  // namespace openpedal

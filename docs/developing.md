@@ -1,14 +1,14 @@
 # Building from source
 
-How to build and test each part of MacroPedal, and how to cut a release. All
+How to build and test each part of OpenPedal, and how to cut a release. All
 commands run from the repository root. The shell blocks are Git Bash unless
 they are marked `bat` (a Windows command prompt).
 
 ## Firmware
 
-The firmware is `firmware/MacroPedal/`. The **Controller core**
+The firmware is `firmware/OpenPedal/`. The **Controller core**
 (`src/core/`) is portable C++11 with no Arduino or Bluefruit dependencies;
-`MacroPedal.ino` is the board adapter for the XIAO nRF52840.
+`OpenPedal.ino` is the board adapter for the XIAO nRF52840.
 
 ### Build and flash
 
@@ -25,10 +25,10 @@ arduino-cli core install Seeeduino:nrf52@1.1.13 --additional-urls https://files.
 ```
 
 ```bash
-arduino-cli compile --fqbn Seeeduino:nrf52:xiaonRF52840 --output-dir build firmware/MacroPedal
+arduino-cli compile --fqbn Seeeduino:nrf52:xiaonRF52840 --output-dir build firmware/OpenPedal
 ```
 
-To make a `.uf2` from `build/MacroPedal.ino.hex`, run the `uf2conv.py` that
+To make a `.uf2` from `build/OpenPedal.ino.hex`, run the `uf2conv.py` that
 the core ships, with the nRF52840 family `0xADA52840`. The `firmware` job in
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) shows the
 exact command.
@@ -154,7 +154,7 @@ python -m venv .venv-docs
 .venv-docs/Scripts/python -m pip install -r website/requirements.txt
 ```
 
-Preview with live reload at <http://127.0.0.1:8000/MacroPedal/>:
+Preview with live reload at <http://127.0.0.1:8000/OpenPedal/>:
 
 ```bash
 .venv-docs/Scripts/python -m mkdocs serve
@@ -215,7 +215,7 @@ zip of the hardware files, and `SHA256SUMS.txt`.
 tests them all on `windows-latest`.
 
 1. Pick the version and set it in both places, which must agree:
-   `kFirmwareVersion` in `firmware/MacroPedal/src/core/Version.h`, and
+   `kFirmwareVersion` in `firmware/OpenPedal/src/core/Version.h`, and
    `project(... VERSION ...)` in `configurator/CMakeLists.txt`. Commit and
    push.
 2. Optionally, run the workflow by hand first (**Actions → Release → Run

@@ -1,4 +1,4 @@
-# MacroPedal
+# OpenPedal
 
 A wireless, battery-powered foot pedal that types per-game Shortcuts,
 Sequences, push-to-talk Holds and Media Keys as a genuine Bluetooth keyboard.
@@ -50,13 +50,13 @@ footswitches, five batteries), with what each one changes.
 ## Quick start
 
 1. Flash the Controller: double-tap its reset button and copy the
-   `MacroPedal-firmware-<version>.uf2` from the
-   [Releases page](https://github.com/JebadiahParillo/MacroPedal/releases)
+   `OpenPedal-firmware-<version>.uf2` from the
+   [Releases page](https://github.com/JebadiahParillo/OpenPedal/releases)
    onto the drive that appears.
 2. Build the pedal with the [build guide](docs/build-guide.md).
-3. Pair **MacroPedal** in Windows' **Settings → Bluetooth & devices**. Out of
+3. Pair **OpenPedal** in Windows' **Settings → Bluetooth & devices**. Out of
    the box it is a media remote (play/pause, next track, mute).
-4. Install the Configurator with `MacroPedal-Configurator-<version>-setup.exe`
+4. Install the Configurator with `OpenPedal-Configurator-<version>-setup.exe`
    and set up your games (see the [user guide](docs/user-guide.md)).
 
 ### The SmartScreen warning
@@ -70,7 +70,7 @@ administrator prompt.
 ### Things to know
 
 - **Re-pair after a firmware update that changes the HID descriptor.** If
-  Shortcuts work but Media Keys do nothing, remove MacroPedal in Windows and
+  Shortcuts work but Media Keys do nothing, remove OpenPedal in Windows and
   pair it again (see the
   [build guide](docs/build-guide.md#remove-and-pair-again-after-a-firmware-update)).
 - **Typed text assumes a US keyboard layout.** On another layout some
@@ -96,7 +96,7 @@ yet:
   run.
 
 Please report what you find in the
-[issues](https://github.com/JebadiahParillo/MacroPedal/issues).
+[issues](https://github.com/JebadiahParillo/OpenPedal/issues).
 
 ## Repository layout
 

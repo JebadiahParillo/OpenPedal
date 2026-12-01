@@ -4,7 +4,7 @@
 
 #include <stdint.h>
 
-namespace macropedal {
+namespace openpedal {
 
 // Charge of a single-cell LiPo, in percent (0 to 100), from its voltage in
 // millivolts. Follows a typical resting discharge curve, interpolating
@@ -12,4 +12,4 @@ namespace macropedal {
 // voltage rises.
 uint8_t batteryPercent(uint16_t millivolts);
 
-}  // namespace macropedal
+}  // namespace openpedal

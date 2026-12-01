@@ -12,7 +12,7 @@
 #include "Hid.h"
 #include "Random.h"
 
-namespace macropedal {
+namespace openpedal {
 
 // Timing of each key a Sequence presses (a Shortcut step, or one character of
 // a text step):
@@ -62,4 +62,4 @@ class SequencePlayer {
   uint32_t nextAtMs_;  // when the next thing is due
 };
 
-}  // namespace macropedal
+}  // namespace openpedal

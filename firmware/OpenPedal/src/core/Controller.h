@@ -17,7 +17,7 @@
 #include "SequencePlayer.h"
 #include "Version.h"
 
-namespace macropedal {
+namespace openpedal {
 
 // Everything the core asks of the board. The board adapter implements this
 // with Bluefruit HID and LittleFS; host tests implement it with a recorder.
@@ -197,4 +197,4 @@ class Controller {
   uint8_t batteryPercent_;
 };
 
-}  // namespace macropedal
+}  // namespace openpedal

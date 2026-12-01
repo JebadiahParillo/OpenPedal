@@ -1,4 +1,4 @@
-// The real Controller core (compiled from firmware/MacroPedal/src/core) with
+// The real Controller core (compiled from firmware/OpenPedal/src/core) with
 // a recording board: the in-memory test links put a transport in front of it.
 #pragma once
 
@@ -6,7 +6,7 @@
 
 #include "Controller.h"
 
-class VirtualController : private macropedal::ControllerOutput {
+class VirtualController : private openpedal::ControllerOutput {
  public:
   VirtualController() : controller(*this) {}
   VirtualController(const VirtualController&) = delete;
@@ -15,12 +15,12 @@ class VirtualController : private macropedal::ControllerOutput {
   // Taps the Pedal and returns the keyboard reports the Controller sent.
   // Runs long enough for a Tap that waits for the Multi-press Window (as in
   // the out-of-box Default Profile, which binds Double Press) to be sent.
-  std::vector<macropedal::KeyboardReport> tap() { return press(80, 600); }
+  std::vector<openpedal::KeyboardReport> tap() { return press(80, 600); }
 
   // Presses the Pedal for downMs, then lets the Controller run until runMs
   // after the press began, and returns the keyboard reports it sent. Each
   // press's reports and consumer usages replace the last press's.
-  std::vector<macropedal::KeyboardReport> press(uint32_t downMs, uint32_t runMs) {
+  std::vector<openpedal::KeyboardReport> press(uint32_t downMs, uint32_t runMs) {
     keyboard.clear();
     consumer.clear();
     for (uint32_t t = 0; t <= runMs; ++t) {
@@ -39,10 +39,10 @@ class VirtualController : private macropedal::ControllerOutput {
     nowMs_ += ms + 10;
   }
 
-  macropedal::Controller controller;
-  std::vector<macropedal::KeyboardReport> keyboard;
+  openpedal::Controller controller;
+  std::vector<openpedal::KeyboardReport> keyboard;
   // The keyboard reports sent before the last press's release.
-  std::vector<macropedal::KeyboardReport> keyboardWhileDown;
+  std::vector<openpedal::KeyboardReport> keyboardWhileDown;
   std::vector<uint16_t> consumer;  // consumer-control usages, 0 = release
   std::vector<std::vector<uint8_t>> flash;  // every saved configuration
   int sleepRequests = 0;
@@ -50,7 +50,7 @@ class VirtualController : private macropedal::ControllerOutput {
   std::vector<uint8_t> blinks;  // Profile numbers blinked, 1-based
 
  private:
-  void sendKeyboardReport(const macropedal::KeyboardReport& report) override {
+  void sendKeyboardReport(const openpedal::KeyboardReport& report) override {
     keyboard.push_back(report);
   }
   void sendConsumerReport(uint16_t usage) override { consumer.push_back(usage); }

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import MacroPedal
+import OpenPedal
 
 // The settings stored on the Controller (Idle Timeout, Profile Cycle,
 // Default Profile), which wait unsaved like Profile edits, plus Start with
@@ -213,7 +213,7 @@ Frame {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 text: qsTr("The Controller is ready to pair with another computer. On this "
-                           + "PC, remove MacroPedal from Bluetooth devices too, or Windows "
+                           + "PC, remove OpenPedal from Bluetooth devices too, or Windows "
                            + "keeps trying to reconnect with the old pairing.")
             }
             Button {

@@ -20,14 +20,14 @@
 
 #include "Config.h"
 
-QVariantMap actionToMap(const macropedal::Action& action);
+QVariantMap actionToMap(const openpedal::Action& action);
 
 // Builds an Action from a map. Refuses, saying why in error, anything the
 // configuration document can't hold or the Controller couldn't type: a
 // Shortcut without a key, a Pause outside 0-65535 ms, text a US layout can't
 // type. The Controller's own limits and rules are left to validateConfig.
-bool actionFromMap(const QVariantMap& map, macropedal::Action& out, QString& error);
+bool actionFromMap(const QVariantMap& map, openpedal::Action& out, QString& error);
 
 // What the Action does, in words: "Ctrl+Shift+M", "Hold K", "Play/Pause",
 // "Enter, “/dance”, pause 250 ms, Enter" or "Nothing".
-QString describeAction(const macropedal::Action& action);
+QString describeAction(const openpedal::Action& action);

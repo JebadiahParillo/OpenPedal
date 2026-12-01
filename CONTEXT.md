@@ -1,4 +1,4 @@
-# MacroPedal
+# OpenPedal
 
 A wireless foot pedal that sends keyboard input to one computer, with behaviour configurable per game.
 

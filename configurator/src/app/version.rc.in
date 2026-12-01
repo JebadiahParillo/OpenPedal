@@ -12,13 +12,13 @@ BEGIN
     BEGIN
         BLOCK "040904B0"
         BEGIN
-            VALUE "CompanyName",      "MacroPedal contributors\0"
-            VALUE "FileDescription",  "MacroPedal Configurator\0"
+            VALUE "CompanyName",      "OpenPedal contributors\0"
+            VALUE "FileDescription",  "OpenPedal Configurator\0"
             VALUE "FileVersion",      "@PROJECT_VERSION@\0"
-            VALUE "InternalName",     "MacroPedalConfigurator\0"
+            VALUE "InternalName",     "OpenPedalConfigurator\0"
             VALUE "LegalCopyright",   "MIT licence\0"
-            VALUE "OriginalFilename", "MacroPedalConfigurator.exe\0"
-            VALUE "ProductName",      "MacroPedal Configurator\0"
+            VALUE "OriginalFilename", "OpenPedalConfigurator.exe\0"
+            VALUE "ProductName",      "OpenPedal Configurator\0"
             VALUE "ProductVersion",   "@PROJECT_VERSION@\0"
         END
     END

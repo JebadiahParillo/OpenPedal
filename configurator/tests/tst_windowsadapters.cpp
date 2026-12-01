@@ -16,7 +16,7 @@
 
 namespace {
 const QString kTestKey =
-    QStringLiteral("HKEY_CURRENT_USER\\Software\\MacroPedal\\ConfiguratorTests\\Run");
+    QStringLiteral("HKEY_CURRENT_USER\\Software\\OpenPedal\\ConfiguratorTests\\Run");
 }
 
 class WindowsAdaptersTest : public QObject {
@@ -43,12 +43,12 @@ class WindowsAdaptersTest : public QObject {
   // --- Start with Windows ----------------------------------------------------
 
   void itIsOffUntilTurnedOn() {
-    StartWithWindows autostart(kTestKey, "C:/Apps/MacroPedal/MacroPedalConfigurator.exe");
+    StartWithWindows autostart(kTestKey, "C:/Apps/OpenPedal/OpenPedalConfigurator.exe");
     QVERIFY(!autostart.enabled());
   }
 
   void turningItOnRegistersTheProgramToStartInTheTray() {
-    StartWithWindows autostart(kTestKey, "C:/Apps/MacroPedal/MacroPedalConfigurator.exe");
+    StartWithWindows autostart(kTestKey, "C:/Apps/OpenPedal/OpenPedalConfigurator.exe");
 
     autostart.setEnabled(true);
 
@@ -56,11 +56,11 @@ class WindowsAdaptersTest : public QObject {
     QCOMPARE(QSettings(kTestKey, QSettings::NativeFormat)
                  .value(StartWithWindows::kValueName)
                  .toString(),
-             QString("\"C:\\Apps\\MacroPedal\\MacroPedalConfigurator.exe\" --tray"));
+             QString("\"C:\\Apps\\OpenPedal\\OpenPedalConfigurator.exe\" --tray"));
   }
 
   void turningItOffRemovesTheEntry() {
-    StartWithWindows autostart(kTestKey, "C:/Apps/MacroPedalConfigurator.exe");
+    StartWithWindows autostart(kTestKey, "C:/Apps/OpenPedalConfigurator.exe");
     autostart.setEnabled(true);
 
     autostart.setEnabled(false);
@@ -71,25 +71,25 @@ class WindowsAdaptersTest : public QObject {
   }
 
   void aMovedProgramIsPointedAtItsNewPlace() {
-    StartWithWindows(kTestKey, "C:/Old/MacroPedalConfigurator.exe").setEnabled(true);
-    StartWithWindows moved(kTestKey, "D:/New/MacroPedalConfigurator.exe");
+    StartWithWindows(kTestKey, "C:/Old/OpenPedalConfigurator.exe").setEnabled(true);
+    StartWithWindows moved(kTestKey, "D:/New/OpenPedalConfigurator.exe");
 
     moved.refresh();
 
     QCOMPARE(QSettings(kTestKey, QSettings::NativeFormat)
                  .value(StartWithWindows::kValueName)
                  .toString(),
-             QString("\"D:\\New\\MacroPedalConfigurator.exe\" --tray"));
+             QString("\"D:\\New\\OpenPedalConfigurator.exe\" --tray"));
   }
 
   void refreshingLeavesItOffWhenItIsOff() {
-    StartWithWindows autostart(kTestKey, "C:/Apps/MacroPedalConfigurator.exe");
+    StartWithWindows autostart(kTestKey, "C:/Apps/OpenPedalConfigurator.exe");
     autostart.refresh();
     QVERIFY(!autostart.enabled());
   }
 
   void cleanupTestCase() {
-    QSettings(QStringLiteral("HKEY_CURRENT_USER\\Software\\MacroPedal"),
+    QSettings(QStringLiteral("HKEY_CURRENT_USER\\Software\\OpenPedal"),
               QSettings::NativeFormat)
         .remove(QStringLiteral("ConfiguratorTests"));
   }

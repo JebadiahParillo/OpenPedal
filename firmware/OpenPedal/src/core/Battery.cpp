@@ -1,6 +1,6 @@
 #include "Battery.h"
 
-namespace macropedal {
+namespace openpedal {
 
 namespace {
 
@@ -32,4 +32,4 @@ uint8_t batteryPercent(uint16_t millivolts) {
   return kCurve[kCurvePoints - 1].percent;
 }
 
-}  // namespace macropedal
+}  // namespace openpedal

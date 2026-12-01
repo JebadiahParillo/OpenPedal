@@ -11,7 +11,7 @@ release, which you then publish by hand.
 There is one version number for the whole release. It's set in two places,
 which must agree, and the tag must match them:
 
-- `kFirmwareVersion` in `firmware/MacroPedal/src/core/Version.h`;
+- `kFirmwareVersion` in `firmware/OpenPedal/src/core/Version.h`;
 - `project(... VERSION ...)` in `configurator/CMakeLists.txt`.
 
 `build-release.ps1` refuses to package if they differ. To release, bump both,
@@ -34,7 +34,7 @@ release\build-configurator.cmd
 "C:\Program Files\FreeCAD 1.1\bin\freecadcmd.exe" hardware\make_holder.py -- --style round
 "C:\Program Files\FreeCAD 1.1\bin\freecadcmd.exe" hardware\make_thread_test_piece.py
 powershell -ExecutionPolicy Bypass -File release\build-release.ps1 -SkipFirmware
-powershell -ExecutionPolicy Bypass -File release\test-installer.ps1 -Setup dist\MacroPedal-Configurator-<version>-setup.exe
+powershell -ExecutionPolicy Bypass -File release\test-installer.ps1 -Setup dist\OpenPedal-Configurator-<version>-setup.exe
 ```
 
 The assets land in `dist\`. On a machine with the Seeed nRF52 Arduino core,
@@ -51,10 +51,10 @@ validation, version agreement, and that the build is MSVC Release.
   Qt's Windows Bluetooth backend.
 - **`build-release.ps1`** stages the exe and runs `windeployqt --release
   --qmldir configurator\src\app`. It adds the MSVC runtime DLLs next to the
-  exe, plus the licences, and compiles `MacroPedal.iss`. It also checks the
+  exe, plus the licences, and compiles `OpenPedal.iss`. It also checks the
   `.uf2`, zips `hardware\out` with the CERN-OHL-P licence, and writes the
   checksums.
-- **`MacroPedal.iss`** is the unsigned Inno Setup installer. It installs per
+- **`OpenPedal.iss`** is the unsigned Inno Setup installer. It installs per
   user without a UAC prompt. It has an optional Start with Windows task, which
   writes the same HKCU Run entry as the Configurator's own setting. Uninstalling stops
   the Configurator, then removes its files, the Run entry and its settings.

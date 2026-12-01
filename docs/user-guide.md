@@ -1,6 +1,6 @@
 # User guide
 
-How to set up and use a built MacroPedal. To build one, see the
+How to set up and use a built OpenPedal. To build one, see the
 [build guide](build-guide.md). The words in capitals (Pedal, Gesture, Action,
 Profile and so on) are defined in [CONTEXT.md](../CONTEXT.md).
 
@@ -172,14 +172,14 @@ in the **Settings** tab and save.
 1. In the Configurator, open **Settings** and click **Forget pairing…**, then
    confirm. (Over USB serial, the `FORGET` command does the same.) The
    Controller deletes every Bluetooth pairing. Its Profiles are kept.
-2. On the old computer, remove **MacroPedal** in **Settings → Bluetooth &
+2. On the old computer, remove **OpenPedal** in **Settings → Bluetooth &
    devices**. The Configurator offers a button that opens that page.
 3. Pair it with the new computer.
 
 ## Troubleshooting
 
 - **Shortcuts work but Media Keys do nothing:** Windows is using a stale HID
-  descriptor. Remove MacroPedal in **Settings → Bluetooth & devices** and
+  descriptor. Remove OpenPedal in **Settings → Bluetooth & devices** and
   pair it again (see the
   [build guide](build-guide.md#remove-and-pair-again-after-a-firmware-update)).
 - **Some typed characters are wrong:** Windows isn't on a US keyboard layout.

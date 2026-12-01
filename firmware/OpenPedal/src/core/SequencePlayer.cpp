@@ -3,7 +3,7 @@
 #include "Time.h"
 #include "UsLayout.h"
 
-namespace macropedal {
+namespace openpedal {
 
 const uint32_t SequencePlayer::kPauseVariationPercent;
 
@@ -104,4 +104,4 @@ uint32_t SequencePlayer::pauseDuration(uint16_t pauseMs) {
   return pauseMs - spread + variation_->next() % (2 * spread + 1);
 }
 
-}  // namespace macropedal
+}  // namespace openpedal

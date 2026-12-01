@@ -7,7 +7,7 @@
 #include "LegacyConfig.h"
 #include "Time.h"
 
-namespace macropedal {
+namespace openpedal {
 
 const uint32_t Controller::kDebounceMs;
 const uint32_t Controller::kShortcutHoldMs;
@@ -383,4 +383,4 @@ void Controller::sendShortcutDown(const Shortcut& shortcut) {
 
 void Controller::sendRelease() { output_.sendKeyboardReport(releaseReport()); }
 
-}  // namespace macropedal
+}  // namespace openpedal

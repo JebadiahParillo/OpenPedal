@@ -6,11 +6,11 @@
 
 #include "Hid.h"
 
-namespace macropedal {
+namespace openpedal {
 
 // The Shortcut that types c on a US layout: printable ASCII, plus '\n'
 // (Enter) and '\t' (Tab). Returns false for any other character, which a
 // Sequence skips.
 bool usLayoutKey(char c, Shortcut& out);
 
-}  // namespace macropedal
+}  // namespace openpedal

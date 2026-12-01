@@ -5,7 +5,7 @@
 
 #include "Battery.h"
 
-using namespace macropedal;
+using namespace openpedal;
 using namespace testsupport;
 
 namespace {

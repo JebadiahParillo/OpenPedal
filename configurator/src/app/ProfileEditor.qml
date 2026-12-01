@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import MacroPedal
+import OpenPedal
 
 // One Profile: its name, Game Match, Competitive flag, Pause variation,
 // Multi-press Window and the Action each Gesture triggers. Edits wait,

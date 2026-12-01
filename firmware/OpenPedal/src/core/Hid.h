@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-namespace macropedal {
+namespace openpedal {
 
 // Bits of a HID keyboard report's modifier byte (USB HID 1.11, 8.3).
 // Modifiers are always sent as this bitmask, never as key codes.
@@ -79,4 +79,4 @@ inline bool operator==(const Shortcut& a, const Shortcut& b) {
   return a.modifiers == b.modifiers && a.key == b.key;
 }
 
-}  // namespace macropedal
+}  // namespace openpedal

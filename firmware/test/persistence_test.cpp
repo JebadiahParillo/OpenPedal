@@ -5,7 +5,7 @@
 #include "test_framework.h"
 #include "test_support.h"
 
-using namespace macropedal;
+using namespace openpedal;
 using namespace testsupport;
 
 namespace {

@@ -6,10 +6,10 @@
 
 #include "Hid.h"
 
-namespace macropedal {
+namespace openpedal {
 
 // Returns false if the text is not a legacy configuration this firmware can
 // translate (unknown modifier name, or a key other than a letter or digit).
 bool parseLegacyShortcut(const std::string& text, Shortcut& out);
 
-}  // namespace macropedal
+}  // namespace openpedal

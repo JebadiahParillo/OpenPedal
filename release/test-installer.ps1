@@ -13,7 +13,7 @@ Smoke-tests the Configurator installer: silent install, launch, uninstall.
      folder, shortcut, Run entry, uninstall entry and settings are all gone.
 
 It refuses to run while a Configurator is running or installed, so it never
-touches a real install. Your HKCU\Software\MacroPedal settings are backed up
+touches a real install. Your HKCU\Software\OpenPedal settings are backed up
 and restored, since the uninstaller removes them.
 
 The launched Configurator runs for real: if your Controller is paired and
@@ -34,13 +34,13 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot 'release-lib.ps1')
 
-$appId = '{6C1B7E52-3F0A-4D8E-9B1C-5A2E7F4D9C31}'  # MacroPedal.iss AppId
-$exeName = 'MacroPedalConfigurator.exe'
+$appId = '{6C1B7E52-3F0A-4D8E-9B1C-5A2E7F4D9C31}'  # OpenPedal.iss AppId
+$exeName = 'OpenPedalConfigurator.exe'
 $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\${appId}_is1"
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
-$runValue = 'MacroPedal Configurator'
-$settingsKey = 'HKCU\Software\MacroPedal'
-$shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'MacroPedal Configurator.lnk'
+$runValue = 'OpenPedal Configurator'
+$settingsKey = 'HKCU\Software\OpenPedal'
+$shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'OpenPedal Configurator.lnk'
 $version = Get-ReleaseVersion -Root (Join-Path $PSScriptRoot '..')
 
 function Get-RunValue {
@@ -58,17 +58,17 @@ function Wait-Until([scriptblock]$Condition, [int]$Seconds, [string]$What) {
 # instead of leaving it alive behind a "DLL not found" or crash dialog: the
 # child inherits SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX.
 function Start-Configurator([string]$Exe) {
-    if (-not ('MacroPedalTest.ErrorMode' -as [type])) {
-        Add-Type -Namespace MacroPedalTest -Name ErrorMode -MemberDefinition `
+    if (-not ('OpenPedalTest.ErrorMode' -as [type])) {
+        Add-Type -Namespace OpenPedalTest -Name ErrorMode -MemberDefinition `
             '[DllImport("kernel32.dll")] public static extern uint SetErrorMode(uint mode);'
     }
-    $previous = [MacroPedalTest.ErrorMode]::SetErrorMode(3)
+    $previous = [OpenPedalTest.ErrorMode]::SetErrorMode(3)
     try {
         $info = New-Object Diagnostics.ProcessStartInfo $Exe, '--tray'
         $info.UseShellExecute = $false  # CreateProcess, which passes the error mode on
         [Diagnostics.Process]::Start($info)
     } finally {
-        [MacroPedalTest.ErrorMode]::SetErrorMode($previous) | Out-Null
+        [OpenPedalTest.ErrorMode]::SetErrorMode($previous) | Out-Null
     }
 }
 $failures = New-Object System.Collections.Generic.List[string]
@@ -83,8 +83,8 @@ if (Get-Process ($exeName -replace '\.exe$') -ErrorAction SilentlyContinue) {
 if (Test-Path $uninstallKey) { throw 'The Configurator is already installed for this user; uninstall it first.' }
 if (Get-RunValue) { throw "A Start with Windows entry already exists; turn it off in the Configurator first." }
 
-$work = Join-Path ([IO.Path]::GetTempPath()) ('macropedal-installer-test-' + [guid]::NewGuid())
-$dir = Join-Path $work 'MacroPedal'
+$work = Join-Path ([IO.Path]::GetTempPath()) ('openpedal-installer-test-' + [guid]::NewGuid())
+$dir = Join-Path $work 'OpenPedal'
 New-Item -ItemType Directory $work | Out-Null
 $settingsBackup = Join-Path $work 'settings.reg'
 # reg.exe reports even success on stderr, which Windows PowerShell 5.1 turns
@@ -148,17 +148,17 @@ try {
     Check (-not (Test-Path $shortcut)) 'uninstall removes the Start menu shortcut'
     Check ($null -eq (Get-RunValue)) 'uninstall removes Start with Windows'
     Check (-not (Test-Path $uninstallKey)) 'uninstall removes its uninstall entry'
-    Check (-not (Test-Path 'HKCU:\Software\MacroPedal')) 'uninstall removes the Configurator settings'
+    Check (-not (Test-Path 'HKCU:\Software\OpenPedal')) 'uninstall removes the Configurator settings'
 } finally {
     if ($app -and -not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
     # No settings before: drop any the test's Configurator wrote (if the
     # uninstall did not get to run).
-    if (-not $hadSettings) { Remove-Item -Recurse -Force 'HKCU:\Software\MacroPedal' -ErrorAction SilentlyContinue }
+    if (-not $hadSettings) { Remove-Item -Recurse -Force 'HKCU:\Software\OpenPedal' -ErrorAction SilentlyContinue }
     if ($hadSettings -and -not (Invoke-Reg "import `"$settingsBackup`"")) {
         # Leave the backup for a manual reg import.
         Write-Warning "Could not restore $settingsKey; run: reg import `"$settingsBackup`""
     } else {
-        if (Test-Path "$work\install.log") { Copy-Item "$work\install.log" (Join-Path ([IO.Path]::GetTempPath()) 'macropedal-install.log') }
+        if (Test-Path "$work\install.log") { Copy-Item "$work\install.log" (Join-Path ([IO.Path]::GetTempPath()) 'openpedal-install.log') }
         Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
     }
 }

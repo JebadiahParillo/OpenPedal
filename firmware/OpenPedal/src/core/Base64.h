@@ -8,11 +8,11 @@
 #include <string>
 #include <vector>
 
-namespace macropedal {
+namespace openpedal {
 
 std::string base64Encode(const uint8_t* data, size_t length);
 
 // Returns false if text is not valid padded base64.
 bool base64Decode(const std::string& text, std::vector<uint8_t>& out);
 
-}  // namespace macropedal
+}  // namespace openpedal

@@ -1,6 +1,6 @@
 #include "Base64.h"
 
-namespace macropedal {
+namespace openpedal {
 
 namespace {
 
@@ -62,4 +62,4 @@ bool base64Decode(const std::string& text, std::vector<uint8_t>& out) {
   return true;
 }
 
-}  // namespace macropedal
+}  // namespace openpedal

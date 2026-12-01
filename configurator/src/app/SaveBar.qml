@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import MacroPedal
+import OpenPedal
 
 // Save to Controller / Discard changes, for whatever waits unsaved.
 RowLayout {

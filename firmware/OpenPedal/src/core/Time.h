@@ -4,7 +4,7 @@
 
 #include <stdint.h>
 
-namespace macropedal {
+namespace openpedal {
 
 // True once nowMs has reached targetMs, robust to the millisecond counter
 // wrapping around (valid while the two are within ~24 days of each other).
@@ -19,4 +19,4 @@ inline bool elapsed(uint32_t nowMs, uint32_t sinceMs, uint32_t durationMs) {
   return nowMs - sinceMs >= durationMs;
 }
 
-}  // namespace macropedal
+}  // namespace openpedal

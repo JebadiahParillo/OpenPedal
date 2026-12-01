@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(MacroPedalConfigurator VERSION 1.0.0 LANGUAGES CXX)
+project(OpenPedalConfigurator VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -9,7 +9,7 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Seria
 qt_standard_project_setup(REQUIRES 6.8)
 
 # --- The firmware's portable core, compiled in so both sides agree ----------
-set(FIRMWARE_CORE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/MacroPedal/src/core)
+set(FIRMWARE_CORE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/OpenPedal/src/core)
 
 # The configuration document (codec, validation and base64), the BLE
 # chunk framing and the US layout text steps are typed with. The Configurator

@@ -19,7 +19,7 @@
 
 #include "Config.h"
 
-namespace macropedal {
+namespace openpedal {
 
 class GestureRecognizer {
  public:
@@ -66,4 +66,4 @@ class GestureRecognizer {
   uint32_t windowEndsMs_;
 };
 
-}  // namespace macropedal
+}  // namespace openpedal

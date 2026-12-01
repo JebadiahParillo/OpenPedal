@@ -1,6 +1,6 @@
 #include "UsLayout.h"
 
-namespace macropedal {
+namespace openpedal {
 
 namespace {
 
@@ -59,4 +59,4 @@ bool usLayoutKey(char c, Shortcut& out) {
   return true;
 }
 
-}  // namespace macropedal
+}  // namespace openpedal
