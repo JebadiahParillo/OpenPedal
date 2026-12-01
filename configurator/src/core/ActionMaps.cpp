@@ -7,7 +7,7 @@
 #include "KeyNames.h"
 #include "UsLayout.h"
 
-using namespace macropedal;
+using namespace openpedal;
 
 namespace {
 

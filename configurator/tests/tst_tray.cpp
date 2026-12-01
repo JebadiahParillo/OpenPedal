@@ -11,7 +11,7 @@
 #include "LowBatteryAlert.h"
 #include "PedalSession.h"
 
-using namespace macropedal;
+using namespace openpedal;
 
 namespace {
 

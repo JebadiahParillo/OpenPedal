@@ -51,7 +51,7 @@ TrayIcon::TrayIcon(PedalSession& session, LowBatteryAlert& lowBattery,
       autostart_(autostart),
       connectedIcon_(pedalIcon(QColor(0x2e, 0x9e, 0x5b))),
       disconnectedIcon_(pedalIcon(QColor(0x8a, 0x8a, 0x8a))) {
-  QAction* open = menu_.addAction(tr("Open MacroPedal Configurator"));
+  QAction* open = menu_.addAction(tr("Open OpenPedal Configurator"));
   connect(open, &QAction::triggered, this, &TrayIcon::showWindow);
   menu_.setDefaultAction(open);
   menu_.addSeparator();
@@ -77,7 +77,7 @@ TrayIcon::TrayIcon(PedalSession& session, LowBatteryAlert& lowBattery,
   connect(&session_, &PedalSession::statusChanged, this, &TrayIcon::update);
   connect(&session_, &PedalSession::configChanged, this, &TrayIcon::update);
   connect(&lowBattery, &LowBatteryAlert::lowBattery, this, [this](int percent) {
-    tray_.showMessage(tr("MacroPedal battery low"),
+    tray_.showMessage(tr("OpenPedal battery low"),
                       tr("The Pedal's battery is at %1 %. Charge it over USB-C soon.")
                           .arg(percent),
                       QSystemTrayIcon::Warning);
@@ -103,7 +103,7 @@ void TrayIcon::showWindow() {
 }
 
 QString TrayIcon::toolTip() const {
-  const QString title = tr("MacroPedal");
+  const QString title = tr("OpenPedal");
   if (!connected(session_)) return tr("%1: not connected").arg(title);
   const int active = session_.activeProfile();
   const QStringList names = session_.profileNames();
@@ -130,7 +130,7 @@ void TrayIcon::onWindowVisibleChanged(bool visible) {
   const QString key = QStringLiteral("tray/toldStillRunning");
   if (settings.value(key).toBool()) return;
   settings.setValue(key, true);
-  tray_.showMessage(tr("MacroPedal keeps running"),
+  tray_.showMessage(tr("OpenPedal keeps running"),
                     tr("The Configurator is still switching Profiles from the tray. "
                        "Right-click its icon to quit."),
                     QSystemTrayIcon::Information);

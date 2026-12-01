@@ -17,7 +17,7 @@ the system tray and switches the Active Profile to match the game in front.
 | Path | What it is |
 | --- | --- |
 | `src/core/` | The **Configurator core**: no QML and no OS calls. `PedalSession` connects, checks the protocol version, reads, edits and writes the configuration, follows the status (battery, Active Profile) and gives up on a link that doesn't open or answer in time, on a `SessionTimer`. `PedalLink` is the port it talks through. `ChunkedPedalLink` is the BLE message framing (length-prefixed messages in MTU-sized chunks) for a GATT adapter to build on, and `SwitchablePedalLink` passes through to whichever link (Bluetooth or USB) is chosen. `ActionMaps` turns Actions into the maps the QML editor edits and back, and describes them in words; `ProfileEdits` adds, removes and reorders Profiles, keeping the Active and Default Profiles on theirs. `KeyNames` names the Shortcut keys and Media Keys. `SteamLibrary` scans the Steam libraries for installed games and their executables, through the Filesystem root port, `FileSystem`. `GameMatch` resolves the foreground program to a Profile (or the Default Profile), and `ProfileSwitcher` is the switching policy, fed by the Foreground program port, `ForegroundProgram`. `AutoConnect` keeps the Pedal connected from the tray, and `LowBatteryAlert` decides when to warn of a low battery. |
-| `../firmware/MacroPedal/src/core/Config.*`, `Base64.*`, `ChunkFramer.*`, `UsLayout.*` | The configuration document's codec and validator, the BLE chunk framing, and the US layout text steps are typed with. They're compiled in from the firmware, so the Configurator encodes, validates and frames exactly as the Controller does. |
+| `../firmware/OpenPedal/src/core/Config.*`, `Base64.*`, `ChunkFramer.*`, `UsLayout.*` | The configuration document's codec and validator, the BLE chunk framing, and the US layout text steps are typed with. They're compiled in from the firmware, so the Configurator encodes, validates and frames exactly as the Controller does. |
 | `src/app/` | The app: `BluetoothLink` (the Pedal link over Bluetooth LE, on Qt Bluetooth), `UsbSerialLink` (the Pedal link over USB serial), `PedalConnection` (which of the two is used), `LocalFileSystem` (the Filesystem root over the real disk), `GameLibrary` (runs the Steam scan off the UI thread), `Win32ForegroundProgram` (the Foreground program port: the foreground window's executable name), `TrayIcon` (the tray icon, tooltip, menu and notifications), `StartWithWindows` (the per-user Run entry) and the QML UI. |
 | `tests/` | Qt Test suites at the Configurator core's seam (see below). |
 
@@ -91,7 +91,7 @@ The suites:
   cut part-way through a command or a reply.
 - `tst_switchablelink` covers choosing Bluetooth or USB.
 - `tst_controllerparity` tests the core against the **real Controller core**
-  (`firmware/MacroPedal/src/core/*.cpp`), through an in-memory link framed
+  (`firmware/OpenPedal/src/core/*.cpp`), through an in-memory link framed
   like USB serial. It writes Tap Shortcuts with every modifier combination,
   taps the virtual Pedal, and checks the HID reports. This proves the
   Configurator and the firmware agree on the protocol end to end.
@@ -127,11 +127,11 @@ Each suite is also a standalone program; for example, run
 ## Launch the app
 
 ```bash
-configurator/build/MacroPedalConfigurator.exe
+configurator/build/OpenPedalConfigurator.exe
 ```
 
 1. Over Bluetooth: pair the Pedal in Windows' Bluetooth settings first (it
-   is a Bluetooth keyboard, named MacroPedal), and press it to wake it.
+   is a Bluetooth keyboard, named OpenPedal), and press it to wake it.
    Choose **Bluetooth** and click **Connect**. The first connection searches
    for the Pedal for up to 10 seconds; later ones go straight to it.
 
@@ -173,7 +173,7 @@ configurator/build/MacroPedalConfigurator.exe
   and it leaves a Profile Cycle alone until focus moves. While disconnected
   or saving it waits, then catches up. Game Matches count once they are
   saved to the Controller.
-- **Start with Windows** adds `MacroPedal Configurator` to
+- **Start with Windows** adds `OpenPedal Configurator` to
   `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run`
   (per user, no administrator rights), which starts it with `--tray`: no
   window, straight to the tray.

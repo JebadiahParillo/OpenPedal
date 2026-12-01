@@ -13,7 +13,7 @@ each feature.
 - [ ] **Bootloader drive.** With the Controller on USB, double-tap the reset
   button (through the Holder's pinhole, with a paperclip). A USB drive named
   `XIAO-SENSE` or similar appears.
-- [ ] **Flash.** Copy the release's `MacroPedal-firmware-<version>.uf2` onto it.
+- [ ] **Flash.** Copy the release's `OpenPedal-firmware-<version>.uf2` onto it.
   The drive disappears and the Controller restarts by itself.
 - [ ] **Version.** Connect the Configurator over USB. The status panel shows
   the release's firmware version and no protocol warning. (Or send `VERSION`
@@ -22,12 +22,12 @@ each feature.
 ### Pairing
 
 - [ ] **Pair.** Press the Pedal to wake it, then in Windows open **Settings →
-  Bluetooth & devices → Add device → Bluetooth** and choose **MacroPedal**. It
+  Bluetooth & devices → Add device → Bluetooth** and choose **OpenPedal**. It
   pairs and shows as connected.
 - [ ] **Out-of-box Profile.** With music playing, a Tap pauses it (about 0.3 s
   after the foot lifts), a Double Press skips to the next track, and a Long
   Press mutes.
-- [ ] **Re-pair.** Remove MacroPedal from Bluetooth & devices and pair it
+- [ ] **Re-pair.** Remove OpenPedal from Bluetooth & devices and pair it
   again. Media Keys and Shortcuts both still work.
 - [ ] **Configurator over Bluetooth.** In the installed Configurator choose
   **Bluetooth** and **Connect**. The status panel shows the connection, the
@@ -66,7 +66,7 @@ On battery: unplug the USB cable (the Controller never Sleeps on USB power).
 ### Battery reading
 
 - [ ] **Windows.** **Settings → Bluetooth & devices** shows a battery
-  percentage for MacroPedal.
+  percentage for OpenPedal.
 - [ ] **Configurator.** The status panel and the tray tooltip show about the
   same percentage. It updates within 5 minutes.
 - [ ] **Charging.** Plugged into USB, the reading rises towards 100%.
@@ -80,7 +80,7 @@ Run these on battery, with the USB cable unplugged: the Controller stays awake w
 - [ ] **Wake and reconnect.** With the Controller asleep, press the Pedal. It reconnects to Windows within a few seconds.
 - [ ] **The waking press is dropped.** With a text editor focused, wake the Controller with a Tap. Nothing is typed, even after it reconnects. The next Tap types its Shortcut.
 - [ ] **The waking press is dropped with Long Press bound.** Same, with a Profile binding Long Press, holding the waking press for more than 1 s. Nothing is typed.
-- [ ] **Battery in Windows.** Settings → Bluetooth & devices shows a battery percentage for MacroPedal that roughly matches the cell (about 100% at 4.2 V, about 50% at 3.84 V).
+- [ ] **Battery in Windows.** Settings → Bluetooth & devices shows a battery percentage for OpenPedal that roughly matches the cell (about 100% at 4.2 V, about 50% at 3.84 V).
 - [ ] **Battery in `STATUS`.** Over USB, `STATUS` replies `battery=<percent>`, the same value Windows shows (close to 100 while charging).
 - [ ] **Idle current.** Measure the battery current in each state and record it below.
 
@@ -114,7 +114,7 @@ Send the printed line; the reply is `OK`.
 
 ## Media Keys and the Default Profile (ticket 06)
 
-Windows caches a Bluetooth device's HID descriptor when it pairs. Media Keys use the consumer-control report that Bluefruit's HID descriptor already included, so the descriptor should be unchanged; still, start this run from a fresh pairing so a stale cache can't hide a problem. Remove MacroPedal in Settings → Bluetooth & devices, send `FORGET` over USB, and pair again. Then send `RESET` over USB, so the Controller has the out-of-box Default Profile.
+Windows caches a Bluetooth device's HID descriptor when it pairs. Media Keys use the consumer-control report that Bluefruit's HID descriptor already included, so the descriptor should be unchanged; still, start this run from a fresh pairing so a stale cache can't hide a problem. Remove OpenPedal in Settings → Bluetooth & devices, send `FORGET` over USB, and pair again. Then send `RESET` over USB, so the Controller has the out-of-box Default Profile.
 
 Play some music in a player that follows the media keys (Spotify, or a browser playing YouTube). Windows shows its media overlay when a Media Key arrives.
 
@@ -140,7 +140,7 @@ Set up a Profile whose only Action is a Hold (for example Ctrl+M on Tap) with `P
 
 These test the service below the Configurator, with a generic BLE tool such as nRF Connect (phone or desktop), or a script using Python `bleak`. The Controller takes one connection at a time, so first disconnect it from the computer (turn the computer's Bluetooth off for a moment). Commands are written as hex: the 2-byte little-endian length, then the ASCII text (see `docs/configuration-protocol.md`).
 
-- [ ] **Advertised service.** A scan shows MacroPedal with service `979b09a5-916e-47ea-98fe-139533006b52` in its scan response.
+- [ ] **Advertised service.** A scan shows OpenPedal with service `979b09a5-916e-47ea-98fe-139533006b52` in its scan response.
 - [ ] **Pairing required.** Connect and enable notifications on the Reply characteristic (`6ac8bfea-…`). The tool asks to pair (bond); accept.
 - [ ] **MTU.** Request MTU 247 (nRF Connect has a Request MTU option); the tool reports 247.
 - [ ] **VERSION over BLE.** Write `07 00 56 45 52 53 49 4F 4E` to the Command characteristic (`5d64ef6b-…`). A notification arrives with the 2-byte length, then `OK VERSION protocol=1 firmware=…`.

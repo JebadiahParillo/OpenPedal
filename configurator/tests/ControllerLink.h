@@ -1,5 +1,5 @@
 // An in-memory Pedal link to the real Controller core (compiled from
-// firmware/MacroPedal/src/core), framed exactly like the board adapter's USB
+// firmware/OpenPedal/src/core), framed exactly like the board adapter's USB
 // serial port: bytes go through the Controller's LineFramer, replies come back
 // one line each, and the board adapter's "#" diagnostics are mixed in.
 // Replies arrive asynchronously, as they would from a serial port.
@@ -16,13 +16,13 @@ class ControllerLink : public PedalLink, public VirtualController {
 
  public:
   explicit ControllerLink(QObject* parent = nullptr)
-      : PedalLink(parent), framer_(macropedal::Controller::kMaxCommandLength) {}
+      : PedalLink(parent), framer_(openpedal::Controller::kMaxCommandLength) {}
 
   void open() override {
     setState(State::Opening);
     QMetaObject::invokeMethod(this, [this] {
       setState(State::Open);
-      emit lineReceived("# MacroPedal ready");
+      emit lineReceived("# OpenPedal ready");
     }, Qt::QueuedConnection);
   }
   void close() override { setState(State::Closed); }
@@ -33,7 +33,7 @@ class ControllerLink : public PedalLink, public VirtualController {
       if (!framer_.push(c)) continue;
       const QByteArray reply =
           framer_.overflowed()
-              ? QByteArray(macropedal::Controller::kCommandTooLongReply)
+              ? QByteArray(openpedal::Controller::kCommandTooLongReply)
               : QByteArray::fromStdString(controller.execute(framer_.line()));
       QMetaObject::invokeMethod(this, [this, reply] {
         if (state() == State::Open) emit lineReceived(reply);
@@ -42,5 +42,5 @@ class ControllerLink : public PedalLink, public VirtualController {
   }
 
  private:
-  macropedal::LineFramer framer_;
+  openpedal::LineFramer framer_;
 };

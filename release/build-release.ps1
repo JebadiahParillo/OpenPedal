@@ -1,14 +1,14 @@
 <#
 .SYNOPSIS
-Packages a MacroPedal release into one folder of upload-ready assets.
+Packages an OpenPedal release into one folder of upload-ready assets.
 
 .DESCRIPTION
 Takes what the earlier steps built and writes, into -OutDir:
 
-  MacroPedal-Configurator-<v>-setup.exe  Inno Setup installer (MSVC build,
+  OpenPedal-Configurator-<v>-setup.exe   Inno Setup installer (MSVC build,
                                          windeployqt'd, MSVC runtime app-local)
-  MacroPedal-firmware-<v>.uf2            firmware for UF2 drag-and-drop
-  MacroPedal-hardware-<v>.zip            Holder and thread test piece 3MF/STL/STEP,
+  OpenPedal-firmware-<v>.uf2             firmware for UF2 drag-and-drop
+  OpenPedal-hardware-<v>.zip             Holder and thread test piece 3MF/STL/STEP,
                                          with the CERN-OHL-P licence
   SHA256SUMS.txt                         checksums of the above
 
@@ -51,7 +51,7 @@ $version = Get-ReleaseVersion -Root $root
 if ($Tag -and $Tag -ne "v$version") {
     throw "Tag '$Tag' does not match the source version v$version."
 }
-Write-Host "MacroPedal $version"
+Write-Host "OpenPedal $version"
 
 # --- Fresh output and staging folders ----------------------------------------
 if (Test-Path $OutDir) { Remove-Item -Recurse -Force $OutDir }
@@ -64,14 +64,14 @@ New-Item -ItemType Directory -Force $appStage | Out-Null
 # --- Configurator: the MSVC build, Qt, the MSVC runtime, licences -------------
 Assert-MsvcReleaseBuild -BuildDir $BuildDir
 # qt_standard_project_setup() puts executables at the top of the build tree.
-$exe = Join-Path $BuildDir 'MacroPedalConfigurator.exe'
+$exe = Join-Path $BuildDir 'OpenPedalConfigurator.exe'
 if (-not (Test-Path $exe)) { throw "No Configurator exe at $exe; run release\build-configurator.cmd." }
 Copy-Item $exe $appStage
 
 $windeployqt = Join-Path $QtDir 'bin\windeployqt.exe'
 & $windeployqt --release --qmldir (Join-Path $root 'configurator\src\app') `
     --no-compiler-runtime --no-translations --no-opengl-sw `
-    (Join-Path $appStage 'MacroPedalConfigurator.exe')
+    (Join-Path $appStage 'OpenPedalConfigurator.exe')
 if ($LASTEXITCODE -ne 0) { throw "windeployqt failed ($LASTEXITCODE)." }
 foreach ($required in 'Qt6Bluetooth.dll', 'Qt6SerialPort.dll', 'Qt6Quick.dll',
                       'platforms\qwindows.dll') {
@@ -95,15 +95,15 @@ Copy-Item (Join-Path $PSScriptRoot 'licenses\*.txt') $licences
 # --- Installer ---------------------------------------------------------------
 if (-not $Iscc) { $Iscc = Find-Iscc }
 & $Iscc /Q "/DAppVersion=$version" "/DSourceDir=$appStage" "/DOutputDir=$OutDir" `
-    (Join-Path $PSScriptRoot 'MacroPedal.iss')
+    (Join-Path $PSScriptRoot 'OpenPedal.iss')
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed ($LASTEXITCODE)." }
-$setup = Join-Path $OutDir "MacroPedal-Configurator-$version-setup.exe"
+$setup = Join-Path $OutDir "OpenPedal-Configurator-$version-setup.exe"
 if (-not (Test-Path $setup)) { throw "Inno Setup wrote no $setup." }
 
 # --- Firmware ----------------------------------------------------------------
 if ($Uf2) {
     Assert-Uf2 -Path $Uf2
-    Copy-Item $Uf2 (Join-Path $OutDir "MacroPedal-firmware-$version.uf2")
+    Copy-Item $Uf2 (Join-Path $OutDir "OpenPedal-firmware-$version.uf2")
 } elseif (-not $SkipFirmware) {
     throw 'No -Uf2 given. Pass the built firmware, or -SkipFirmware for a dry run.'
 } else {
@@ -111,13 +111,13 @@ if ($Uf2) {
 }
 
 # --- Hardware ----------------------------------------------------------------
-$hwStage = Join-Path $stage "MacroPedal-hardware-$version"
+$hwStage = Join-Path $stage "OpenPedal-hardware-$version"
 New-Item -ItemType Directory -Force $hwStage | Out-Null
 Get-HardwareFiles -OutDir $HardwareOut | ForEach-Object { Copy-Item $_ $hwStage }
 Copy-Item (Join-Path $root 'hardware\LICENSE') (Join-Path $hwStage 'LICENSE.txt')
 Copy-Item (Join-Path $root 'hardware\README.md') $hwStage
 Compress-Archive -Path (Join-Path $hwStage '*') `
-    -DestinationPath (Join-Path $OutDir "MacroPedal-hardware-$version.zip")
+    -DestinationPath (Join-Path $OutDir "OpenPedal-hardware-$version.zip")
 
 # --- Checksums ---------------------------------------------------------------
 Remove-Item -Recurse -Force $stage

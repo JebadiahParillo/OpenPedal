@@ -15,7 +15,7 @@ const int kMinChunkSize = 20;
 }  // namespace
 
 ChunkedPedalLink::ChunkedPedalLink(QObject* parent)
-    : PedalLink(parent), framer_(new macropedal::ChunkFramer(kMaxReplyLength)) {
+    : PedalLink(parent), framer_(new openpedal::ChunkFramer(kMaxReplyLength)) {
   connect(this, &PedalLink::stateChanged, this, &ChunkedPedalLink::onStateChanged);
 }
 
@@ -24,7 +24,7 @@ ChunkedPedalLink::~ChunkedPedalLink() = default;
 void ChunkedPedalLink::sendLine(const QByteArray& line) {
   if (state() != State::Open) return;
   const size_t chunkSize = static_cast<size_t>(std::max(kMinChunkSize, maxChunkSize()));
-  for (const std::string& chunk : macropedal::frameIntoChunks(line.toStdString(), chunkSize))
+  for (const std::string& chunk : openpedal::frameIntoChunks(line.toStdString(), chunkSize))
     outgoing_.enqueue(QByteArray::fromStdString(chunk));
   writeNext();
 }

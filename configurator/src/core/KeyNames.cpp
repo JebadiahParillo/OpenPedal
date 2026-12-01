@@ -2,7 +2,7 @@
 
 #include "Hid.h"
 
-using namespace macropedal;
+using namespace openpedal;
 
 namespace {
 

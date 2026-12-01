@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import MacroPedal
+import OpenPedal
 
 // The Action one Gesture of a Profile triggers. Every change is handed to the
 // Configurator core whole; it refuses what the Controller would reject (the

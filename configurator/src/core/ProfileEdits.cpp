@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-using namespace macropedal;
+using namespace openpedal;
 
 EditedProfiles EditedProfiles::asRead(const Config& config) {
   EditedProfiles edits;

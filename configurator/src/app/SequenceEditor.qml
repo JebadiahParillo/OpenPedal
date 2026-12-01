@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import MacroPedal
+import OpenPedal
 
 // A Sequence's steps: Shortcuts, typed text and Pauses, played in order.
 // Each change hands the whole new step list to stepsEdited.

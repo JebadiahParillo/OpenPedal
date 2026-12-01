@@ -20,7 +20,7 @@ class BleControllerLink : public ChunkedPedalLink, public VirtualController {
 
  public:
   explicit BleControllerLink(QObject* parent = nullptr)
-      : ChunkedPedalLink(parent), framer_(macropedal::Controller::kMaxCommandLength) {}
+      : ChunkedPedalLink(parent), framer_(openpedal::Controller::kMaxCommandLength) {}
 
   void open() override {
     setState(State::Opening);
@@ -57,10 +57,10 @@ class BleControllerLink : public ChunkedPedalLink, public VirtualController {
     for (char byte : chunk) {
       if (!framer_.push(static_cast<uint8_t>(byte), nowMs_)) continue;
       const std::string reply =
-          framer_.overflowed() ? std::string(macropedal::Controller::kCommandTooLongReply)
+          framer_.overflowed() ? std::string(openpedal::Controller::kCommandTooLongReply)
                                : controller.execute(framer_.message());
       for (const std::string& part :
-           macropedal::frameIntoChunks(reply, static_cast<size_t>(chunkSize)))
+           openpedal::frameIntoChunks(reply, static_cast<size_t>(chunkSize)))
         later([this, part] {
           if (dropAfterReplyChunks == 0) return dropLink();
           if (dropAfterReplyChunks > 0) --dropAfterReplyChunks;
@@ -85,7 +85,7 @@ class BleControllerLink : public ChunkedPedalLink, public VirtualController {
     setState(State::Closed);
   }
 
-  macropedal::ChunkFramer framer_;
+  openpedal::ChunkFramer framer_;
   int connection_ = 0;
   uint32_t nowMs_ = 0;  // the Controller's stall timer never runs out here
 };

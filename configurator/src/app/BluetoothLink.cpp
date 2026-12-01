@@ -11,7 +11,7 @@ namespace {
 const QBluetoothUuid kServiceUuid(QStringLiteral("979b09a5-916e-47ea-98fe-139533006b52"));
 const QBluetoothUuid kCommandUuid(QStringLiteral("5d64ef6b-eb4e-44a2-a818-e85625bfe0c3"));
 const QBluetoothUuid kReplyUuid(QStringLiteral("6ac8bfea-67a3-4911-a4b9-e248c6b6ee18"));
-const QString kPedalName = QStringLiteral("MacroPedal");
+const QString kPedalName = QStringLiteral("OpenPedal");
 
 // A paired Controller is listed at once; one that is only advertising needs a
 // little longer. The session's open timeout bounds the whole attempt.
@@ -106,7 +106,7 @@ void BluetoothLink::onDeviceDiscovered(const QBluetoothDeviceInfo& info) {
 
 void BluetoothLink::onDiscoveryFinished() {
   if (controller_ || state() != State::Opening) return;
-  fail(tr("No MacroPedal found. Check that it is paired in Windows' Bluetooth "
+  fail(tr("No OpenPedal found. Check that it is paired in Windows' Bluetooth "
           "settings, and press the Pedal to wake it."));
 }
 
@@ -127,7 +127,7 @@ void BluetoothLink::connectTo(const QBluetoothDeviceInfo& info) {
 
 void BluetoothLink::onServicesDiscovered() {
   if (!controller_->services().contains(kServiceUuid)) {
-    fail(tr("This MacroPedal has no Bluetooth configuration service; update "
+    fail(tr("This OpenPedal has no Bluetooth configuration service; update "
             "its firmware, or connect over USB."));
     return;
   }

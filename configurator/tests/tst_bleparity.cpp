@@ -14,7 +14,7 @@
 #include "FakeSessionTimer.h"
 #include "PedalSession.h"
 
-using namespace macropedal;
+using namespace openpedal;
 
 namespace {
 

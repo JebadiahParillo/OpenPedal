@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Copy the ai-workflow skills, and the Matt Pocock skills its tracks use,
+# into a repo's .claude/skills/ so every session in that repo has them,
+# including Claude project threads and cloud sessions.
+#
+#   vendor-skills [target-repo]        install or update (default: current dir)
+#   vendor-skills --source DIR [...]   copy ai-workflow skills from DIR/skills
+#                                      instead of the latest from GitHub
+#
+# Re-run the same command to update. It only replaces the folders it lists in
+# .claude/skills/VENDORED.md, so your own skills there are left alone.
+set -euo pipefail
+
+AIW_REPO=https://github.com/JebadiahParillo/ai-workflow
+MATT_REPO=https://github.com/mattpocock/skills
+# Matt Pocock's skills the tracks call, plus the ones those call.
+MATT_SKILLS="engineering/tdd engineering/to-spec engineering/to-tickets
+engineering/implement engineering/code-review engineering/grill-with-docs
+engineering/prototype engineering/diagnosing-bugs engineering/domain-modeling
+engineering/codebase-design engineering/setup-matt-pocock-skills
+productivity/grilling productivity/handoff"
+
+source_dir=""
+if [ "${1:-}" = "--source" ]; then source_dir=$2; shift 2; fi
+target=$(cd "${1:-.}" && pwd)
+dest="$target/.claude/skills"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+if [ -z "$source_dir" ]; then
+  git clone -q --depth 1 "$AIW_REPO" "$tmp/aiw"
+  source_dir="$tmp/aiw"
+fi
+git clone -q --depth 1 "$MATT_REPO" "$tmp/matt"
+
+mkdir -p "$dest"
+# Remove what the last run installed, so renamed or dropped skills go too.
+if [ -f "$dest/VENDORED.md" ]; then
+  sed -n 's/^- `\([a-z0-9-]*\)`.*/\1/p' "$dest/VENDORED.md" | while read -r name; do
+    rm -rf "${dest:?}/$name"
+  done
+fi
+
+aiw_names=""
+for dir in "$source_dir"/skills/*/; do
+  name=$(basename "$dir")
+  cp -R "$dir" "$dest/$name"
+  aiw_names="$aiw_names $name"
+done
+matt_names=""
+for path in $MATT_SKILLS; do
+  name=$(basename "$path")
+  cp -R "$tmp/matt/skills/$path" "$dest/$name"
+  matt_names="$matt_names $name"
+done
+cp "$tmp/matt/LICENSE" "$dest/LICENSE-mattpocock-skills"
+
+aiw_version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$source_dir/.claude-plugin/plugin.json")
+matt_commit=$(git -C "$tmp/matt" rev-parse --short HEAD)
+{
+  echo "# Vendored skills"
+  echo
+  echo "Copied by ai-workflow's \`vendor-skills\` on $(date -u +%Y-%m-%d). Don't edit these"
+  echo "folders; re-run the script to update them. Other skills here are yours."
+  echo
+  echo "From ai-workflow v$aiw_version ($AIW_REPO), MIT:"
+  for n in $aiw_names; do echo "- \`$n\`"; done
+  echo
+  echo "From Matt Pocock's skills, commit $matt_commit ($MATT_REPO), MIT, (c) Matt Pocock."
+  echo "Licence: LICENSE-mattpocock-skills."
+  for n in $matt_names; do echo "- \`$n\`"; done
+} > "$dest/VENDORED.md"
+
+echo "vendor-skills: $(echo $aiw_names | wc -w) ai-workflow + $(echo $matt_names | wc -w) Matt Pocock skills in $dest"

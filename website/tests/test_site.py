@@ -316,11 +316,11 @@ class RealSite(unittest.TestCase):
         self.assertEqual(self.result.returncode, 0, self.result.stdout + self.result.stderr)
 
     def test_readme_is_the_home_page_and_context_the_glossary(self):
-        self.assertIn("MacroPedal", self.html("index.html"))
+        self.assertIn("OpenPedal", self.html("index.html"))
         self.assertIn("Multi-press Window", self.html("glossary/index.html"))
 
     def test_download_page_points_to_github_releases_and_hosts_no_binaries(self):
-        self.assertIn("https://github.com/JebadiahParillo/MacroPedal/releases/latest",
+        self.assertIn("https://github.com/JebadiahParillo/OpenPedal/releases/latest",
                       self.html("download/index.html"))
         binaries = [p for p in self.site.rglob("*")
                     if p.suffix.lower() in {".uf2", ".exe", ".zip", ".3mf", ".stl", ".step"}]

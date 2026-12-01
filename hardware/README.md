@@ -1,6 +1,6 @@
 # Hardware
 
-FreeCAD models and scripts for MacroPedal's printed parts. Licensed under
+FreeCAD models and scripts for OpenPedal's printed parts. Licensed under
 CERN-OHL-P v2 ([LICENSE](LICENSE)).
 
 | Path                          | What it is                                                 |
@@ -65,7 +65,7 @@ freecadcmd hardware/make_thread_test_piece.py -- --clearance 0.4 --out hardware/
 `--clearance` is the diametral allowance in mm subtracted from every male
 thread (default 0.3).
 
-The generated files are not committed. The release build ([#19](https://github.com/JebadiahParillo/MacroPedal/issues/19)) runs the
+The generated files are not committed. The release build ([#19](https://github.com/JebadiahParillo/OpenPedal/issues/19)) runs the
 script and attaches the 3MF, STL and STEP files to the GitHub release.
 
 ### Print the test piece
@@ -100,7 +100,7 @@ rival (M20×1.5 and PG13.5 are very close in size).
    - **Nothing threads at all:** the knockout may be a plain hole. Measure
      its diameter and wall thickness.
 4. Comment the result on the Holder issue
-   ([#18](https://github.com/JebadiahParillo/MacroPedal/issues/18)), so the
+   ([#18](https://github.com/JebadiahParillo/OpenPedal/issues/18)), so the
    Holder's default thread can be set.
 
 ## Holder
@@ -218,7 +218,7 @@ These come from `pedal+model.FCStd`, the reference housing:
   no nut could turn there.
 
 If your knockout turns out to be a plain hole in a thin wall, this design
-doesn't hold: comment on [#18](https://github.com/JebadiahParillo/MacroPedal/issues/18).
+doesn't hold: comment on [#18](https://github.com/JebadiahParillo/OpenPedal/issues/18).
 
 ### Print the Holder
 
@@ -280,7 +280,7 @@ double-tap the reset button through its pinhole with a paperclip.
 The first box Holder was printed and almost fitted: the board didn't seat
 past the old triangular corner stops (its corners are rounded) and the lid
 didn't snap. Those are fixed, and the round style is new, so check these and
-comment on [#18](https://github.com/JebadiahParillo/MacroPedal/issues/18):
+comment on [#18](https://github.com/JebadiahParillo/OpenPedal/issues/18):
 
 - The shank runs into the knockout and holds the body upright without a nut.
 - The Controller seats against the end stops, with its USB-C receptacle

@@ -12,7 +12,7 @@
 #include "ProfileSwitcher.h"
 #include "ScriptedForegroundProgram.h"
 
-using namespace macropedal;
+using namespace openpedal;
 
 namespace {
 

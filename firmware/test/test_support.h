@@ -12,7 +12,7 @@
 
 namespace testsupport {
 
-using namespace macropedal;
+using namespace openpedal;
 
 // Records everything the Controller emits, in order.
 struct RecordingOutput : ControllerOutput {

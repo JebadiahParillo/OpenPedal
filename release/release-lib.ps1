@@ -32,13 +32,13 @@ function Get-HardwareFiles {
 # all carry one number.
 function Get-ReleaseVersion {
     param([Parameter(Mandatory)][string]$Root)
-    $versionH = Get-Content -Raw (Join-Path $Root 'firmware\MacroPedal\src\core\Version.h')
+    $versionH = Get-Content -Raw (Join-Path $Root 'firmware\OpenPedal\src\core\Version.h')
     $m = [regex]::Match($versionH, 'kFirmwareVersion\s*=\s*"([^"]+)"')
-    if (-not $m.Success) { throw 'No kFirmwareVersion in firmware\MacroPedal\src\core\Version.h.' }
+    if (-not $m.Success) { throw 'No kFirmwareVersion in firmware\OpenPedal\src\core\Version.h.' }
     $firmware = $m.Groups[1].Value
 
     $cmake = Get-Content -Raw (Join-Path $Root 'configurator\CMakeLists.txt')
-    $m = [regex]::Match($cmake, 'project\s*\(\s*MacroPedalConfigurator\s+VERSION\s+([0-9.]+)')
+    $m = [regex]::Match($cmake, 'project\s*\(\s*OpenPedalConfigurator\s+VERSION\s+([0-9.]+)')
     if (-not $m.Success) { throw 'No project VERSION in configurator\CMakeLists.txt.' }
     $configurator = $m.Groups[1].Value
 

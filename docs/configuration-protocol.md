@@ -56,7 +56,7 @@ at once.
 
 ## BLE transport
 
-The Controller is a BLE peripheral named `MacroPedal`. Besides HID, Device
+The Controller is a BLE peripheral named `OpenPedal`. Besides HID, Device
 Information and Battery, it has one configuration service. The service's UUID
 is in the scan response, so a client can find the Pedal by it.
 
@@ -123,13 +123,13 @@ Rules:
   second.
 
 The framing is implemented in
-`firmware/MacroPedal/src/core/ChunkFramer.{h,cpp}` (portable C++11), which
+`firmware/OpenPedal/src/core/ChunkFramer.{h,cpp}` (portable C++11), which
 the Configurator can compile in, as it does `Config.cpp`.
 
 ## The configuration document
 
 The document is binary and versioned. Its encoder, decoder and validator live
-in `firmware/MacroPedal/src/core/Config.{h,cpp}`, which the Configurator
+in `firmware/OpenPedal/src/core/Config.{h,cpp}`, which the Configurator
 compiles in as well, so both sides apply the same rules. The byte layout is
 described at the top of `Config.cpp`.
 
@@ -187,7 +187,7 @@ doesn't send mute. `RESET` brings the media controls back.
 ## Gesture timing
 
 How the Controller reads a Profile's Gestures (see
-`firmware/MacroPedal/src/core/GestureRecognizer.h`):
+`firmware/OpenPedal/src/core/GestureRecognizer.h`):
 
 - **Multi-press Window**: 300 ms after a release by default. A Profile's
   `multiPressWindowMs` overrides it; 0 means the default. A press must arrive

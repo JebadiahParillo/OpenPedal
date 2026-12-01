@@ -1,0 +1,25 @@
+# Runs scripts/check on every pull request and push to main: the firmware
+# Controller core host tests and the documentation site tests. The Windows-only
+# builds (UF2, Configurator, installer) and the FreeCAD hardware tests run in
+# release.yml.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - name: Install the docs site's tools
+        run: pip install -r website/requirements.txt
+      - name: scripts/check
+        run: scripts/check

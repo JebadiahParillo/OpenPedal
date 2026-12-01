@@ -1,17 +1,17 @@
 # The documentation site (ADR 0004). The Markdown in docs/ and the READMEs is
 # the only copy of the docs; website/hooks/ adapts it at build time.
 # Build: python -m mkdocs build --strict   Preview: python -m mkdocs serve
-site_name: MacroPedal
+site_name: OpenPedal
 site_description: A wireless foot pedal that sends per-game Shortcuts, Sequences, Holds and Media Keys as a Bluetooth keyboard.
-site_url: https://jebadiahparillo.github.io/MacroPedal/
-repo_url: https://github.com/JebadiahParillo/MacroPedal
-repo_name: JebadiahParillo/MacroPedal
+site_url: https://jebadiahparillo.github.io/OpenPedal/
+repo_url: https://github.com/JebadiahParillo/OpenPedal
+repo_name: JebadiahParillo/OpenPedal
 edit_uri: ""
 copyright: >
   Hardware designs and documentation are licensed under
-  <a href="https://github.com/JebadiahParillo/MacroPedal/blob/main/docs/LICENSE">CERN-OHL-P v2</a>;
+  <a href="https://github.com/JebadiahParillo/OpenPedal/blob/main/docs/LICENSE">CERN-OHL-P v2</a>;
   code under the
-  <a href="https://github.com/JebadiahParillo/MacroPedal/blob/main/LICENSE">MIT licence</a>.
+  <a href="https://github.com/JebadiahParillo/OpenPedal/blob/main/LICENSE">MIT licence</a>.
   Affiliate links don't change these licences.
 
 docs_dir: docs

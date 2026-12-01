@@ -1,1 +1,1 @@
-"""FreeCAD geometry for MacroPedal's printed parts (run inside freecadcmd)."""
+"""FreeCAD geometry for OpenPedal's printed parts (run inside freecadcmd)."""

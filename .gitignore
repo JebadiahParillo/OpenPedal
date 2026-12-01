@@ -11,3 +11,6 @@ dist/
 # Documentation site (mkdocs build) and its virtual environment
 site/
 .venv-docs/
+
+# Python bytecode
+__pycache__/

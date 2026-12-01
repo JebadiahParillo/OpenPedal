@@ -18,7 +18,7 @@ ApplicationWindow {
     width: 960
     height: 760
     visible: true
-    title: qsTr("MacroPedal Configurator")
+    title: qsTr("OpenPedal Configurator")
 
     header: ConnectionBar {
         session: window.session

@@ -8,7 +8,7 @@
 #include "KeyNames.h"
 #include "Version.h"
 
-using namespace macropedal;
+using namespace openpedal;
 
 namespace {
 
@@ -267,19 +267,19 @@ void PedalSession::fail(const QString& error) {
 
 void PedalSession::onVersion(const QByteArray& reply) {
   if (!reply.startsWith("OK VERSION ")) {
-    fail(tr("This doesn't answer like a MacroPedal Controller (%1).")
+    fail(tr("This doesn't answer like an OpenPedal Controller (%1).")
              .arg(errorMessage(reply)));
     return;
   }
   const QByteArray protocol = field(reply, "protocol");
   const QString firmware = QString::fromUtf8(field(reply, "firmware"));
-  if (protocol != QByteArray::number(macropedal::kProtocolVersion)) {
+  if (protocol != QByteArray::number(openpedal::kProtocolVersion)) {
     const QString warning =
         tr("The Controller (firmware %1) speaks protocol %2, but this "
            "Configurator speaks protocol %3. Update the one that is older.")
             .arg(firmware.isEmpty() ? tr("unknown") : firmware,
                  QString::fromUtf8(protocol))
-            .arg(macropedal::kProtocolVersion);
+            .arg(openpedal::kProtocolVersion);
     // Shown by the status as the warning, not repeated as an error.
     disconnectFromPedal();
     setProtocolWarning(warning);

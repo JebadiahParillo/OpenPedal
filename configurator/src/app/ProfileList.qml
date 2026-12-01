@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import MacroPedal
+import OpenPedal
 
 // The Profiles, in the Controller's order: add, duplicate, delete and
 // reorder them. The selected one is shown in the Profile editor.

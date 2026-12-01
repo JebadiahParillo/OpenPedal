@@ -9,7 +9,7 @@
 #include "FakeSessionTimer.h"
 #include "PedalSession.h"
 
-using namespace macropedal;
+using namespace openpedal;
 
 namespace {
 
@@ -354,12 +354,12 @@ class PedalSessionTest : public QObject {
     link.finishOpening();
     link.takeSent();
 
-    link.receive("# MacroPedal ready");
+    link.receive("# OpenPedal ready");
     link.receive("# HID not connected; report dropped");
     QVERIFY(link.sent.isEmpty());  // still waiting for the VERSION reply
     link.receive("OK VERSION protocol=1 firmware=0.2.0");
     QCOMPARE(link.takeSent(), QByteArray("GET CONFIG"));
-    link.receive("# MacroPedal ready");
+    link.receive("# OpenPedal ready");
     link.receive("OK CONFIG " + base64(twoProfiles()));
     QCOMPARE(link.takeSent(), QByteArray("STATUS"));
     link.receive("# Battery 3912 mV");

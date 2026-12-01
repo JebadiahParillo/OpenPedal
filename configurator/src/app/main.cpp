@@ -1,4 +1,4 @@
-// The MacroPedal Configurator: wires the Bluetooth and USB serial Pedal
+// The OpenPedal Configurator: wires the Bluetooth and USB serial Pedal
 // links, the Configurator core, the foreground watcher, the tray and the
 // Steam game library to the QML UI.
 //
@@ -38,7 +38,7 @@ namespace {
 constexpr int kStatusPollMs = 5 * 60 * 1000;
 
 QString instanceName() {
-  return QStringLiteral("MacroPedalConfigurator-") + qEnvironmentVariable("USERNAME");
+  return QStringLiteral("OpenPedalConfigurator-") + qEnvironmentVariable("USERNAME");
 }
 
 // Asks a Configurator that is already running to show its window. True if
@@ -56,9 +56,9 @@ bool showRunningInstance() {
 
 int main(int argc, char* argv[]) {
   QApplication app(argc, argv);
-  QApplication::setOrganizationName(QStringLiteral("MacroPedal"));
+  QApplication::setOrganizationName(QStringLiteral("OpenPedal"));
   QApplication::setApplicationName(QStringLiteral("Configurator"));
-  QApplication::setApplicationVersion(QStringLiteral(MACROPEDAL_VERSION));
+  QApplication::setApplicationVersion(QStringLiteral(OPENPEDAL_VERSION));
   QApplication::setQuitOnLastWindowClosed(false);  // the tray keeps it running
   // Fusion follows the system's light or dark palette consistently.
   QQuickStyle::setStyle(QStringLiteral("Fusion"));
@@ -141,7 +141,7 @@ int main(int argc, char* argv[]) {
   });
   QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
                    [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
-  engine.loadFromModule("MacroPedal", "Main");
+  engine.loadFromModule("OpenPedal", "Main");
   if (engine.rootObjects().isEmpty()) return 1;
   tray.setWindow(qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst()));
 

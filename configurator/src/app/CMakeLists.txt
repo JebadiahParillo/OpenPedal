@@ -1,4 +1,4 @@
-qt_add_executable(MacroPedalConfigurator
+qt_add_executable(OpenPedalConfigurator
     main.cpp
     QmlTypes.h
     UsbSerialLink.h
@@ -18,8 +18,8 @@ qt_add_executable(MacroPedalConfigurator
     TrayIcon.cpp
 )
 
-qt_add_qml_module(MacroPedalConfigurator
-    URI MacroPedal
+qt_add_qml_module(OpenPedalConfigurator
+    URI OpenPedal
     QML_FILES
         Main.qml
         ConnectionBar.qml
@@ -35,7 +35,7 @@ qt_add_qml_module(MacroPedalConfigurator
         SaveBar.qml
 )
 
-target_link_libraries(MacroPedalConfigurator PRIVATE
+target_link_libraries(OpenPedalConfigurator PRIVATE
     configurator_core
     Qt6::Gui
     Qt6::Qml
@@ -51,9 +51,9 @@ target_link_libraries(MacroPedalConfigurator PRIVATE
 # The release version (the project's VERSION, which must match the firmware's
 # kFirmwareVersion; release/build-release.ps1 checks) as the app version and as
 # the exe's Windows version resource.
-target_compile_definitions(MacroPedalConfigurator PRIVATE
-    MACROPEDAL_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(OpenPedalConfigurator PRIVATE
+    OPENPEDAL_VERSION="${PROJECT_VERSION}")
 if(WIN32)
     configure_file(version.rc.in ${CMAKE_CURRENT_BINARY_DIR}/version.rc @ONLY)
-    target_sources(MacroPedalConfigurator PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/version.rc)
+    target_sources(OpenPedalConfigurator PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/version.rc)
 endif()
