@@ -37,7 +37,8 @@ jobs:
       - name: Convert to UF2
         run: |
           # The core ships Microsoft's uf2conv.py; 0xADA52840 is the nRF52840 family.
-          $core = (arduino-cli config get directories.data) + "/packages/Seeeduino/hardware/nrf52/$env:SEEED_NRF52_VERSION"
+          # The CLI pads its output with spaces, so trim it before building the path.
+          $core = "$(arduino-cli config get directories.data)".Trim() + "/packages/Seeeduino/hardware/nrf52/$env:SEEED_NRF52_VERSION"
           python "$core/tools/uf2conv/uf2conv.py" -f 0xADA52840 -c -o build/OpenPedal.uf2 build/OpenPedal.ino.hex
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           . ./release/release-lib.ps1
