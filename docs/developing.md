@@ -4,6 +4,12 @@ How to build and test each part of OpenPedal, and how to cut a release. All
 commands run from the repository root. The shell blocks are Git Bash unless
 they are marked `bat` (a Windows command prompt).
 
+`scripts/check` runs everything that runs on Linux in one go: the firmware
+host tests and the documentation site tests, plus the hardware smoke tests
+and release script tests when `freecadcmd` and `pwsh` are installed.
+`scripts/check --quick` runs only the firmware host tests. The Check workflow
+runs it on every pull request.
+
 ## Firmware
 
 The firmware is `firmware/OpenPedal/`. The **Controller core**

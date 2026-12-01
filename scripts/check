@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# One command for everything that must pass. Quiet on success, loud on failure.
+# Usage: scripts/check          full suite (what CI runs on Linux)
+#        scripts/check --quick  fast subset (the Stop hook runs this)
+#
+# The Configurator (Qt, MSVC), the installer and the UF2 build need Windows and
+# run in .github/workflows/release.yml. The hardware smoke tests need FreeCAD:
+# the full check runs them when freecadcmd is on PATH and says so when it isn't.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+FIRMWARE_TESTS="cmake -S firmware/test -B build/host-tests -DCMAKE_BUILD_TYPE=Release >/dev/null \
+  && cmake --build build/host-tests -j 4 \
+  && ctest --test-dir build/host-tests --output-on-failure"
+
+QUICK=(
+  "$FIRMWARE_TESTS"
+)
+FULL=(
+  "${QUICK[@]}"
+  "python3 -m unittest discover -s website/tests"
+  "if command -v freecadcmd >/dev/null; then freecadcmd hardware/tests/smoke_test_holder.py && freecadcmd hardware/tests/smoke_test_thread_test_piece.py; else echo 'skipped hardware smoke tests: no freecadcmd' >&2; fi"
+  "if command -v pwsh >/dev/null; then pwsh -NoProfile -File release/tests/test-release-lib.ps1; else echo 'skipped release script tests: no pwsh' >&2; fi"
+)
+
+steps=("${FULL[@]}")
+[[ "${1:-}" == "--quick" ]] && steps=("${QUICK[@]}")
+
+if [[ ${#steps[@]} -eq 0 ]]; then
+  echo "scripts/check: no steps configured" >&2
+  exit 1
+fi
+
+# A user-only escape hatch for stopping on red on purpose: launch the session
+# with CLAUDE_ALLOW_RED=1. Failures still print; the Stop hook won't block.
+allow_red=0
+[[ "${1:-}" == "--quick" && "${CLAUDE_ALLOW_RED:-0}" == "1" ]] && allow_red=1
+
+failed=0
+for cmd in "${steps[@]}"; do
+  out=$(bash -c "$cmd" 2>&1)
+  if [[ $? -ne 0 ]]; then
+    echo "FAIL: $cmd"
+    echo "$out" | tail -n 40
+    failed=1
+  elif [[ "$out" == *"skipped "* ]]; then
+    echo "$out" | grep "skipped "
+  fi
+done
+
+[[ $failed -eq 0 ]] && echo "check: ok (${#steps[@]} steps)"
+[[ $allow_red -eq 1 ]] && exit 0
+exit $failed
