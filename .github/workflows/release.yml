@@ -4,12 +4,20 @@
 #   assets without releasing: they are attached to the run as artifacts.
 # - Push a tag vX.Y.Z (matching kFirmwareVersion and the Configurator's CMake
 #   VERSION) to also create a DRAFT release; publish it from the Releases page.
+# - A pull request that changes this workflow or release/ runs it too, without
+#   drafting a release.
 name: Release
 
 on:
   workflow_dispatch:
   push:
     tags: ['v*.*.*']
+  # A change to the release build itself is proven on its PR, before tagging.
+  # The draft-release job only runs for a tag.
+  pull_request:
+    paths:
+      - '.github/workflows/release.yml'
+      - 'release/**'
 
 permissions:
   contents: read
@@ -97,6 +105,9 @@ jobs:
           arch: win64_msvc2022_64
           modules: qtserialport qtconnectivity
           cache: true
+          # Use Qt's own server: the v1.0.0 run picked a mirror without the
+          # Qt 6.12.0 repository metadata ("Failed to locate XML data").
+          extra: --base https://download.qt.io/
       - uses: ilammy/msvc-dev-cmd@v1
         with: { arch: x64 }
       - name: Install Ninja and Inno Setup
