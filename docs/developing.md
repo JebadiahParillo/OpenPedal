@@ -89,7 +89,9 @@ Then set up the shell, build and run the tests as in
 
 Install Qt 6.12 `msvc2022_64` with Qt Serial Port and Qt Bluetooth (the
 `qtconnectivity` module), and
-Visual Studio or Build Tools with the C++ x64 tools. Then:
+Visual Studio or Build Tools with the C++ x64 tools. (The release workflow
+builds with Qt 6.10.3 for now: the tool it installs Qt with can't yet read the
+6.11+ download layout. Any Qt from 6.8 works.) Then:
 
 ```bat
 release\build-configurator.cmd

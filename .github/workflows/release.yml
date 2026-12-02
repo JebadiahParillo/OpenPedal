@@ -23,7 +23,11 @@ permissions:
   contents: read
 
 env:
-  QT_VERSION: '6.12.0'
+  # Qt 6.11 and 6.12 moved to one repository folder per compiler, which
+  # aqtinstall 3.3.0 (install-qt-action) can't read yet: it fails with "Failed
+  # to locate XML data". 6.10.3 still uses the old layout. Move back to 6.12
+  # once aqtinstall supports the new one.
+  QT_VERSION: '6.10.3'
   SEEED_NRF52_VERSION: '1.1.13'
   SEEED_INDEX_URL: https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json
   FREECAD_VERSION: '1.1.1'
@@ -105,9 +109,6 @@ jobs:
           arch: win64_msvc2022_64
           modules: qtserialport qtconnectivity
           cache: true
-          # Use Qt's own server: the v1.0.0 run picked a mirror without the
-          # Qt 6.12.0 repository metadata ("Failed to locate XML data").
-          extra: --base https://download.qt.io/
       - uses: ilammy/msvc-dev-cmd@v1
         with: { arch: x64 }
       - name: Install Ninja and Inno Setup
