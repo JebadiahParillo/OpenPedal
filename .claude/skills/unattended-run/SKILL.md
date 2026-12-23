@@ -19,7 +19,9 @@ don't start.
    docs? If so it gets no push rights and no secrets; its output is a report
    or a draft PR only.
 5. **Stop:** `--max-turns` and `--max-budget-usd` for `claude -p`; a plan
-   spend limit for routines; a time box for `/loop`.
+   spend limit for routines; a time box for `/loop`. And a **usage cap**:
+   the share of the weekly limit (`/usage`) it may spend before it stops,
+   and what it checks before starting each unit of work.
 6. **Result and sign-off:** where it lands (PR, report file, issue comment)
    and who approves it. Nothing public or irreversible runs without that
    approval.

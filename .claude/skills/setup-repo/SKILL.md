@@ -2,6 +2,8 @@
 name: setup-repo
 description: One-time setup of a repo for this workflow. Writes a short CLAUDE.md, scripts/check, safety rules, a Stop hook, a reviewer agent and the tracker config, then proves they work.
 disable-model-invocation: true
+model: sonnet
+effort: medium
 ---
 
 # Setup repo

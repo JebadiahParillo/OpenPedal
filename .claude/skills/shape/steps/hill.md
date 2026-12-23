@@ -1,6 +1,7 @@
 # Hill chart
 
-Progress is how solved each scope is, not how many tasks are left.
+Progress is how solved each scope is, not how many tasks are left. Update
+it when a scope merges or a session ends uphill, not on a calendar.
 
 1. Read the scopes from `docs/bets/<bet>/scopes.json` (create it from the
    tracker's scope list if missing).
@@ -14,6 +15,7 @@ Progress is how solved each scope is, not how many tasks are left.
    `python3 ${CLAUDE_SKILL_DIR}/scripts/hill_chart.py scopes.json hill.svg --previous scopes-<last>.json`
 5. Act on warnings: STUCK means spike it or ask what's unknown; BACKSLID
    means split or re-shape; MIXED means split so parts move independently.
-6. If uphill scopes remain past the middle of the appetite, raise scope
-   hammering or the circuit breaker now.
+6. Once half the budgeted scopes are merged, any scope still uphill means
+   scope hammering or the circuit breaker now. A scope uphill after two
+   sessions is STUCK whatever the chart says.
 7. Post the SVG and one line per moved scope with `/tracker-sync`.

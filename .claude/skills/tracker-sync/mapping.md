@@ -3,7 +3,7 @@
 | Artifact | GitHub Issues | YouTrack | Basecamp |
 | -------- | ------------- | -------- | -------- |
 | Pitch (shaped work) | Issue labelled `pitch` | Knowledge-base article (`create_article`), linked from a `Pitch` issue or tag | Message on the message board, or a Doc |
-| Bet for a cycle | Milestone named for the cycle | Tag `bet-<cycle>` on the pitch issue, or an agile board sprint if the team uses one | A project (or to-do list group) for the bet |
+| A bet | Milestone named for the bet | Tag `bet-<slug>` on the pitch issue, or an agile board sprint if the team uses one | A project (or to-do list group) for the bet |
 | Scope | Sub-issue of the bet | Issue linked "subtask of" the bet (`link_issues`) | A to-do list per scope |
 | Task inside a scope | Checklist line | Subtask, or a checklist in the description | A to-do in the scope's list |
 | Bug report | Issue labelled `bug` | Issue of type Bug | A card in the Card Table (or the team's bug list) |

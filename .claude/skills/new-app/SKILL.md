@@ -16,7 +16,8 @@ the page for the mode asked for.
 - `/new-app mvp`: read `${CLAUDE_SKILL_DIR}/steps/mvp.md`.
 
 Not sure which phase? Look for the files: no `docs/brief.md` means idea;
-no pitch in `docs/pitches/` means `/shape`; no `docs/architecture.md` means
+no pitch in `docs/pitches/` (and no "Shaping skipped" in the brief) means
+`/shape`; no `docs/architecture.md` means
 architecture; no `scripts/check` means repo; otherwise mvp.
 
 ## The brief (idea phase)
@@ -33,10 +34,18 @@ page.
    makes N trades without a manual fix).
 4. **Constraints.** Budget, platforms, data it touches, accounts and keys it
    needs, legal or terms-of-service limits, money at risk.
-5. **Appetite for the MVP.** How long the first usable version is worth:
-   2, 4 or 6 weeks. Default to the smallest.
+5. **Budget for the MVP.** How many scopes the first usable version is
+   worth (up to 3 for a small MVP, up to 8 for a big one; default to the
+   smaller), the done check the circuit breaker uses (for example "built and
+   tested on my phone"), and any real-world lead time with its date (a
+   device, parts, an account approval). Not weeks: with Claude building,
+   calendar time is mostly waiting.
 6. **Non-goals.** What the first version won't do.
 7. Run `/grilling` on the brief until the user is happy, then commit it and
    post it with `/tracker-sync` if a tracker is set up.
 
-Next: `/shape` the MVP in a fresh thread, starting from `docs/brief.md`.
+Next: check `/shape`'s "Shape only if" rule against the brief. If any
+rule applies, `/shape` the MVP in a fresh thread from `docs/brief.md`.
+If none does, write "Shaping skipped: <reason>" in the brief and go to
+`/new-app architecture`; if the track's fast path fits, say so and run
+phases 3 to 5 in this thread.

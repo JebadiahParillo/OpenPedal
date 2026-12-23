@@ -2,6 +2,8 @@
 name: ship
 description: Gate before pushing, opening a PR or releasing. Checks the branch, the full check, secrets, weakened tests, docs and flow charts that no longer match, CI and manual public steps.
 disable-model-invocation: true
+model: haiku
+effort: low
 ---
 
 # Ship

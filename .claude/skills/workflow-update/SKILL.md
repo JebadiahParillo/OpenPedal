@@ -2,6 +2,8 @@
 name: workflow-update
 description: Research what's new in Claude and AI-assisted engineering, propose dated, sourced changes to the ai-workflow repo, and open a PR. Meant to run monthly as a scheduled task.
 disable-model-invocation: true
+model: sonnet
+effort: medium
 ---
 
 # Workflow update
@@ -41,6 +43,8 @@ anything you can't confirm, and list it under "Unconfirmed" instead.
   `skills/bug-hunt/` with the current model configuration docs.
 - Check every link in `docs/learning.md`; update the "Checked" month or
   replace dead entries.
+- Re-check `docs/working-fast.md`'s commands and flags against the docs it
+  cites, and update its checked date.
 - If skill-creator is installed, re-run trigger and output evals for any skill
   you change.
 
