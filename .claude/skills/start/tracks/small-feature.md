@@ -1,9 +1,12 @@
 # Small feature
 
-About the size of a bug fix: one area of the code, done in a day or less,
-existing behaviour unchanged. One session, one branch, one PR.
+About the size of a bug fix: one area of the code, existing behaviour
+unchanged. One session, one branch, one PR. No shaping.
 
-**Model:** Sonnet at medium effort (Opus if the code is unfamiliar).
+**Model:** `opusplan` at medium effort: Opus while you plan (`Shift+Tab` to
+plan mode), Sonnet once it builds. Sonnet alone if the change is obvious.
+**Local:** a scope labelled `local-ok` can be built by a local model with
+`/run-scope` (see [Local model](https://jebadiahparillo.github.io/ai-workflow/docs/local-model/)).
 **Tokens:** one session, no subagents, no Shape Up paperwork.
 
 1. **Write it down (5 lines).** In the tracker item or the PR description:
@@ -25,7 +28,9 @@ existing behaviour unchanged. One session, one branch, one PR.
    docs step says how). Nothing to change? Say so in the PR.
 8. **Ship** with `/ship` (it checks the docs again).
 9. If anything went wrong twice, `/harden` it. No retro needed.
+10. **AI brain (optional).** If one tracks this project, offer a
+    `checkpoint` once the PR is open or merged.
 
 **Escalate** to [big-feature.md](big-feature.md) if, at step 4, the change
 touches more than one area, changes how something existing works, or is
-still uphill after a day.
+still uphill after two sessions.

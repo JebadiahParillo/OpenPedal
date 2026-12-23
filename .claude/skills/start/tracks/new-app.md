@@ -1,17 +1,18 @@
 # New application
 
 A whole new app, tool or service from an idea, with no repo yet (or an
-empty one). Six phases. Each ends in a file, so the next phase starts in a
-**fresh session or a new project thread** from that file, not from chat.
+empty one). Six phases. Each ends in a file, so the next phase can start in
+a **fresh session or a new project thread** from that file, not from chat.
+Small MVPs may run phases back to back; see "Fast path" below.
 
 | Phase | Do | Model · effort | Ends with |
 | ----- | -- | -------------- | --------- |
 | 0 Bootstrap | Empty repo, skills committed (see below) | Sonnet · low | Repo with `.claude/skills/` |
 | 1 Idea | `/new-app` (with `/grilling` to stress it) | Opus · high | `docs/brief.md` |
-| 2 Shape | `/shape` on the MVP, then `/shape bet` | Opus · high | Pitch with appetite and circuit breaker |
+| 2 Shape (if needed) | `/shape` on the MVP by its "Shape only if" rule; otherwise the brief's budget and breaker are the bet | Opus · high | Pitch with a `## Bet` section, or "Shaping skipped" in the brief |
 | 3 Architecture | `/new-app architecture`, `/verify-reality` | Opus · high | `docs/architecture.md` with a Mermaid chart of the parts, first ADRs, GLOSSARY.md |
 | 4 Repo setup | `/new-app repo`, then `/setup-repo` | Sonnet · medium | Walking skeleton deployed, `scripts/check` and CI green, README and `docs/` with flow charts |
-| 5 MVP in scopes | `/new-app mvp`: `/to-spec`, `/to-tickets`, per scope `/implement` or `/tdd`, docs per scope | Opus plans, Sonnet builds | Every MVP scope merged with evidence and its docs |
+| 5 MVP in scopes | `/new-app mvp`: `/to-spec`, `/to-tickets`, then `/run-scope` per scope, docs per scope | Opus plans, Sonnet or the local model builds | Every MVP scope merged with evidence and its docs |
 | 6 Ship | `/workflow-audit`, `/ship`, first users, `/harden retro` | Haiku · low, Sonnet for the retro | Audit clean, docs complete, live for real users; next work uses the other tracks |
 
 ## Bootstrap (phase 0)
@@ -28,11 +29,28 @@ Skills load from the repo, so the repo comes first, even if it's empty.
 
 Full `/setup-repo` waits for phase 4, when there is code to check.
 
+## Fast path
+
+Use it when the brief's MVP is **software only, one job, up to 3 scopes,
+and has no open rabbit holes**. Then:
+
+- Skip phase 2: the brief's budget and circuit breaker are the bet.
+- Run phases 3 to 5 in **one** thread or session, back to back. Each phase
+  still writes its file (`docs/architecture.md`, the skeleton PR, one PR
+  per scope), so `/workflow-audit` can check them; only the thread changes
+  are dropped.
+- Start a fresh thread anyway if the context gets long or a scope is
+  stuck.
+
 `/new-app` and `/shape` are user-run: when a phase needs one, ask the user
 to type it in a fresh thread or session rather than running its steps here.
 
 ## Rules that matter
 
+- **Budget in scopes, not weeks.** The brief sets how many scopes the MVP
+  is worth and the done check (for example "runs on my phone"). Real-world
+  lead times (a device, parts, an account approval) are listed as
+  dependencies with dates.
 - **Smallest useful app first.** The MVP is the one job from the brief,
   for one kind of user, done end to end. Everything else is a no-go until
   it ships.
@@ -53,6 +71,9 @@ to type it in a fresh thread or session rather than running its steps here.
   remembers a skipped step. `/workflow-audit` lists each phase's evidence
   as done, missing or not yet due; run it when a phase starts and before
   ship.
+- **AI brain (optional).** If you keep one, start tracking the app once
+  the brief is merged, and offer a `checkpoint` as each phase's thread
+  ends ([Using an AI brain](https://jebadiahparillo.github.io/ai-workflow/docs/ai-brain/)).
 - **After ship,** this track is done. New work is a small feature, a big
   feature or a bug.
 

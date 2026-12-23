@@ -8,7 +8,8 @@
 #                                      instead of the latest from GitHub
 #
 # Re-run the same command to update. It only replaces the folders it lists in
-# .claude/skills/VENDORED.md, so your own skills there are left alone.
+# .claude/skills/VENDORED.md, so your own skills there are left alone. It
+# also writes .claude/rules/ai-workflow.md, the workflow's always-on rules.
 set -euo pipefail
 
 AIW_REPO=https://github.com/JebadiahParillo/ai-workflow
@@ -54,6 +55,9 @@ for path in $MATT_SKILLS; do
   matt_names="$matt_names $name"
 done
 cp "$tmp/matt/LICENSE" "$dest/LICENSE-mattpocock-skills"
+# Always-loaded workflow rules (no time estimates, usage, model by step).
+mkdir -p "$target/.claude/rules"
+cp "$source_dir/skills/setup-repo/templates/rules/ai-workflow.md" "$target/.claude/rules/ai-workflow.md"
 
 aiw_version=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$source_dir/.claude-plugin/plugin.json")
 matt_commit=$(git -C "$tmp/matt" rev-parse --short HEAD)

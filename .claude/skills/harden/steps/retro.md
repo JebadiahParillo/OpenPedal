@@ -8,8 +8,10 @@ against it, and `/usage` for the period. Don't read the code.
    - What slipped, and its cause.
    - Which step should have caught it.
    - What worked and is worth keeping.
-   - Rough time per step against the appetite, and what cost the most tokens.
-   - Did it ship inside its appetite? If the circuit breaker fired, why.
+   - Sessions per scope against the budget, and what cost the most tokens.
+   - Did it ship inside its budget? If the circuit breaker fired, why.
+   - Where did work wait on a person (an answer, a merge, a manual step)?
+     Could a rule, a pre-approval or a script remove that wait next time?
    - Any unattended run: was its output usable?
    - Anything done by hand you'd now delegate, or the reverse.
 2. For each slip, go back to the Harden steps.

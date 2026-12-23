@@ -10,14 +10,14 @@ or architecture names instead, and say so in the evidence.
 ## 1 Idea
 - `docs/brief.md` exists with no template placeholders (`<...>`) left.
 - It names one kind of user, one job, a measurable success sign, the MVP
-  appetite and non-goals.
+  budget and circuit breaker, and non-goals.
 - A tracker item links to it, if `.claude/tracker.md` exists.
 
-## 2 Shape and bet
-- A pitch in `docs/pitches/` with appetite, solution (breadboard or sketch),
-  rabbit holes and no-gos.
-- The bet is recorded (tracker comment or the pitch): cycle dates and a
-  circuit breaker.
+## 2 Shape and bet (optional)
+- A pitch in `docs/pitches/` with budget, solution (breadboard or sketch),
+  rabbit holes and no-gos, and a `## Bet` section (budget, sequence,
+  circuit breaker). Or "Shaping skipped: <reason>" in the brief, whose
+  budget and breaker then count as the bet: report "skipped (reason)".
 
 ## 3 Architecture
 - `docs/architecture.md` with a Mermaid chart of the parts, a stack table
@@ -46,9 +46,10 @@ or architecture names instead, and say so in the evidence.
 - One tracker item per scope; each closed one links a merged PR.
 - Each scope PR shows `scripts/check` output and a review, and says what it
   changed in the docs or "no change needed".
-- Weekly hill updates if the cycle is over a week (`docs/bets/*/scopes*.json`
-  or tracker comments).
-- Open scopes past the circuit-breaker date: report them as missing.
+- Hill updates after scopes merge, if the budget is over 3 scopes
+  (`docs/bets/*/scopes*.json` or tracker comments).
+- More scopes than the budget, or a tripped breaker with no record: report
+  as missing.
 
 ## 6 Ship
 - README and `docs/` describe what shipped: every flow a user can take has

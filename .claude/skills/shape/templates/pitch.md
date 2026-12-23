@@ -1,6 +1,6 @@
 # Pitch: <name>
 
-- Appetite: <small batch: N days | big batch: one cycle>
+- Budget: <small batch: up to 3 scopes | big batch: up to 8>; 2 sessions per scope<; usage cap if any>
 - Shaped by: <name>, <date>
 - Tracker: <link>
 
@@ -26,3 +26,11 @@ kept beside them.>
 
 - <The check that proves it shipped: the test, build or on-board result, and
   that it is released to users, not just merged>
+
+## Bet
+
+- Decision: <bet by <name>, <date> | not bet>
+- Budget: <scopes>, sequence: <scope order, riskiest first>
+- Circuit breaker: done means <check>; trips if <scope count passes the budget, a scope is stuck, usage cap spent>
+- Spikes: <none | what and why>
+- Lead times: <none | part, fab or device and its date>

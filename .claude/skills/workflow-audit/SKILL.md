@@ -2,6 +2,8 @@
 name: workflow-audit
 description: Check a repo against its ai-workflow track. Lists each phase's end file or evidence as done, missing or not yet due. Read-only.
 disable-model-invocation: true
+model: haiku
+effort: low
 ---
 
 # Workflow audit
