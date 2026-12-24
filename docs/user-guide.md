@@ -158,6 +158,11 @@ in the **Settings** tab and save.
 
 ## Battery and Sleep
 
+> **Not yet checked on hardware in 1.0.** Running on battery, Sleep and wake,
+> and the battery level have host tests but haven't been checked on a real
+> Pedal with a battery fitted. That check is planned for 1.1. Without a
+> battery, the reported level means nothing.
+
 - The Controller charges from its USB-C port. While USB power is present it
   never Sleeps ([ADR 0002](adr/0002-no-sleep-on-usb-power.md)).
 - On battery, it Sleeps after the Idle Timeout without a press. Press the

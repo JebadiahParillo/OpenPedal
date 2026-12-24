@@ -26,6 +26,16 @@ automatic Profile switching running in the tray.
 If you are updating from older firmware, remove OpenPedal from Windows'
 Bluetooth devices and pair it again: Windows caches the old HID descriptor.
 
+## Known limitations
+
+- **Battery and Sleep aren't checked on hardware yet.** Running on battery,
+  Sleep and wake, and the battery level reading have host tests, but no
+  Pedal with a battery has been through the
+  [hardware checklist](https://github.com/JebadiahParillo/OpenPedal/blob/main/docs/hardware-checklist.md)
+  yet. Tap, Shortcuts, re-pairing and the Configurator over Bluetooth have.
+  The battery check is planned for 1.1.
+- The release is built with Qt 6.10.3.
+
 ## Licences
 
 Firmware and Configurator: MIT. The installer also ships Qt (LGPL-3.0) and the
