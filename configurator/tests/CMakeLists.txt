@@ -25,6 +25,13 @@ target_link_libraries(tst_controllerparity PRIVATE controller_core)
 # The Profile and Action editor, against the real Controller core.
 configurator_test(tst_profileeditor ControllerLink.h VirtualController.h)
 target_link_libraries(tst_profileeditor PRIVATE controller_core)
+# The app's Action editor QML, on a session with the real Controller core. It
+# draws nowhere, so it needs no screen.
+configurator_test(tst_actioneditor ControllerLink.h VirtualController.h)
+target_link_libraries(tst_actioneditor PRIVATE controller_core Qt6::Quick Qt6::QuickControls2)
+target_compile_definitions(tst_actioneditor PRIVATE
+    QML_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../src/app")
+set_tests_properties(tst_actioneditor PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 # The global settings and Forget pairing, against the real Controller core.
 configurator_test(tst_settings ControllerLink.h VirtualController.h FakePedalLink.h
     FakeSessionTimer.h)

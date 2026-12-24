@@ -101,6 +101,9 @@ The suites:
   duplicated, deleted and reordered, and each edit the Configurator refuses
   (limits, Competitive rules, the Hold-only rule) is one the Controller
   rejects with the same reason.
+- `tst_actioneditor` loads the app's `ActionEditor.qml` on a session with the
+  real Controller core, and checks that a Sequence's steps show their keys
+  and keep them when a modifier changes.
 - `tst_profileswitcher` tests automatic switching against a scripted
   Foreground program and the fake Pedal link: Game Match resolution
   (letter case, first match, the Default Profile fallback), the debounce,
