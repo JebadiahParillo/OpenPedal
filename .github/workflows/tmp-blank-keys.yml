@@ -1,0 +1,24 @@
+# Temporary: does the Sequence editor show blank keys on Windows? Not for merging.
+name: Temporary blank keys check
+on:
+  push:
+    branches: [claude/project-thread-7rddwi]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: pip install PySide6-Essentials==6.10.3
+      - name: As released
+        run: python tmp-check/blank_keys.py configurator/src/app as-released.png
+      - name: With the suggested fix
+        run: |
+          Copy-Item tmp-check/ShortcutPicker.qml configurator/src/app/ShortcutPicker.qml
+          python tmp-check/blank_keys.py configurator/src/app with-fix.png
+      - uses: actions/upload-artifact@v4
+        with: { name: shots, path: '*.png' }
