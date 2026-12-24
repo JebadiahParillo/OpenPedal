@@ -18,6 +18,10 @@ qt_add_executable(OpenPedalConfigurator
     TrayIcon.cpp
 )
 
+# A windowed app: as a console one, Windows opens a command prompt with it, and
+# closing that prompt ends the app.
+set_target_properties(OpenPedalConfigurator PROPERTIES WIN32_EXECUTABLE TRUE)
+
 qt_add_qml_module(OpenPedalConfigurator
     URI OpenPedal
     QML_FILES
