@@ -6,7 +6,8 @@ Smoke-tests the Configurator installer: silent install, launch, uninstall.
   1. Installs the setup .exe silently (per user, into a temporary folder, with
      Start with Windows ticked).
   2. Checks the files (exe, Qt Bluetooth, the MSVC runtime, licences), the
-     exe's version, the Start menu shortcut and the Start with Windows entry.
+     exe's version and that it is a windowed app, the Start menu shortcut and
+     the Start with Windows entry.
   3. Starts the installed Configurator with --tray and checks it is still
      running after a few seconds: a missing DLL, plugin or QML module kills it.
   4. Uninstalls silently, with the Configurator still running, and checks the
@@ -71,6 +72,12 @@ function Start-Configurator([string]$Exe) {
         [OpenPedalTest.ErrorMode]::SetErrorMode($previous) | Out-Null
     }
 }
+# The Subsystem field of an exe's PE header: 2 is a windowed (GUI) app, 3 a
+# console app, which Windows opens a command prompt for.
+function Get-PeSubsystem([string]$Exe) {
+    $bytes = [IO.File]::ReadAllBytes($Exe)
+    [BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes, 0x3C) + 0x5C)
+}
 $failures = New-Object System.Collections.Generic.List[string]
 function Check([bool]$Ok, [string]$What) {
     if ($Ok) { Write-Host "PASS  $What" } else { Write-Host "FAIL  $What"; $failures.Add($What) }
@@ -111,6 +118,8 @@ try {
     }
     if (Test-Path $exe) {
         Check ((Get-Item $exe).VersionInfo.ProductVersion -eq $version) "exe reports version $version"
+        $subsystem = Get-PeSubsystem $exe
+        Check ($subsystem -eq 2) "exe is a windowed app, so no command prompt opens with it (subsystem $subsystem, expected 2)"
     }
     Check (Test-Path $shortcut) 'creates the Start menu shortcut'
     Check ((Get-RunValue) -eq "`"$exe`" --tray") 'Start with Windows runs the installed exe with --tray'

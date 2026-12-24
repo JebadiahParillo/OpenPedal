@@ -10,6 +10,6 @@ namespace openpedal {
 const uint8_t kProtocolVersion = 1;
 
 // Firmware release version (semantic versioning).
-const char* const kFirmwareVersion = "1.0.0";
+const char* const kFirmwareVersion = "1.0.1";
 
 }  // namespace openpedal
