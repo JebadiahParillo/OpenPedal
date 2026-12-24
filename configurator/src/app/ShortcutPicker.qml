@@ -54,7 +54,9 @@ RowLayout {
         model: picker.keyChoices
         textRole: "name"
         valueRole: "usage"
-        currentIndex: picker.shortcut.key > 0 ? indexOfValue(picker.shortcut.key) : -1
+        // Looked up in keyChoices: indexOfValue() finds nothing until the
+        // dropdown is complete, too late for a Sequence step's one lookup.
+        currentIndex: picker.keyChoices.findIndex(choice => choice.usage === picker.shortcut.key)
         displayText: currentIndex < 0 ? qsTr("Choose a key") : currentText
         onActivated: picker.report()
     }
