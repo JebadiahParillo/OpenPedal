@@ -1,5 +1,14 @@
 OpenPedal @VERSION@: a wireless one-button foot pedal with per-game Profiles.
 
+## What's new in 1.0.1
+
+- The Configurator no longer opens a command prompt that closes the app when
+  you close it.
+- The Shortcuts in a Sequence show their keys, instead of "Choose a
+  key", and changing Ctrl, Shift, Alt or Win on one works.
+- The firmware only has a new version number. A Pedal on 1.0.0 doesn't need
+  updating.
+
 ## Downloads
 
 | File | What it is |
